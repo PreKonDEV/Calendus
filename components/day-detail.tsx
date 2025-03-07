@@ -1,13 +1,20 @@
-import { format } from "date-fns"
-import { Clock, MapPin, CalendarIcon } from "lucide-react"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
+import { format } from 'date-fns';
+import { Clock, MapPin, CalendarIcon } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 
 interface DayDetailProps {
-  date: Date
+  date: Date;
 }
 
 export function DayDetail({ date }: DayDetailProps) {
@@ -15,42 +22,48 @@ export function DayDetail({ date }: DayDetailProps) {
   const events = [
     {
       id: 1,
-      title: "Team Meeting",
-      time: "10:00 AM - 11:30 AM",
-      location: "Conference Room B",
+      title: 'Team Meeting',
+      time: '10:00 AM - 11:30 AM',
+      location: 'Conference Room B',
       attendees: [
-        { name: "Alex", avatar: "/placeholder.svg?height=32&width=32" },
-        { name: "Sam", avatar: "/placeholder.svg?height=32&width=32" },
-        { name: "Taylor", avatar: "/placeholder.svg?height=32&width=32" },
+        { name: 'Alex', avatar: '/placeholder.svg?height=32&width=32' },
+        { name: 'Sam', avatar: '/placeholder.svg?height=32&width=32' },
+        { name: 'Taylor', avatar: '/placeholder.svg?height=32&width=32' },
       ],
-      category: "Work",
+      category: 'Work',
     },
     {
       id: 2,
-      title: "Lunch with Sarah",
-      time: "12:30 PM - 1:30 PM",
-      location: "Cafe Downtown",
-      attendees: [{ name: "Sarah", avatar: "/placeholder.svg?height=32&width=32" }],
-      category: "Personal",
+      title: 'Lunch with Sarah',
+      time: '12:30 PM - 1:30 PM',
+      location: 'Cafe Downtown',
+      attendees: [
+        { name: 'Sarah', avatar: '/placeholder.svg?height=32&width=32' },
+      ],
+      category: 'Personal',
     },
     {
       id: 3,
-      title: "Project Review",
-      time: "3:00 PM - 4:00 PM",
-      location: "Virtual Meeting",
+      title: 'Project Review',
+      time: '3:00 PM - 4:00 PM',
+      location: 'Virtual Meeting',
       attendees: [
-        { name: "Jamie", avatar: "/placeholder.svg?height=32&width=32" },
-        { name: "Riley", avatar: "/placeholder.svg?height=32&width=32" },
+        { name: 'Jamie', avatar: '/placeholder.svg?height=32&width=32' },
+        { name: 'Riley', avatar: '/placeholder.svg?height=32&width=32' },
       ],
-      category: "Work",
+      category: 'Work',
     },
-  ]
+  ];
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold">{format(date, "EEEE, MMMM d, yyyy")}</h2>
-        <p className="text-muted-foreground">{events.length} events scheduled</p>
+        <h2 className="text-xl font-semibold">
+          {format(date, 'EEEE, MMMM d, yyyy')}
+        </h2>
+        <p className="text-muted-foreground">
+          {events.length} events scheduled
+        </p>
       </div>
 
       <div className="space-y-4">
@@ -60,9 +73,15 @@ export function DayDetail({ date }: DayDetailProps) {
               <div className="flex items-start justify-between">
                 <div>
                   <CardTitle>{event.title}</CardTitle>
-                  <CardDescription className="mt-1">{event.time}</CardDescription>
+                  <CardDescription className="mt-1">
+                    {event.time}
+                  </CardDescription>
                 </div>
-                <Badge variant={event.category === "Work" ? "default" : "secondary"}>{event.category}</Badge>
+                <Badge
+                  variant={event.category === 'Work' ? 'default' : 'secondary'}
+                >
+                  {event.category}
+                </Badge>
               </div>
             </CardHeader>
             <CardContent className="pb-3">
@@ -105,6 +124,5 @@ export function DayDetail({ date }: DayDetailProps) {
         Add New Event
       </Button>
     </div>
-  )
+  );
 }
-
