@@ -24,6 +24,8 @@ install:
 # eslint test
 lint:
   stage: lint
+  variables:
+    ESLINT_NO_THREADS: "1"
   script:
     - npm run lint
 
