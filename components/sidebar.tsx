@@ -1,29 +1,29 @@
-"use client"
-import Link from "next/link"
-import { Calendar, PlusCircle, X, CheckSquare } from "lucide-react"
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+'use client';
+import Link from 'next/link';
+import { Calendar, PlusCircle, X, CheckSquare } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface SidebarProps {
-  open: boolean
-  setOpen: (open: boolean) => void
+  open: boolean;
+  setOpen: (open: boolean) => void;
 }
 
 export function Sidebar({ open, setOpen }: SidebarProps) {
   // Sample calendar data
   const myCalendars = [
-    { id: 1, name: "Personal", color: "bg-blue-500" },
-    { id: 2, name: "Work", color: "bg-green-500" },
-    { id: 3, name: "Family", color: "bg-purple-500" },
-  ]
+    { id: 1, name: 'Personal', color: 'bg-blue-500' },
+    { id: 2, name: 'Work', color: 'bg-green-500' },
+    { id: 3, name: 'Family', color: 'bg-purple-500' },
+  ];
 
   const otherCalendars = [
-    { id: 4, name: "Holidays", color: "bg-red-500" },
-    { id: 5, name: "Birthdays", color: "bg-yellow-500" },
-    { id: 6, name: "Tasks", color: "bg-indigo-500" },
-  ]
+    { id: 4, name: 'Holidays', color: 'bg-red-500' },
+    { id: 5, name: 'Birthdays', color: 'bg-yellow-500' },
+    { id: 6, name: 'Tasks', color: 'bg-indigo-500' },
+  ];
 
   return (
     <>
@@ -38,8 +38,8 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
       {/* Sidebar */}
       <div
         className={cn(
-          "fixed inset-y-0 left-0 z-50 w-64 transform border-r bg-card p-4 shadow-lg transition-transform duration-200 ease-in-out md:relative md:translate-x-0",
-          open ? "translate-x-0" : "-translate-x-full",
+          'fixed inset-y-0 left-0 z-50 w-64 transform border-r bg-card p-4 shadow-lg transition-transform duration-200 ease-in-out md:relative md:translate-x-0',
+          open ? 'translate-x-0' : '-translate-x-full',
         )}
       >
         <div className="flex items-center justify-between">
@@ -47,7 +47,12 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
             <Calendar className="h-5 w-5" />
             <span>Calendar</span>
           </Link>
-          <Button variant="ghost" size="icon" onClick={() => setOpen(false)} className="md:hidden">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setOpen(false)}
+            className="md:hidden"
+          >
             <X className="h-4 w-4" />
             <span className="sr-only">Close sidebar</span>
           </Button>
@@ -104,7 +109,9 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
             </div>
 
             <div>
-              <h3 className="mb-2 px-3 text-xs font-medium uppercase text-muted-foreground">My Calendars</h3>
+              <h3 className="mb-2 px-3 text-xs font-medium uppercase text-muted-foreground">
+                My Calendars
+              </h3>
               <ul className="space-y-1">
                 {myCalendars.map((calendar) => (
                   <li key={calendar.id}>
@@ -112,7 +119,9 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
                       href="#"
                       className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground hover:bg-accent"
                     >
-                      <div className={`h-3 w-3 rounded-full ${calendar.color}`}></div>
+                      <div
+                        className={`h-3 w-3 rounded-full ${calendar.color}`}
+                      ></div>
                       {calendar.name}
                     </Link>
                   </li>
@@ -121,7 +130,9 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
             </div>
 
             <div>
-              <h3 className="mb-2 px-3 text-xs font-medium uppercase text-muted-foreground">Other Calendars</h3>
+              <h3 className="mb-2 px-3 text-xs font-medium uppercase text-muted-foreground">
+                Other Calendars
+              </h3>
               <ul className="space-y-1">
                 {otherCalendars.map((calendar) => (
                   <li key={calendar.id}>
@@ -129,7 +140,9 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
                       href="#"
                       className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground hover:bg-accent"
                     >
-                      <div className={`h-3 w-3 rounded-full ${calendar.color}`}></div>
+                      <div
+                        className={`h-3 w-3 rounded-full ${calendar.color}`}
+                      ></div>
                       {calendar.name}
                     </Link>
                   </li>
@@ -142,7 +155,10 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
         <div className="absolute bottom-4 left-4 right-4">
           <div className="flex items-center gap-3 rounded-md p-2">
             <Avatar className="h-8 w-8">
-              <AvatarImage src="/placeholder.svg?height=32&width=32" alt="User" />
+              <AvatarImage
+                src="/placeholder.svg?height=32&width=32"
+                alt="User"
+              />
               <AvatarFallback>U</AvatarFallback>
             </Avatar>
             <div className="text-sm">
@@ -153,6 +169,5 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
         </div>
       </div>
     </>
-  )
+  );
 }
-
