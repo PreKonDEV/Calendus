@@ -22,7 +22,7 @@ install:
 lint:
   stage: lint
   variables:
-    ESLINT_NO_THREADS: "1"
+    ESLINT_NO_THREADS: '1'
   script:
     - npm run lint
 
