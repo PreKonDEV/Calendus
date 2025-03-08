@@ -1,0 +1,107 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+// --------------------------------
+// DATABASE CONFIGURATION
+// --------------------------------
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --------------------------------
+// USER MODEL
+// --------------------------------
+// Extra data stored as json, so no settings table is needed
+// --------------------------------
+model User {
+  id             String  @id @default(cuid())
+  clerkId        String  @unique // External ID from Clerk
+  email          String  @unique
+  name           String? // if none, then the email is used
+  token          String? @unique // optional, may be useful later, just covering my bases
+  profilePicture String? // URL to a profile picture, why not a blob? Because picture get big, and I don't want to store them in the database. Ics files are tiny in comparison
+  phoneNumber String? @unique // also optional, but could be useful for notifications if we ever get to that point
+
+  // Timestamps, they are passive and don't need to be updated manually, so there's little cost to having them.
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  lastLoginAt DateTime?
+
+  // relationships
+  lastActiveCalendarPairId  String?          @unique
+  lastActiveCalendarPair    CalendarPair?    @relation("ActiveCalendar", fields: [lastActiveCalendarPairId], references: [id], onDelete: SetNull)
+  calendarPairs             CalendarPair[]   @relation("UserCalendars")
+  subscribedGlobalCalendars GlobalCalendar[] @relation("UserGlobalCalendarSubscriptions")
+
+  // User settings, initialized to an empty JSON object, this way we can add settings later without having to migrate the database
+  // Will be a bit more painful to handle in the code, but I think it's worth it in the long run
+  // Do please let me know if you have a better idea. 
+  settings Json @default("{}")
+}
+
+// --------------------------------
+// CALENDAR PAIR MODEL
+// --------------------------------
+// The CalendarPair model represents a pair of calendars: the user's own calendar and a generated calendar
+// The generated calendar may or may not exist, depending on the user's actions
+// There can only be one generated calendar per pair, I think having multiple would be confusing to code
+// A calendar pair can only belong to one user, so no sharing, anyway sharing would break the generator or make it really hard.
+// --------------------------------
+model CalendarPair {
+  id                   String  @id @default(cuid())
+  name                 String
+  description          String?
+  color                String? // Optional visual property
+  hasGeneratedCalendar Boolean @default(false) // Indicates if a generated calendar exists
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  // User relationships
+  userId        String
+  user          User   @relation("UserCalendars", fields: [userId], references: [id], onDelete: Cascade)
+  activeForUser User?  @relation("ActiveCalendar") // only if the active calendar of a user
+
+  // Created calendar properties
+  createdCalendarIcs          Bytes // ICS file as blob
+  createdCalendarLastModified DateTime @default(now())
+  generatedCalendarIcs          Bytes? // ICS file as blob (if there's a generated calendar)
+  generatedCalendarLastModified DateTime? // Last modification timestamp
+  generatedCalendarMetadata     String? // Additional metadata (styling, etc.) could be relevant for user customization
+}
+
+// --------------------------------
+// GLOBAL CALENDAR MODEL
+// --------------------------------
+// For event calendar, the kind google calendar has for example
+// You can imagine this as a shared calendar that everyone can subscribe to
+// If the calendar is public, everyone is subscribed by default, else it's opt-in
+// --------------------------------
+model GlobalCalendar {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Classification properties
+  type                  String // Calendar type
+  category              String? // Optional categorization, can be used for filtering
+  color                 String? // Visual identifier, this will be used when displaying the event in the calendar
+  isDefaultSubscription Boolean @default(true) // If true, everyone is subscribed by default
+  calendarIcs Bytes // ICS file as blob
+
+  // Relationships
+  subscribedUsers User[] @relation("UserGlobalCalendarSubscriptions")
+}
