@@ -3,8 +3,8 @@ image: node:latest
 stages:
   - install
   - lint
-  - test
   - build
+  - test
 
 # from : https://nextjs.org/docs/pages/building-your-application/deploying/ci-build-caching
 cache:
