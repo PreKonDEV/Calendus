@@ -7,11 +7,11 @@ stages:
   - test
 
 # from : https://nextjs.org/docs/pages/building-your-application/deploying/ci-build-caching
-cache:
-  key: ${CI_COMMIT_REF_SLUG}
-  paths:
-    - node_modules/
-    - .next/cache/
+# cache:
+#   key: ${CI_COMMIT_REF_SLUG}
+#   paths:
+#     - node_modules/
+#     - .next/cache/
 
 install:
   stage: install
