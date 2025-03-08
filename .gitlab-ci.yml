@@ -1,4 +1,4 @@
-image: node:18
+image: node:20
 
 stages:
   - install
@@ -35,6 +35,7 @@ test:
 
 build:
   stage: build
+  shm_size: 1gb
   script:
     - npm run build
   artifacts:
