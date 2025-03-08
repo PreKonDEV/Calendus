@@ -1,4 +1,4 @@
-image: node:20
+image: node:22
 
 stages:
   - install
@@ -16,7 +16,7 @@ cache:
 install:
   stage: install
   script:
-    - npm ci
+    - npm install
 
 # eslint test
 lint:
