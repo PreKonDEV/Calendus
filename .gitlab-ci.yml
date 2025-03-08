@@ -1,0 +1,44 @@
+image: node:18
+
+stages:
+  - install
+  - lint
+  - build
+  - test
+
+# from : https://nextjs.org/docs/pages/building-your-application/deploying/ci-build-caching
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - node_modules/
+    - .next/cache/
+
+install:
+  stage: install
+  script:
+    - npm ci
+
+# eslint test
+lint:
+  stage: lint
+  variables:
+    ESLINT_NO_THREADS: "1"
+  script:
+    - npm run lint
+
+# as of the moment I'm writing this, there is no proper test implemented.
+# only the filler test from the : https://nextjs.org/docs/app/building-your-application/testing/jest
+test:
+  stage: test
+  script:
+    - npm run test
+
+build:
+  stage: build
+  script:
+    - npm run build
+  artifacts:
+    paths:
+      - .next
+# we deploy using a this git -> mirror git -> vercel pipeline
+# We could not install vercel app in the uqam gitlab.
