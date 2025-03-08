@@ -1,4 +1,4 @@
-image: node:18
+image: node:latest
 
 stages:
   - install
@@ -19,7 +19,7 @@ cache:
 install:
   stage: install
   script:
-    - npm ci
+    - npm ci --include=dev
 
 # eslint test
 lint:
