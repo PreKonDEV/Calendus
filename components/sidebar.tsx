@@ -107,48 +107,6 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
                 </li>
               </ul>
             </div>
-
-            <div>
-              <h3 className="mb-2 px-3 text-xs font-medium uppercase text-muted-foreground">
-                My Calendars
-              </h3>
-              <ul className="space-y-1">
-                {myCalendars.map((calendar) => (
-                  <li key={calendar.id}>
-                    <Link
-                      href="#"
-                      className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground hover:bg-accent"
-                    >
-                      <div
-                        className={`h-3 w-3 rounded-full ${calendar.color}`}
-                      ></div>
-                      {calendar.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="mb-2 px-3 text-xs font-medium uppercase text-muted-foreground">
-                Other Calendars
-              </h3>
-              <ul className="space-y-1">
-                {otherCalendars.map((calendar) => (
-                  <li key={calendar.id}>
-                    <Link
-                      href="#"
-                      className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground hover:bg-accent"
-                    >
-                      <div
-                        className={`h-3 w-3 rounded-full ${calendar.color}`}
-                      ></div>
-                      {calendar.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
           </div>
         </ScrollArea>
 
