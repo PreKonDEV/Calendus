@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState, Fragment } from 'react';
 import {
   format,
   startOfMonth,
@@ -11,62 +11,74 @@ import {
   isSameMonth,
   isSameDay,
   parseISO,
+  startOfDay,
+  endOfDay,
+  addDays,
+  subDays,
+  getHours,
 } from 'date-fns';
 import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/calendar-header';
 import { DayDetailDialog } from '@/components/day-detail-dialog';
+import { EventForm } from '@/components/event-form';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 // Sample events data
-const events = [
+const sampleEvents = [
   {
     id: 1,
     title: 'Team Meeting',
     start: '2025-03-07T10:00',
     end: '2025-03-07T11:30',
-    color: 'bg-blue-500',
+    color: 'bg-calendar-event-1',
   },
   {
     id: 2,
     title: 'Lunch with Sarah',
     start: '2025-03-07T12:30',
     end: '2025-03-07T13:30',
-    color: 'bg-green-500',
+    color: 'bg-calendar-event-2',
   },
   {
     id: 3,
     title: 'Project Review',
     start: '2025-03-07T15:00',
     end: '2025-03-07T16:00',
-    color: 'bg-purple-500',
+    color: 'bg-calendar-event-6',
   },
   {
     id: 4,
     title: 'Doctor Appointment',
     start: '2025-03-10T09:00',
     end: '2025-03-10T10:00',
-    color: 'bg-yellow-500',
+    color: 'bg-calendar-event-3',
   },
   {
     id: 5,
     title: 'Client Call',
     start: '2025-03-12T14:00',
     end: '2025-03-12T15:00',
-    color: 'bg-red-500',
+    color: 'bg-calendar-event-5',
   },
   {
     id: 6,
     title: 'Team Building',
     start: '2025-03-15T13:00',
     end: '2025-03-15T17:00',
-    color: 'bg-indigo-500',
+    color: 'bg-calendar-event-4',
   },
 ];
 
 export default function CalendarPage() {
+  // Convert static events array to a state variable
+  const [events, setEvents] = useState(sampleEvents);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(new Date());
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dayDetailOpen, setDayDetailOpen] = useState(false);
+  const [eventFormOpen, setEventFormOpen] = useState(false);
+  const [currentView, setCurrentView] = useState<'month' | 'week' | 'day' | 'tasks'>('month');
 
   const prevMonth = () => {
     setCurrentMonth(
@@ -82,10 +94,18 @@ export default function CalendarPage() {
 
   const handleDateClick = (day: Date) => {
     setSelectedDate(day);
+    setEventFormOpen(true);
+  };
+
+  const handleShowDayDetails = (day: Date) => {
+    setSelectedDate(day);
     setDayDetailOpen(true);
   };
 
-  // Get days for the current month view
+  const handleViewChange = (view: 'month' | 'week' | 'day' | 'tasks') => {
+    setCurrentView(view);
+  };
+
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(monthStart);
   const calendarStart = startOfWeek(monthStart);
@@ -96,7 +116,13 @@ export default function CalendarPage() {
     end: calendarEnd,
   });
 
-  // Get events for a specific day
+  const weekStart = startOfWeek(selectedDate || new Date());
+  const weekEnd = endOfWeek(weekStart);
+  const weekDays = eachDayOfInterval({
+    start: weekStart,
+    end: weekEnd,
+  });
+
   const getEventsForDay = (day: Date) => {
     return events.filter((event) => {
       const eventDate = parseISO(event.start);
@@ -104,22 +130,30 @@ export default function CalendarPage() {
     });
   };
 
-  return (
-    <div className="flex h-screen bg-background">
-      <Sidebar open={sidebarOpen} setOpen={setSidebarOpen} />
+  const prevDay = () => {
+    if (selectedDate) {
+      setSelectedDate(subDays(selectedDate, 1));
+    }
+  };
+  
+  const nextDay = () => {
+    if (selectedDate) {
+      setSelectedDate(addDays(selectedDate, 1));
+    }
+  };
+  
+  const goToToday = () => {
+    setSelectedDate(new Date());
+  };
 
-      <main className="flex-1 overflow-hidden flex flex-col h-full">
-        <div className="flex flex-col h-full">
-          {/* Calendar Header - now using our new component */}
-          <Header 
-            currentMonth={currentMonth}
-            prevMonth={prevMonth}
-            nextMonth={nextMonth}
-            setCurrentMonth={setCurrentMonth}
-            setSidebarOpen={setSidebarOpen}
-          />
+  const handleAddEvent = (newEvent: any) => {
+    setEvents((prevEvents) => [...prevEvents, newEvent]);
+  };
 
-          {/* Calendar Grid */}
+  const renderCalendarView = () => {
+    switch (currentView) {
+      case 'month':
+        return (
           <div
             className="grid h-full"
             style={{
@@ -129,8 +163,8 @@ export default function CalendarPage() {
               minHeight: '100%',
             }}
           >
-            {/* Day headers */}
-            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+            {/* Entete des jours */}
+            {['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'].map((day) => (
               <div
                 key={day}
                 className="border-b border-r p-2 text-center text-sm font-medium"
@@ -139,46 +173,35 @@ export default function CalendarPage() {
               </div>
             ))}
 
-            {/* Calendar cells */}
-            {calendarDays.map((day, dayIdx) => {
+            {/* Cells du calendrier */}
+            {calendarDays.map((day) => {
               const dayEvents = getEventsForDay(day);
-              const isCurrentMonth = isSameMonth(day, currentMonth);
-
+              
               return (
                 <div
-                  key={dayIdx}
-                  className={`relative flex flex-col border-b border-r ${
-                    !isCurrentMonth ? 'bg-muted/30 text-muted-foreground' : ''
-                  } ${isSameDay(day, new Date()) ? 'bg-accent/20' : ''}`}
+                  key={day.toString()}
+                  className={`border-b border-r p-2 ${
+                    isSameMonth(day, currentMonth) ? 'bg-background' : 'bg-muted/50'
+                  } ${isSameDay(day, new Date()) ? 'bg-calendar-event-1 text-primary-foreground' : ''} relative`}
                   onClick={() => handleDateClick(day)}
                 >
-                  <div className="sticky top-0 z-10 bg-inherit p-1">
-                    <div
-                      className={`flex h-7 w-7 items-center justify-center rounded-full text-sm ${
-                        isSameDay(day, new Date())
-                          ? 'bg-primary font-medium text-primary-foreground'
-                          : ''
-                      }`}
-                    >
-                      {format(day, 'd')}
-                    </div>
-                  </div>
+                  <span className="absolute right-2 top-0 text-3xl font-bold text-muted-foreground/10 select-none">
+                    {format(day, 'd')}
+                  </span>
 
-                  {/* Events */}
-                  <div className="flex-1 overflow-y-auto p-1 space-y-1">
-                    {dayEvents.slice(0, 3).map((event) => (
+                  
+                  <div className="mt-16 space-y-1 relative z-10">
+                    {dayEvents.slice(0, 2).map((event) => (
                       <div
                         key={event.id}
-                        className={`rounded px-2 py-1 text-xs font-medium text-white ${event.color}`}
+                        className={`truncate rounded-sm px-1.5 py-0.5 text-xs font-medium text-white ${event.color}`}
                       >
-                        {format(parseISO(event.start), 'h:mm a')}{' '}
                         {event.title}
                       </div>
                     ))}
-
-                    {dayEvents.length > 3 && (
-                      <div className="px-2 text-xs text-muted-foreground">
-                        + {dayEvents.length - 3} more
+                    {dayEvents.length > 2 && (
+                      <div className="text-xs text-muted-foreground">
+                        + {dayEvents.length - 2} more
                       </div>
                     )}
                   </div>
@@ -186,16 +209,219 @@ export default function CalendarPage() {
               );
             })}
           </div>
+        );
+      
+      case 'week':
+        return (
+          <div className="flex flex-col h-full">
+            <div className="grid grid-cols-8 border-b">
+              {/* Entete de la colonne des heures */}
+              <div className="border-r p-2 text-center text-sm font-medium">
+                Heures
+              </div>
+              
+              {/* Entete des jours */}
+              {weekDays.map((day) => (
+                <div 
+                  key={format(day, 'yyyy-MM-dd')}
+                  className="border-r p-2 text-center"
+                >
+                  <div className="text-sm font-medium">
+                    {format(day, 'EEE')}
+                  </div>
+                  <div className={`flex h-7 w-7 mx-auto items-center justify-center rounded-full text-sm ${
+                    isSameDay(day, new Date())
+                      ? 'bg-primary font-medium text-primary-foreground'
+                      : ''
+                  }`}>
+                    {format(day, 'd')}
+                  </div>
+                </div>
+              ))}
+            </div>
+            
+            {/* Slots de temps */}
+            <div className="flex-1 overflow-y-auto">
+              <div className="grid grid-cols-8">
+                {/* Générer les slots de temps */}
+                {Array.from({ length: 24 }).map((_, hour) => (
+                  <Fragment key={hour}>
+                    {/* Colonnes des heures */}
+                    <div className="border-r border-b p-2 text-xs text-right pr-2">
+                      {hour === 0 ? '12 AM' : hour < 12 ? `${hour} AM` : hour === 12 ? '12 PM' : `${hour - 12} PM`}
+                    </div>
+                    
+                    {/* Colonnes des jours */}
+                    {weekDays.map((day) => {
+                      const currentHourEvents = events.filter((event) => {
+                        const eventStart = parseISO(event.start);
+                        return isSameDay(eventStart, day) && getHours(eventStart) === hour;
+                      });
+                      
+                      return (
+                        <div 
+                          key={format(day, 'yyyy-MM-dd-') + hour}
+                          className="border-r border-b p-1 min-h-[60px]"
+                        >
+                          {currentHourEvents.map((event) => (
+                            <div
+                              key={event.id}
+                              className={`rounded px-2 py-1 text-xs font-medium text-white ${event.color}`}
+                            >
+                              {format(parseISO(event.start), 'h:mm a')} {event.title}
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })}
+                  </Fragment>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      
+      case 'day':
+        return (
+          <div className="flex flex-col h-full">
+            <div className="flex items-center justify-between p-4 border-b">
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="icon" onClick={prevDay}>
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button variant="outline" size="icon" onClick={nextDay}>
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+                <Button variant="outline" onClick={goToToday}>
+                  Today
+                </Button>
+              </div>
+              
+              <div className="text-center">
+                <div className="text-xl font-medium">
+                  {format(selectedDate || new Date(), 'EEEE')}
+                </div>
+                <div className="text-sm text-muted-foreground">
+                  {format(selectedDate || new Date(), 'MMMM d, yyyy')}
+                </div>
+              </div>
+              
+              <div className="w-[100px]">
+                {/* Div vide pour l'espacement du contenu de la flexbox */}
+              </div>
+            </div>
+            
+            <div className="flex-1 overflow-y-auto">
+              <div className="grid grid-cols-1">
+                {Array.from({ length: 24 }).map((_, hour) => {
+                  const hourEvents = events.filter((event) => {
+                    const eventStart = parseISO(event.start);
+                    return isSameDay(eventStart, selectedDate || new Date()) && 
+                           getHours(eventStart) === hour;
+                  });
+                  
+                  return (
+                    <div key={hour} className="border-b p-2">
+                      <div className="text-xs text-muted-foreground mb-1">
+                        {hour === 0 ? '12 AM' : hour < 12 ? `${hour} AM` : hour === 12 ? '12 PM' : `${hour - 12} PM`}
+                      </div>
+                      
+                      {hourEvents.map((event) => (
+                        <div
+                          key={event.id}
+                          className={`rounded-md p-2 mb-1 text-sm font-medium text-white ${event.color}`}
+                        >
+                          <div className="flex justify-between items-center">
+                            <span>{event.title}</span>
+                            <span className="text-xs">
+                              {format(parseISO(event.start), 'h:mm a')} - 
+                              {format(parseISO(event.end), 'h:mm a')}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      
+      case 'tasks':
+        // Vue des tâches
+        return (
+          <div className="p-6 h-full overflow-y-auto">
+            <h1 className="text-2xl font-bold mb-6">Tâches</h1>
+            <div className="space-y-4">
+              {events.map((event) => (
+                <div 
+                  key={event.id}
+                  className="border rounded-lg p-4 flex items-center gap-3 hover:bg-accent/50 transition-colors"
+                >
+                  <div className="flex-shrink-0">
+                    <input type="checkbox" className="h-5 w-5 rounded-md border-2" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="font-medium">{event.title}</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Due: {format(parseISO(event.start), 'MMMM d, yyyy')}
+                    </p>
+                  </div>
+                  <div className={`h-3 w-3 rounded-full ${event.color}`}></div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+        
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="flex h-[calc(100vh-56px)] bg-background">
+      <Sidebar 
+        open={sidebarOpen} 
+        setOpen={setSidebarOpen} 
+        currentView={currentView}
+        onViewChange={handleViewChange}
+      />
+
+      <main className="flex-1 overflow-hidden flex flex-col h-full p-24 pt-8">
+        <div className="flex flex-col h-full rounded-lg border shadow-sm overflow-hidden">
+          {/* Entete du calendrier */}
+          <Header 
+            currentMonth={currentMonth}
+            prevMonth={prevMonth}
+            nextMonth={nextMonth}
+            setCurrentMonth={setCurrentMonth}
+            setSidebarOpen={setSidebarOpen}
+          />
+
+          {/* Afficher la vue du calendrier appropriée */}
+          {renderCalendarView()}
         </div>
       </main>
 
-      {/* Day Detail Dialog */}
+      {/* Dialogue des détails du jour */}
       {selectedDate && (
         <DayDetailDialog
           date={selectedDate}
           events={getEventsForDay(selectedDate)}
           open={dayDetailOpen}
           onOpenChange={setDayDetailOpen}
+        />
+      )}
+
+      {/* Dialogue du formulaire d'événement */}
+      {selectedDate && (
+        <EventForm
+          selectedDate={selectedDate}
+          open={eventFormOpen}
+          onOpenChange={setEventFormOpen}
+          onSubmit={handleAddEvent}
         />
       )}
     </div>

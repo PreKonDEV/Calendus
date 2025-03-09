@@ -39,6 +39,13 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-calendar-event-1: var(--calendar-event-1);
+  --color-calendar-event-2: var(--calendar-event-2);
+  --color-calendar-event-3: var(--calendar-event-3);
+  --color-calendar-event-4: var(--calendar-event-4);
+  --color-calendar-event-5: var(--calendar-event-5);
+  --color-calendar-event-6: var(--calendar-event-6);
+  --color-calendar-date-highlight: var(--calendar-date-highlight);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -79,6 +86,13 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --calendar-event-1: oklch(1 0.05 255);
+  --calendar-event-2: oklch(0.7 0.25 160);
+  --calendar-event-3: oklch(0.65 0.25 90);
+  --calendar-event-4: oklch(0.6 0.25 30);
+  --calendar-event-5: oklch(0.65 0.25 350);
+  --calendar-event-6: oklch(0.6 0.25 290);
+  --calendar-date-highlight: oklch(0.95 0 0 / 0.12);
 }
 
 .dark {
@@ -114,6 +128,13 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(0.269 0 0);
   --sidebar-ring: oklch(0.439 0 0);
+  --calendar-event-1: oklch(0.65 0.28 200);
+  --calendar-event-2: oklch(0.75 0.28 170);
+  --calendar-event-3: oklch(0.7 0.28 100);
+  --calendar-event-4: oklch(0.65 0.28 40);
+  --calendar-event-5: oklch(0.7 0.28 0);
+  --calendar-event-6: oklch(0.65 0.28 300);
+  --calendar-date-highlight: oklch(0.25 0 0 / 0.15);
 }
 
 @layer base {
