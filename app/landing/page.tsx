@@ -1,8 +1,21 @@
+"use client";
+
 import { Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SignInButton, SignUpButton } from "@clerk/nextjs";
+import { SignedOut, SignInButton, SignUpButton, useUser } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
-export default function LandingPage() {
+export default function LandingPage() {  
+  const { isSignedIn } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isSignedIn) {
+      router.push("/calendar");
+    }
+  }, [isSignedIn, router]);
+
   return (
     <div className="flex flex-col min-h-[calc(100vh-4rem)]">
       {/* Main */}
