@@ -167,7 +167,7 @@ export default function CalendarPage() {
             {['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'].map((day) => (
               <div
                 key={day}
-                className="border-b border-r p-2 text-center text-sm font-medium"
+                className="p-2 text-sm font-medium text-center border-b border-r"
               >
                 {day}
               </div>
@@ -182,15 +182,15 @@ export default function CalendarPage() {
                   key={day.toString()}
                   className={`border-b border-r p-2 ${
                     isSameMonth(day, currentMonth) ? 'bg-background' : 'bg-muted/50'
-                  } ${isSameDay(day, new Date()) ? 'bg-calendar-event-1 text-primary-foreground' : ''} relative`}
+                  } ${isSameDay(day, new Date()) ? 'bg-calendar-current-day' : ''} relative hover:bg-calendar-day-hover transition-colors duration-300 cursor-pointer`}
                   onClick={() => handleDateClick(day)}
                 >
-                  <span className="absolute right-2 top-0 text-3xl font-bold text-muted-foreground/10 select-none">
+                  <span className="absolute top-0 text-3xl font-bold select-none right-2 text-calendar-day-number">
                     {format(day, 'd')}
                   </span>
 
                   
-                  <div className="mt-16 space-y-1 relative z-10">
+                  <div className="relative z-10 mt-16 space-y-1">
                     {dayEvents.slice(0, 2).map((event) => (
                       <div
                         key={event.id}
@@ -216,7 +216,7 @@ export default function CalendarPage() {
           <div className="flex flex-col h-full">
             <div className="grid grid-cols-8 border-b">
               {/* Entete de la colonne des heures */}
-              <div className="border-r p-2 text-center text-sm font-medium">
+              <div className="p-2 text-sm font-medium text-center border-r">
                 Heures
               </div>
               
@@ -224,7 +224,7 @@ export default function CalendarPage() {
               {weekDays.map((day) => (
                 <div 
                   key={format(day, 'yyyy-MM-dd')}
-                  className="border-r p-2 text-center"
+                  className="p-2 text-center border-r"
                 >
                   <div className="text-sm font-medium">
                     {format(day, 'EEE')}
@@ -247,7 +247,7 @@ export default function CalendarPage() {
                 {Array.from({ length: 24 }).map((_, hour) => (
                   <Fragment key={hour}>
                     {/* Colonnes des heures */}
-                    <div className="border-r border-b p-2 text-xs text-right pr-2">
+                    <div className="p-2 pr-2 text-xs text-right border-b border-r">
                       {hour === 0 ? '12 AM' : hour < 12 ? `${hour} AM` : hour === 12 ? '12 PM' : `${hour - 12} PM`}
                     </div>
                     
@@ -287,10 +287,10 @@ export default function CalendarPage() {
             <div className="flex items-center justify-between p-4 border-b">
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="icon" onClick={prevDay}>
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="w-4 h-4" />
                 </Button>
                 <Button variant="outline" size="icon" onClick={nextDay}>
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight className="w-4 h-4" />
                 </Button>
                 <Button variant="outline" onClick={goToToday}>
                   Today
@@ -321,8 +321,8 @@ export default function CalendarPage() {
                   });
                   
                   return (
-                    <div key={hour} className="border-b p-2">
-                      <div className="text-xs text-muted-foreground mb-1">
+                    <div key={hour} className="p-2 border-b">
+                      <div className="mb-1 text-xs text-muted-foreground">
                         {hour === 0 ? '12 AM' : hour < 12 ? `${hour} AM` : hour === 12 ? '12 PM' : `${hour - 12} PM`}
                       </div>
                       
@@ -331,7 +331,7 @@ export default function CalendarPage() {
                           key={event.id}
                           className={`rounded-md p-2 mb-1 text-sm font-medium text-white ${event.color}`}
                         >
-                          <div className="flex justify-between items-center">
+                          <div className="flex items-center justify-between">
                             <span>{event.title}</span>
                             <span className="text-xs">
                               {format(parseISO(event.start), 'h:mm a')} - 
@@ -351,16 +351,16 @@ export default function CalendarPage() {
       case 'tasks':
         // Vue des tâches
         return (
-          <div className="p-6 h-full overflow-y-auto">
-            <h1 className="text-2xl font-bold mb-6">Tâches</h1>
+          <div className="h-full p-6 overflow-y-auto">
+            <h1 className="mb-6 text-2xl font-bold">Tâches</h1>
             <div className="space-y-4">
               {events.map((event) => (
                 <div 
                   key={event.id}
-                  className="border rounded-lg p-4 flex items-center gap-3 hover:bg-accent/50 transition-colors"
+                  className="flex items-center gap-3 p-4 transition-colors border rounded-lg hover:bg-accent/50"
                 >
                   <div className="flex-shrink-0">
-                    <input type="checkbox" className="h-5 w-5 rounded-md border-2" />
+                    <input type="checkbox" className="w-5 h-5 border-2 rounded-md" />
                   </div>
                   <div className="flex-1">
                     <h3 className="font-medium">{event.title}</h3>
@@ -389,8 +389,8 @@ export default function CalendarPage() {
         onViewChange={handleViewChange}
       />
 
-      <main className="flex-1 overflow-hidden flex flex-col h-full p-24 pt-8">
-        <div className="flex flex-col h-full rounded-lg border shadow-sm overflow-hidden">
+      <main className="flex flex-col flex-1 h-full p-24 pt-8 overflow-hidden">
+        <div className="flex flex-col h-full overflow-hidden border rounded-lg shadow-sm">
           {/* Entete du calendrier */}
           <Header 
             currentMonth={currentMonth}

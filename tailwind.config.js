@@ -76,6 +76,9 @@ module.exports = {
           6: "var(--calendar-event-6)",
         },
         "calendar-date-highlight": "var(--calendar-date-highlight)",
+        "calendar-current-day": "var(--calendar-current-day)",
+        "calendar-day-number": "var(--calendar-day-number)",
+        "calendar-day-hover": "var(--calendar-day-hover)",
       },
       borderRadius: {
         lg: "var(--radius)",
