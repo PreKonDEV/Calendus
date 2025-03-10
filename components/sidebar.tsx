@@ -5,13 +5,16 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 interface SidebarProps {
   open: boolean;
   setOpen: (open: boolean) => void;
+  currentView?: 'month' | 'week' | 'day' | 'tasks';
+  onViewChange?: (view: 'month' | 'week' | 'day' | 'tasks') => void;
 }
 
-export function Sidebar({ open, setOpen }: SidebarProps) {
+export function Sidebar({ open, setOpen, currentView = 'month', onViewChange }: SidebarProps) {
   // Sample calendar data
   const myCalendars = [
     { id: 1, name: 'Personal', color: 'bg-blue-500' },
@@ -25,9 +28,16 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
     { id: 6, name: 'Tasks', color: 'bg-indigo-500' },
   ];
 
+  // Function to handle view changes
+  const handleViewChange = (view: 'month' | 'week' | 'day' | 'tasks') => {
+    if (onViewChange) {
+      onViewChange(view);
+    }
+  };
+
   return (
     <>
-      {/* Overlay */}
+      {/* Bouton de fermeture sur mobile*/}
       {open && (
         <div
           className="fixed inset-0 z-40 bg-background/80 backdrop-blur-sm md:hidden"
@@ -35,17 +45,16 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
         />
       )}
 
-      {/* Sidebar */}
+      {/* Barre latérale */}
       <div
         className={cn(
-          'fixed inset-y-0 left-0 z-50 w-64 transform border-r bg-card p-4 shadow-lg transition-transform duration-200 ease-in-out md:relative md:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 w-64 transform border-r bg-card p-4 shadow-lg transition-transform duration-200 ease-in-out md:relative md:translate-x-0 h-[calc(100vh-56px)]',
           open ? 'translate-x-0' : '-translate-x-full',
         )}
       >
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 font-semibold">
-            <Calendar className="h-5 w-5" />
-            <span>Calendar</span>
+            <span>Calendar View</span>
           </Link>
           <Button
             variant="ghost"
@@ -65,92 +74,77 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
           </Button>
         </div>
 
-        <ScrollArea className="h-[calc(100vh-8rem)] py-4">
+        <ScrollArea className="h-auto py-4">
           <div className="space-y-6">
             <div>
               <ul className="space-y-1">
                 <li>
-                  <Link
-                    href="#"
-                    className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  <button
+                    onClick={() => handleViewChange('month')}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground",
+                      currentView === 'month' 
+                        ? "bg-accent text-accent-foreground font-medium" 
+                        : "text-muted-foreground"
+                    )}
                   >
                     <Calendar className="h-4 w-4" />
                     Month
-                  </Link>
+                  </button>
                 </li>
                 <li>
-                  <Link
-                    href="#"
-                    className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  <button
+                    onClick={() => handleViewChange('week')}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground",
+                      currentView === 'week' 
+                        ? "bg-accent text-accent-foreground font-medium" 
+                        : "text-muted-foreground"
+                    )}
                   >
                     <Calendar className="h-4 w-4" />
                     Week
-                  </Link>
+                  </button>
                 </li>
                 <li>
-                  <Link
-                    href="#"
-                    className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  <button
+                    onClick={() => handleViewChange('day')}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground",
+                      currentView === 'day' 
+                        ? "bg-accent text-accent-foreground font-medium" 
+                        : "text-muted-foreground"
+                    )}
                   >
                     <Calendar className="h-4 w-4" />
                     Day
-                  </Link>
+                  </button>
                 </li>
                 <li>
-                  <Link
-                    href="#"
-                    className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  <button
+                    onClick={() => handleViewChange('tasks')}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground",
+                      currentView === 'tasks' 
+                        ? "bg-accent text-accent-foreground font-medium" 
+                        : "text-muted-foreground"
+                    )}
                   >
                     <CheckSquare className="h-4 w-4" />
                     Tasks
-                  </Link>
+                  </button>
                 </li>
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="mb-2 px-3 text-xs font-medium uppercase text-muted-foreground">
-                My Calendars
-              </h3>
-              <ul className="space-y-1">
-                {myCalendars.map((calendar) => (
-                  <li key={calendar.id}>
-                    <Link
-                      href="#"
-                      className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground hover:bg-accent"
-                    >
-                      <div
-                        className={`h-3 w-3 rounded-full ${calendar.color}`}
-                      ></div>
-                      {calendar.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="mb-2 px-3 text-xs font-medium uppercase text-muted-foreground">
-                Other Calendars
-              </h3>
-              <ul className="space-y-1">
-                {otherCalendars.map((calendar) => (
-                  <li key={calendar.id}>
-                    <Link
-                      href="#"
-                      className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground hover:bg-accent"
-                    >
-                      <div
-                        className={`h-3 w-3 rounded-full ${calendar.color}`}
-                      ></div>
-                      {calendar.name}
-                    </Link>
-                  </li>
-                ))}
               </ul>
             </div>
           </div>
         </ScrollArea>
+
+        <div className="px-4 py-2">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium">Theme</span>
+            <ThemeToggle />
+          </div>
+        </div>
 
         <div className="absolute bottom-4 left-4 right-4">
           <div className="flex items-center gap-3 rounded-md p-2">

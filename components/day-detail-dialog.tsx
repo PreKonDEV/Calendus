@@ -50,7 +50,7 @@ export function DayDetailDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle className="text-xl">
+          <DialogTitle className="text-xl font-bold">
             {format(date, 'EEEE, MMMM d, yyyy')}
           </DialogTitle>
         </DialogHeader>
