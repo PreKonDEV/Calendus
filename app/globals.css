@@ -1,6 +1,6 @@
-@import 'tailwindcss';
-
-@plugin "tailwindcss-animate";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 @custom-variant dark (&:is(.dark *));
 
@@ -50,6 +50,7 @@
   --color-calendar-day-number: var(--calendar-day-number);
   --color-calendar-day-hover: var(--calendar-day-hover);
   --color-calendar-current-day-number: var(--calendar-current-day-number);
+  --color-border-color: var(--border-color);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -101,6 +102,7 @@
   --calendar-day-number: #00000031;
   --calendar-day-hover: #7EC5FF96;
   --calendar-current-day-number: #000000;
+  --border-color: #e5e5e5;
 }
 
 .dark {
@@ -147,13 +149,28 @@
   --calendar-day-number: #FAFAFA7D;
   --calendar-day-hover: #A7D7FF44;
   --calendar-current-day-number: #ffffff;
+  --border-color: #262626;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
   body {
     @apply bg-background text-foreground;
+  }
+  
+  *, ::before, ::after {
+    border-color: var(--border-color) !important;
+  }
+}
+
+@layer utilities {
+  .border-reset {
+    border-color: var(--border-color) !important;
+  }
+  
+  .border-all-reset {
+    border: 1px solid var(--border-color) !important;
   }
 }

@@ -15,17 +15,16 @@ interface SidebarProps {
 }
 
 export function Sidebar({ open, setOpen, currentView = 'month', onViewChange }: SidebarProps) {
-  // Sample calendar data
-  const myCalendars = [
-    { id: 1, name: 'Personal', color: 'bg-blue-500' },
-    { id: 2, name: 'Work', color: 'bg-green-500' },
-    { id: 3, name: 'Family', color: 'bg-purple-500' },
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const _myCalendars = [
+    { id: 1, name: 'Personal', color: '#4582ec' },
+    { id: 2, name: 'Work', color: '#2fb344' },
   ];
 
-  const otherCalendars = [
-    { id: 4, name: 'Holidays', color: 'bg-red-500' },
-    { id: 5, name: 'Birthdays', color: 'bg-yellow-500' },
-    { id: 6, name: 'Tasks', color: 'bg-indigo-500' },
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const _otherCalendars = [
+    { id: 3, name: 'Birthdays', color: '#f0ad4e' },
+    { id: 4, name: 'Holidays', color: '#d9534f' },
   ];
 
   // Function to handle view changes

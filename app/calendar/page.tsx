@@ -11,8 +11,6 @@ import {
   isSameMonth,
   isSameDay,
   parseISO,
-  startOfDay,
-  endOfDay,
   addDays,
   subDays,
   getHours,
@@ -97,7 +95,9 @@ export default function CalendarPage() {
     setEventFormOpen(true);
   };
 
-  const handleShowDayDetails = (day: Date) => {
+  // Option 3: If you want to keep the function for future use but suppress the warning
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const _handleShowDayDetails = (day: Date) => {
     setSelectedDate(day);
     setDayDetailOpen(true);
   };
@@ -146,7 +146,13 @@ export default function CalendarPage() {
     setSelectedDate(new Date());
   };
 
-  const handleAddEvent = (newEvent: any) => {
+  const handleAddEvent = (newEvent: {
+    id: number;
+    title: string;
+    start: string;
+    end: string;
+    color: string;
+  }) => {
     setEvents((prevEvents) => [...prevEvents, newEvent]);
   };
 
@@ -389,8 +395,8 @@ export default function CalendarPage() {
         onViewChange={handleViewChange}
       />
 
-      <main className="flex flex-col flex-1 h-full p-24 pt-8 overflow-hidden">
-        <div className="flex flex-col h-full overflow-hidden border rounded-lg shadow-sm">
+      <main className="flex flex-col flex-1 h-full p-24 pt-8 overflow-hidden ">
+        <div className="flex flex-col h-full overflow-hidden border rounded-lg shadow-sm ">
           {/* Entete du calendrier */}
           <Header 
             currentMonth={currentMonth}

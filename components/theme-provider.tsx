@@ -1,14 +1,11 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import { ThemeProvider as NextThemeProvider } from "next-themes";
+
+type ThemeProviderProps = React.ComponentProps<typeof NextThemeProvider>;
 
 type Theme = "dark" | "light" | "system";
-
-type ThemeProviderProps = {
-  children: React.ReactNode;
-  defaultTheme?: Theme;
-  storageKey?: string;
-};
 
 type ThemeProviderState = {
   theme: Theme;
@@ -28,12 +25,12 @@ export function ThemeProvider({
   storageKey = "theme",
   ...props
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(defaultTheme);
+  const [theme, setTheme] = useState<Theme>(defaultTheme as Theme);
   
   // Accès à localStorage après le montage du composant (client-side uniquement)
   useEffect(() => {
-    const savedTheme = localStorage.getItem(storageKey) as Theme;
-    if (savedTheme) {
+    const savedTheme = localStorage.getItem(storageKey);
+    if (savedTheme && (savedTheme === "dark" || savedTheme === "light" || savedTheme === "system")) {
       setTheme(savedTheme);
     }
   }, [storageKey]);
@@ -65,7 +62,14 @@ export function ThemeProvider({
 
   return (
     <ThemeProviderContext.Provider {...props} value={value}>
-      {children}
+      <NextThemeProvider
+        attribute="class"
+        enableSystem
+        disableTransitionOnChange
+        {...props}
+      >
+        {children}
+      </NextThemeProvider>
     </ThemeProviderContext.Provider>
   );
 }

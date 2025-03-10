@@ -2,7 +2,7 @@
 
 import { Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SignedOut, SignInButton, SignUpButton, useUser } from "@clerk/nextjs";
+import { SignInButton, SignUpButton, useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 

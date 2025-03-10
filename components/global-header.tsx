@@ -8,7 +8,6 @@ import {
   SignUpButton,
   SignedIn,
   SignedOut,
-  UserButton,
   useClerk,
 } from '@clerk/nextjs';
 import { Button } from '@/components/ui/button';

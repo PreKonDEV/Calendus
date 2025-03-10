@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { format, parseISO } from 'date-fns';
-import { Check, ChevronsUpDown, CalendarIcon, Clock } from 'lucide-react';
+import { format } from 'date-fns';
+import { Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -43,7 +43,13 @@ const colorOptions = [
 interface EventFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (event: any) => void;
+  onSubmit: (event: {
+    id: number;
+    title: string;
+    start: string;
+    end: string;
+    color: string;
+  }) => void;
   selectedDate: Date | null;
 }
 
@@ -62,7 +68,7 @@ export function EventForm({
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     
     if (!startDate || !endDate || !title) {
@@ -73,14 +79,18 @@ export function EventForm({
     const startDateTime = `${format(startDate, 'yyyy-MM-dd')}T${startTime}`;
     const endDateTime = `${format(endDate, 'yyyy-MM-dd')}T${endTime}`;
     
-    const newEvent = {
-      id: Date.now(), // Use timestamp as a simple unique ID
+    const newEvent: {
+      id: number;
+      title: string;
+      start: string;
+      end: string;
+      color: string;
+    } = {
+      id: Math.floor(Math.random() * 1000),
       title,
       start: startDateTime,
       end: endDateTime,
       color,
-      location,
-      description,
     };
     
     onSubmit(newEvent);
@@ -120,7 +130,7 @@ export function EventForm({
           </DialogDescription>
         </DialogHeader>
         
-        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+        <form onSubmit={handleSubmit} className="py-4 space-y-4">
           <div className="space-y-2">
             <Label htmlFor="title">Event Title</Label>
             <Input
@@ -144,16 +154,15 @@ export function EventForm({
                       !startDate && "text-muted-foreground"
                     )}
                   >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    <Plus className="w-4 h-4 mr-2" />
                     {startDate ? format(startDate, 'PPP') : <span>Pick a date</span>}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
+                <PopoverContent className="w-[300px] p-0">
                   <Calendar
                     mode="single"
                     selected={startDate}
                     onSelect={setStartDate}
-                    initialFocus
                   />
                 </PopoverContent>
               </Popover>
@@ -188,7 +197,7 @@ export function EventForm({
                       !endDate && "text-muted-foreground"
                     )}
                   >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    <Plus className="w-4 h-4 mr-2" />
                     {endDate ? format(endDate, 'PPP') : <span>Pick a date</span>}
                   </Button>
                 </PopoverTrigger>

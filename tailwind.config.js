@@ -2,9 +2,10 @@
 module.exports = {
   darkMode: ["class"],
   content: [
-    './pages/**/*.{js,ts,jsx,tsx,mdx}',
-    './components/**/*.{js,ts,jsx,tsx,mdx}',
-    './app/**/*.{js,ts,jsx,tsx,mdx}',
+    './pages/**/*.{ts,tsx}',
+    './components/**/*.{ts,tsx}',
+    './app/**/*.{ts,tsx}',
+    './src/**/*.{ts,tsx}',
   ],
   theme: {
     container: {
@@ -16,7 +17,7 @@ module.exports = {
     },
     extend: {
       colors: {
-        border: "var(--border)",
+        border: "var(--border-color)",
         input: "var(--input)",
         ring: "var(--ring)",
         background: "var(--background)",
@@ -80,6 +81,15 @@ module.exports = {
         "calendar-day-number": "var(--calendar-day-number)",
         "calendar-day-hover": "var(--calendar-day-hover)",
         "calendar-current-day-number": "var(--calendar-current-day-number)",
+        'custom-blue': '#1a73e8',
+        'custom-green': '#34a853',
+        'custom-red': '#ea4335',
+        'calendar-event-1': '#4285f4',
+        'calendar-event-2': '#ea4335',
+        'calendar-event-3': '#fbbc04',
+        'calendar-event-4': '#34a853',
+        'calendar-event-5': '#8ab4f8',
+        'calendar-event-6': '#f28b82',
       },
       borderRadius: {
         lg: "var(--radius)",
