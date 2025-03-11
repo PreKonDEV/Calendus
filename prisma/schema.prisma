@@ -16,6 +16,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// --------------------------------
+// USER MODEL
+// --------------------------------
+// Extra data stored as json, so no settings table is needed
+// --------------------------------
 model User {
   id               String   @id @default(uuid())
   firstName        String
@@ -85,23 +90,40 @@ model Event {
 model CalendarSubscription {
   calendarId    String
   userId        String
-  createdAt     DateTime @default(now())
-  lastUpdatedAt DateTime @updatedAt
+  user          User   @relation("UserCalendars", fields: [userId], references: [id], onDelete: Cascade)
+  activeForUser User?  @relation("ActiveCalendar") // only if the active calendar of a user
 
-  calendar      Calendar @relation(fields: [calendarId], references: [id])
-  user          User     @relation(fields: [userId], references: [id])
-
-  @@id([calendarId, userId])
+  // Created calendar properties
+  createdCalendarIcs          Bytes // ICS file as blob
+  createdCalendarLastModified DateTime @default(now())
+  generatedCalendarIcs          Bytes? // ICS file as blob (if there's a generated calendar)
+  generatedCalendarLastModified DateTime? // Last modification timestamp
+  generatedCalendarMetadata     String? // Additional metadata (styling, etc.) could be relevant for user customization
 }
 
-model EventSubscription {
-  eventId       String
-  userId        String
-  createdAt     DateTime @default(now())
-  lastUpdatedAt DateTime @updatedAt
+// --------------------------------
+// GLOBAL CALENDAR MODEL
+// --------------------------------
+// For event calendar, the kind google calendar has for example
+// You can imagine this as a shared calendar that everyone can subscribe to
+// If the calendar is public, everyone is subscribed by default, else it's opt-in
+// --------------------------------
+model GlobalCalendar {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
 
-  event         Event @relation(fields: [eventId], references: [id])
-  user          User  @relation(fields: [userId], references: [id])
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@id([eventId, userId])
+  // Classification properties
+  type                  String // Calendar type
+  category              String? // Optional categorization, can be used for filtering
+  color                 String? // Visual identifier, this will be used when displaying the event in the calendar
+  isDefaultSubscription Boolean @default(true) // If true, everyone is subscribed by default
+  calendarIcs Bytes // ICS file as blob
+
+  // Relationships
+  subscribedUsers User[] @relation("UserGlobalCalendarSubscriptions")
 }

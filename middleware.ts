@@ -16,7 +16,7 @@ export const config = {
   matcher: '/((?!_next/static|_next/image|favicon.ico).*)',
 };
 
-// Make sure users are authenticated before accessing the API
-export const apiConfig = {
-  matcher: '/api/(.*)',
-};
+// // Make sure users are authenticated before accessing the API
+// export const apiConfig = {
+//   matcher: '/api/(.*)',
+// };

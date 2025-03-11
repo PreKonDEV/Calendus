@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useUser } from '@clerk/nextjs';
 import {
   format,
   startOfMonth,
@@ -64,11 +65,36 @@ const events = [
 ];
 
 export default function CalendarPage() {
+  const { user } = useUser();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(new Date());
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dayDetailOpen, setDayDetailOpen] = useState(false);
+  
 
+
+  useEffect(() => {
+    if (!user) {
+      return;
+    }
+    // Fetch user information from the API
+    fetch(`/api/user`, {
+      method: 'GET',
+    })
+    .then((res) => console.log(res));
+    /*
+      .then((data) => {
+        if (data.error) {
+          console.error('Error fetching user:', data.error);
+        } else {
+          console.log('User data:', data);
+        }
+      })
+      .catch((error) => {
+        console.error('Error fetching user:', error);
+      })*/
+  }, [user]);
+  console.log(user);
   const prevMonth = () => {
     setCurrentMonth(
       (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1),
