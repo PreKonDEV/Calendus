@@ -1,5 +1,5 @@
-import { useLayoutEffect, useEffect } from 'react'
+import { useLayoutEffect, useEffect } from 'react';
 
 // Use useLayoutEffect on client, useEffect on server
-export const useIsomorphicLayoutEffect = 
-  typeof window !== 'undefined' ? useLayoutEffect : useEffect 
+export const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;

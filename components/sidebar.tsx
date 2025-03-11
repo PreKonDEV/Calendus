@@ -14,7 +14,12 @@ interface SidebarProps {
   onViewChange?: (view: 'month' | 'week' | 'day' | 'tasks') => void;
 }
 
-export function Sidebar({ open, setOpen, currentView = 'month', onViewChange }: SidebarProps) {
+export function Sidebar({
+  open,
+  setOpen,
+  currentView = 'month',
+  onViewChange,
+}: SidebarProps) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const _myCalendars = [
     { id: 1, name: 'Personal', color: '#4582ec' },
@@ -81,10 +86,10 @@ export function Sidebar({ open, setOpen, currentView = 'month', onViewChange }: 
                   <button
                     onClick={() => handleViewChange('month')}
                     className={cn(
-                      "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground",
-                      currentView === 'month' 
-                        ? "bg-accent text-accent-foreground font-medium" 
-                        : "text-muted-foreground"
+                      'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground',
+                      currentView === 'month'
+                        ? 'bg-accent text-accent-foreground font-medium'
+                        : 'text-muted-foreground',
                     )}
                   >
                     <Calendar className="h-4 w-4" />
@@ -95,10 +100,10 @@ export function Sidebar({ open, setOpen, currentView = 'month', onViewChange }: 
                   <button
                     onClick={() => handleViewChange('week')}
                     className={cn(
-                      "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground",
-                      currentView === 'week' 
-                        ? "bg-accent text-accent-foreground font-medium" 
-                        : "text-muted-foreground"
+                      'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground',
+                      currentView === 'week'
+                        ? 'bg-accent text-accent-foreground font-medium'
+                        : 'text-muted-foreground',
                     )}
                   >
                     <Calendar className="h-4 w-4" />
@@ -109,10 +114,10 @@ export function Sidebar({ open, setOpen, currentView = 'month', onViewChange }: 
                   <button
                     onClick={() => handleViewChange('day')}
                     className={cn(
-                      "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground",
-                      currentView === 'day' 
-                        ? "bg-accent text-accent-foreground font-medium" 
-                        : "text-muted-foreground"
+                      'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground',
+                      currentView === 'day'
+                        ? 'bg-accent text-accent-foreground font-medium'
+                        : 'text-muted-foreground',
                     )}
                   >
                     <Calendar className="h-4 w-4" />
@@ -123,10 +128,10 @@ export function Sidebar({ open, setOpen, currentView = 'month', onViewChange }: 
                   <button
                     onClick={() => handleViewChange('tasks')}
                     className={cn(
-                      "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground",
-                      currentView === 'tasks' 
-                        ? "bg-accent text-accent-foreground font-medium" 
-                        : "text-muted-foreground"
+                      'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground',
+                      currentView === 'tasks'
+                        ? 'bg-accent text-accent-foreground font-medium'
+                        : 'text-muted-foreground',
                     )}
                   >
                     <CheckSquare className="h-4 w-4" />

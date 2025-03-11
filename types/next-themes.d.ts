@@ -7,7 +7,10 @@ declare module 'next-themes' {
     disableTransitionOnChange?: boolean;
     [key: string]: any;
   }
-  
+
   export function ThemeProvider(props: ThemeProviderProps): JSX.Element;
-  export function useTheme(): {theme: string; setTheme: (theme: string) => void};
-} 
+  export function useTheme(): {
+    theme: string;
+    setTheme: (theme: string) => void;
+  };
+}

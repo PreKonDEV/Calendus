@@ -28,27 +28,27 @@ export function GlobalHeader() {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex items-center justify-between max-w-full p-4 h-14">
-      <div className="flex items-center gap-2 mr-4">
+        <div className="flex items-center gap-2 mr-4">
           <Link href="/" className="flex items-center gap-2 font-semibold">
             <Calendar className="w-5 h-5" />
             <span className="hidden sm:inline-block">Calendus</span>
           </Link>
         </div>
-        
+
         <div>
           {/* Navigation sur ordinateur */}
           <nav className="items-center flex-1 hidden gap-5 md:flex">
             {menuItems.map((item) => {
               const isActive = pathname === item.href;
               const Icon = item.icon;
-              
+
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "flex items-center gap-2 text-sm font-medium transition-colors hover:text-foreground/80 active:text-foreground",
-                    isActive ? "text-foreground" : "text-foreground/60"
+                    'flex items-center gap-2 text-sm font-medium transition-colors hover:text-foreground/80 active:text-foreground',
+                    isActive ? 'text-foreground' : 'text-foreground/60',
                   )}
                 >
                   <Icon className="w-4 h-4" />
@@ -88,14 +88,16 @@ export function GlobalHeader() {
               {menuItems.map((item) => {
                 const isActive = pathname === item.href;
                 const Icon = item.icon;
-                
+
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     className={cn(
-                      "flex items-center gap-2 text-sm font-medium transition-colors hover:text-foreground/80 p-2 rounded-md",
-                      isActive ? "bg-accent text-foreground" : "text-foreground/60"
+                      'flex items-center gap-2 text-sm font-medium transition-colors hover:text-foreground/80 p-2 rounded-md',
+                      isActive
+                        ? 'bg-accent text-foreground'
+                        : 'text-foreground/60',
                     )}
                     onClick={() => setMenuOpen(false)}
                   >
@@ -104,7 +106,7 @@ export function GlobalHeader() {
                   </Link>
                 );
               })}
-              
+
               <SignedOut>
                 <div className="flex flex-col gap-2 pt-4 border-t">
                   <SignInButton mode="modal">
@@ -113,17 +115,15 @@ export function GlobalHeader() {
                     </Button>
                   </SignInButton>
                   <SignUpButton mode="modal">
-                    <Button className="justify-start w-full">
-                      Sign Up
-                    </Button>
+                    <Button className="justify-start w-full">Sign Up</Button>
                   </SignUpButton>
                 </div>
               </SignedOut>
-              
+
               <SignedIn>
                 <div className="pt-4 border-t">
-                  <Button 
-                    variant="ghost" 
+                  <Button
+                    variant="ghost"
                     className="justify-start w-full gap-2"
                     onClick={() => {
                       signOut();
