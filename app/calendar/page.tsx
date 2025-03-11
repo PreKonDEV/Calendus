@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import ClipLoader from 'react-spinners/ClipLoader';
+import { useEffect, useState } from 'react';
 import {
   format,
   startOfMonth,
@@ -10,12 +11,17 @@ import {
   eachDayOfInterval,
   isSameMonth,
   isSameDay,
+  startOfDay,
 } from 'date-fns';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { Sidebar } from '@/components/sidebar';
 import { Button } from '@/components/ui/button';
 import { DayDetailDialog } from '@/components/day-detail-dialog';
 import { FrontEndEvent } from '@/types/calendar-type';
+import { useUser } from '@clerk/nextjs';
+import { CalendarMonthGrid } from '@/components/calendar-month-view';
+import { CalendarWeekView } from '@/components/calendar-week-view';
+import { CalendarDayView } from '@/components/calendar-day-view';
 
 // Sample events data
 const events: FrontEndEvent[] = [
@@ -67,14 +73,57 @@ const events: FrontEndEvent[] = [
     color: 'bg-indigo-500',
     description: 'Team building activities',
   },
+  {
+    id: 7,
+    title: 'Dinner with Family',
+    start: new Date('2025-04-20T18:00'),
+    end: new Date('2025-04-20T19:00'),
+    color: 'bg-yellow-500',
+    description: '',
+  },
+  {
+    id: 8,
+    title: 'Gym',
+    start: new Date('2025-04-25T08:00'),
+    end: new Date('2025-04-25T09:00'),
+    color: 'bg-green-500',
+    description: '',
+  },
+  {
+    id: 9,
+    title: 'Movie Night',
+    start: new Date('2025-04-30T20:00'),
+    end: new Date('2025-04-30T22:00'),
+    color: 'bg-blue-500',
+    description: '',
+  },
 ];
 
 export default function CalendarPage() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [currentWeek, setCurrentWeek] = useState(new Date());
+  const [currentDay, setCurrentDay] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(new Date());
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dayDetailOpen, setDayDetailOpen] = useState(false);
+  const { user, isLoaded } = useUser();
+  const [loading, setLoading] = useState(true);
+  const [currentView, setCurrentView] = useState<
+    'month' | 'week' | 'day' | 'tasks'
+  >('month');
 
+  useEffect(() => {
+    if (isLoaded) {
+      if (user) {
+        console.log('User is signed in:', user.fullName);
+      } else {
+        console.log('User is not signed in');
+      }
+      setLoading(false);
+    }
+  }, [isLoaded, user]);
+
+  // month selection
   const prevMonth = () => {
     setCurrentMonth(
       (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1),
@@ -84,6 +133,36 @@ export default function CalendarPage() {
   const nextMonth = () => {
     setCurrentMonth(
       (prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1),
+    );
+  };
+
+  // week selection
+  const prevWeek = () => {
+    setCurrentWeek(
+      (prev) =>
+        new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() - 7),
+    );
+  };
+
+  const nextWeek = () => {
+    setCurrentWeek(
+      (prev) =>
+        new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + 7),
+    );
+  };
+
+  // day selection
+  const prevDay = () => {
+    setCurrentDay(
+      (prev) =>
+        new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() - 1),
+    );
+  };
+
+  const nextDay = () => {
+    setCurrentDay(
+      (prev) =>
+        new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + 1),
     );
   };
 
@@ -111,15 +190,31 @@ export default function CalendarPage() {
     });
   };
 
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen bg-background">
+        <ClipLoader color="#4A90E2" loading={loading} size={150} />
+        <p className="mt-4 text-lg text-muted-foreground">
+          Loading, please wait...
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-screen bg-background">
-      <Sidebar open={sidebarOpen} setOpen={setSidebarOpen} />
+      <Sidebar
+        open={sidebarOpen}
+        currentView={currentView}
+        onViewChange={setCurrentView}
+        setOpen={setSidebarOpen}
+      />
 
       <main className="flex-1 overflow-hidden flex flex-col h-full">
         <div className="flex flex-col h-full">
           {/* Calendar Header */}
-          <header className="flex items-center justify-between border-b p-4 shrink-0">
-            <div className="flex items-center gap-4">
+          <header className="flex w-full items-center justify-between border-b p-4 shrink-0">
+            <div className="flex items-center gap-4 w-full">
               <button
                 onClick={() => setSidebarOpen(true)}
                 className="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground md:hidden"
@@ -142,101 +237,99 @@ export default function CalendarPage() {
                 </svg>
                 <span className="sr-only">Open menu</span>
               </button>
-
-              <h1 className="text-xl font-bold">
-                {format(currentMonth, 'MMMM yyyy')}
-              </h1>
-
-              <div className="flex items-center gap-1">
-                <Button variant="outline" size="icon" onClick={prevMonth}>
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <Button variant="outline" size="icon" onClick={nextMonth}>
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="outline"
-                  className="ml-2"
-                  onClick={() => setCurrentMonth(new Date())}
-                >
-                  Today
-                </Button>
-              </div>
-            </div>
-
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Create
-            </Button>
-          </header>
-
-          {/* Calendar Grid */}
-          <div className="flex-1 overflow-auto">
-            <div
-              className="grid h-full"
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(7, 1fr)',
-                gridTemplateRows: 'auto repeat(6, 1fr)',
-                minHeight: '100%',
-              }}
-            >
-              {/* Day headers */}
-              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-                <div
-                  key={day}
-                  className="border-b border-r p-2 text-center text-sm font-medium"
-                >
-                  {day}
-                </div>
-              ))}
-
-              {/* Calendar cells */}
-              {calendarDays.map((day, dayIdx) => {
-                const dayEvents = getEventsForDay(day);
-                const isCurrentMonth = isSameMonth(day, currentMonth);
-
-                return (
-                  <div
-                    key={dayIdx}
-                    className={`relative flex flex-col border-b border-r ${
-                      !isCurrentMonth ? 'bg-muted/30 text-muted-foreground' : ''
-                    } ${isSameDay(day, new Date()) ? 'bg-accent/20' : ''}`}
-                    onClick={() => handleDateClick(day)}
-                  >
-                    <div className="sticky top-0 z-10 bg-inherit p-1">
-                      <div
-                        className={`flex h-7 w-7 items-center justify-center rounded-full text-sm ${
-                          isSameDay(day, new Date())
-                            ? 'bg-primary font-medium text-primary-foreground'
-                            : ''
-                        }`}
-                      >
-                        {format(day, 'd')}
-                      </div>
-                    </div>
-
-                    {/* Events */}
-                    <div className="flex-1 overflow-y-auto p-1 space-y-1">
-                      {dayEvents.slice(0, 3).map((event) => (
-                        <div
-                          key={event.id}
-                          className={`rounded px-2 py-1 text-xs font-medium text-white ${event.color}`}
-                        >
-                          {format(event.start, 'h:mm a')} {event.title}
-                        </div>
-                      ))}
-
-                      {dayEvents.length > 3 && (
-                        <div className="px-2 text-xs text-muted-foreground">
-                          + {dayEvents.length - 3} more
-                        </div>
-                      )}
-                    </div>
+              {currentView === 'month' && (
+                <div className="flex w-full items-center justify-between">
+                  <h1 className="text-xl font-bold">
+                    {format(currentMonth, 'MMMM yyyy')}
+                  </h1>
+                  <div className="flex items-center gap-1 mr-4">
+                    <Button variant="default" size="icon" onClick={prevMonth}>
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <Button variant="default" size="icon" onClick={nextMonth}>
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="default"
+                      className="ml-2"
+                      onClick={() => setCurrentMonth(new Date())}
+                    >
+                      Today
+                    </Button>
                   </div>
-                );
-              })}
+                </div>
+              )}
+              {currentView === 'week' && (
+                <div className="flex w-full items-center justify-between">
+                  <h1 className="text-xl font-bold">
+                    {`${format(startOfWeek(currentWeek), 'MMM dd')} - ${format(endOfWeek(currentWeek), 'MMM dd, yyyy')}`}
+                  </h1>
+                  <div className="flex items-center gap-1 mr-4">
+                  <Button variant="default" size="icon" onClick={prevWeek}>
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <Button variant="default" size="icon" onClick={nextWeek}>
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="default"
+                    className="ml-2"
+                    onClick={() => setCurrentWeek(new Date())}
+                  >
+                    Today
+                  </Button>
+                  </div>
+                </div>
+              )}
+              {currentView === 'day' && (
+                <div className="flex w-full items-center justify-between">
+                  <h1 className="text-xl font-bold">
+                    {`${format(currentDay, 'MMM dd, yyyy')} - ${format(currentDay, 'EEEE')}`}
+                  </h1>
+                  <div className="flex items-center gap-1 mr-4">
+                  <Button variant="default" size="icon" onClick={prevDay}>
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <Button variant="default" size="icon" onClick={nextDay}>
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="default"
+                    className="ml-2"
+                    onClick={() => setCurrentDay(new Date())}
+                  >
+                    Today
+                  </Button>
+                  </div>
+                </div>
+              )}
             </div>
+          </header>
+          {/* Wrap calendar view in flex-1 container */}
+          <div className="flex-1 overflow-hidden">
+            {currentView === 'month' && (
+              <CalendarMonthGrid
+                calendarDays={calendarDays}
+                currentMonth={currentMonth}
+                getEventsForDay={getEventsForDay}
+                handleDateClick={handleDateClick}
+              />
+            )}
+            {currentView === 'week' && (
+              <CalendarWeekView
+                calendarDays={calendarDays}
+                currentWeek={currentWeek}
+                getEventsForDay={getEventsForDay}
+                handleDateClick={handleDateClick}
+              />
+            )}
+            {currentView === 'day' && (
+              <CalendarDayView
+                selectedDate={currentDay}
+                getEventsForDay={getEventsForDay}
+                handleDateClick={handleDateClick}
+              />
+            )}
           </div>
         </div>
       </main>
