@@ -60,8 +60,12 @@ export function EventForm({
   selectedDate,
 }: EventFormProps) {
   const [title, setTitle] = useState('');
-  const [startDate, setStartDate] = useState<Date | undefined>(selectedDate || undefined);
-  const [endDate, setEndDate] = useState<Date | undefined>(selectedDate || undefined);
+  const [startDate, setStartDate] = useState<Date | undefined>(
+    selectedDate || undefined,
+  );
+  const [endDate, setEndDate] = useState<Date | undefined>(
+    selectedDate || undefined,
+  );
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('10:00');
   const [color, setColor] = useState('bg-blue-500');
@@ -70,15 +74,15 @@ export function EventForm({
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    
+
     if (!startDate || !endDate || !title) {
       return; // Ne pas soumettre si les champs requis sont manquants
     }
-    
+
     // Créer une chaîne de date et heure ISO (YYYY-MM-DDTHH:MM)
     const startDateTime = `${format(startDate, 'yyyy-MM-dd')}T${startTime}`;
     const endDateTime = `${format(endDate, 'yyyy-MM-dd')}T${endTime}`;
-    
+
     const newEvent: {
       id: number;
       title: string;
@@ -92,12 +96,12 @@ export function EventForm({
       end: endDateTime,
       color,
     };
-    
+
     onSubmit(newEvent);
     resetForm();
     onOpenChange(false);
   };
-  
+
   // Réinitialiser les champs du formulaire
   const resetForm = () => {
     setTitle('');
@@ -129,7 +133,7 @@ export function EventForm({
             Add details for your new calendar event
           </DialogDescription>
         </DialogHeader>
-        
+
         <form onSubmit={handleSubmit} className="py-4 space-y-4">
           <div className="space-y-2">
             <Label htmlFor="title">Event Title</Label>
@@ -141,7 +145,7 @@ export function EventForm({
               required
             />
           </div>
-          
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="start-date">Start Date</Label>
@@ -150,12 +154,16 @@ export function EventForm({
                   <Button
                     variant="outline"
                     className={cn(
-                      "w-full justify-start text-left font-normal",
-                      !startDate && "text-muted-foreground"
+                      'w-full justify-start text-left font-normal',
+                      !startDate && 'text-muted-foreground',
                     )}
                   >
                     <Plus className="w-4 h-4 mr-2" />
-                    {startDate ? format(startDate, 'PPP') : <span>Pick a date</span>}
+                    {startDate ? (
+                      format(startDate, 'PPP')
+                    ) : (
+                      <span>Pick a date</span>
+                    )}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-[300px] p-0">
@@ -167,7 +175,7 @@ export function EventForm({
                 </PopoverContent>
               </Popover>
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="start-time">Start Time</Label>
               <Select value={startTime} onValueChange={setStartTime}>
@@ -184,7 +192,7 @@ export function EventForm({
               </Select>
             </div>
           </div>
-          
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="end-date">End Date</Label>
@@ -193,12 +201,16 @@ export function EventForm({
                   <Button
                     variant="outline"
                     className={cn(
-                      "w-full justify-start text-left font-normal",
-                      !endDate && "text-muted-foreground"
+                      'w-full justify-start text-left font-normal',
+                      !endDate && 'text-muted-foreground',
                     )}
                   >
                     <Plus className="w-4 h-4 mr-2" />
-                    {endDate ? format(endDate, 'PPP') : <span>Pick a date</span>}
+                    {endDate ? (
+                      format(endDate, 'PPP')
+                    ) : (
+                      <span>Pick a date</span>
+                    )}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
@@ -211,7 +223,7 @@ export function EventForm({
                 </PopoverContent>
               </Popover>
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="end-time">End Time</Label>
               <Select value={endTime} onValueChange={setEndTime}>
@@ -228,7 +240,7 @@ export function EventForm({
               </Select>
             </div>
           </div>
-          
+
           <div className="space-y-2">
             <Label htmlFor="color">Event Color</Label>
             <Select value={color} onValueChange={setColor}>
@@ -239,7 +251,9 @@ export function EventForm({
                 {colorOptions.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     <div className="flex items-center">
-                      <div className={`h-4 w-4 rounded-full ${option.value} mr-2`}></div>
+                      <div
+                        className={`h-4 w-4 rounded-full ${option.value} mr-2`}
+                      ></div>
                       {option.label}
                     </div>
                   </SelectItem>
@@ -247,7 +261,7 @@ export function EventForm({
               </SelectContent>
             </Select>
           </div>
-          
+
           <div className="space-y-2">
             <Label htmlFor="location">Location (Optional)</Label>
             <Input
@@ -257,7 +271,7 @@ export function EventForm({
               placeholder="Add location"
             />
           </div>
-          
+
           <div className="space-y-2">
             <Label htmlFor="description">Description (Optional)</Label>
             <Textarea
@@ -268,9 +282,13 @@ export function EventForm({
               rows={3}
             />
           </div>
-          
+
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               Cancel
             </Button>
             <Button type="submit">Create Event</Button>
@@ -279,4 +297,4 @@ export function EventForm({
       </DialogContent>
     </Dialog>
   );
-} 
+}

@@ -1,18 +1,18 @@
-"use client";
+'use client';
 
-import { Calendar } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { SignInButton, SignUpButton, useUser } from "@clerk/nextjs";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { Calendar } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { SignInButton, SignUpButton, useUser } from '@clerk/nextjs';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
-export default function LandingPage() {  
+export default function LandingPage() {
   const { isSignedIn } = useUser();
   const router = useRouter();
 
   useEffect(() => {
     if (isSignedIn) {
-      router.push("/calendar");
+      router.push('/calendar');
     }
   }, [isSignedIn, router]);
 
@@ -21,14 +21,22 @@ export default function LandingPage() {
       {/* Main */}
       <section className="flex flex-col items-center justify-center px-4 py-24 md:py-32">
         <div className="max-w-2xl mx-auto text-center">
-          <h1 className="text-3xl font-bold tracking-tight md:text-5xl">Calendus</h1>
-          <p className="mt-4 text-xl text-muted-foreground">Le calendrier intelligent qui s&apos;adapte à votre vie</p>
+          <h1 className="text-3xl font-bold tracking-tight md:text-5xl">
+            Calendus
+          </h1>
+          <p className="mt-4 text-xl text-muted-foreground">
+            Le calendrier intelligent qui s&apos;adapte à votre vie
+          </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8">
             <SignInButton mode="modal">
-              <Button size="lg" variant="default">Login</Button>
+              <Button size="lg" variant="default">
+                Login
+              </Button>
             </SignInButton>
             <SignUpButton mode="modal">
-              <Button size="lg" variant="outline">Sign up</Button>
+              <Button size="lg" variant="outline">
+                Sign up
+              </Button>
             </SignUpButton>
           </div>
         </div>
@@ -43,7 +51,9 @@ export default function LandingPage() {
                 <Calendar className="w-6 h-6" />
               </div>
               <h3 className="mt-4 font-medium">Vue intuitive</h3>
-              <p className="mt-2 text-sm text-muted-foreground">Visualisez votre emploi du temps simplement</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Visualisez votre emploi du temps simplement
+              </p>
             </div>
 
             <div className="text-center">
@@ -65,7 +75,9 @@ export default function LandingPage() {
                 </svg>
               </div>
               <h3 className="mt-4 font-medium">Rappels intelligents</h3>
-              <p className="mt-2 text-sm text-muted-foreground">Ne manquez plus jamais un événement important</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Ne manquez plus jamais un événement important
+              </p>
             </div>
 
             <div className="text-center">
@@ -102,7 +114,9 @@ export default function LandingPage() {
             <Calendar className="h-5 w-5" />
             <span className="font-medium">Calendus</span>
           </div>
-          <div className="text-sm text-muted-foreground">&copy; {new Date().getFullYear()} Calendus</div>
+          <div className="text-sm text-muted-foreground">
+            &copy; {new Date().getFullYear()} Calendus
+          </div>
         </div>
       </footer>
     </div>

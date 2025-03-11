@@ -91,16 +91,16 @@
   --sidebar-accent-foreground: #171717;
   --sidebar-border: #e5e5e5;
   --sidebar-ring: #a1a1a1;
-  --calendar-event-1: #51A8FFFF;
+  --calendar-event-1: #51a8ffff;
   --calendar-event-2: #00c963;
   --calendar-event-3: #c97f00;
   --calendar-event-4: #f10000;
   --calendar-event-5: #f32aa4;
   --calendar-event-6: #8652ff;
   --calendar-date-highlight: #eeeeee;
-  --calendar-current-day: #83B2FF42;
+  --calendar-current-day: #83b2ff42;
   --calendar-day-number: #00000031;
-  --calendar-day-hover: #7EC5FF96;
+  --calendar-day-hover: #7ec5ff96;
   --calendar-current-day-number: #000000;
   --border-color: #e5e5e5;
 }
@@ -145,9 +145,9 @@
   --calendar-event-5: #ff1097;
   --calendar-event-6: #ae4cff;
   --calendar-date-highlight: #222222;
-  --calendar-current-day: #BC94FC57;
-  --calendar-day-number: #FAFAFA7D;
-  --calendar-day-hover: #A7D7FF44;
+  --calendar-current-day: #bc94fc57;
+  --calendar-day-number: #fafafa7d;
+  --calendar-day-hover: #a7d7ff44;
   --calendar-current-day-number: #ffffff;
   --border-color: #262626;
 }
@@ -159,8 +159,10 @@
   body {
     @apply bg-background text-foreground;
   }
-  
-  *, ::before, ::after {
+
+  *,
+  ::before,
+  ::after {
     border-color: var(--border-color) !important;
   }
 }
@@ -169,7 +171,7 @@
   .border-reset {
     border-color: var(--border-color) !important;
   }
-  
+
   .border-all-reset {
     border: 1px solid var(--border-color) !important;
   }
