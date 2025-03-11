@@ -33,9 +33,10 @@ model User {
   eventSubscriptions    EventSubscription[]
   events               Event[]        @relation("CreatedEvents")
 }
-
 model Calendar {
   id            String   @id @default(uuid())
+  title         String
+  description   String?
   createdAt     DateTime @default(now())
   lastUpdatedAt DateTime @updatedAt
   createdByUser String
