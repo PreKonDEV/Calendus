@@ -39,7 +39,7 @@ model EventSubscription {
   id        String   @id @default(uuid())
   eventId   String
   userId    String
-  permission Permission
+  permission Permission @default(READ)
   createdAt DateTime @default(now())
   event     Event    @relation(fields: [eventId], references: [id])
   user      User     @relation(fields: [userId], references: [id])
@@ -59,20 +59,19 @@ model Calendar {
   lastUpdatedAt DateTime @updatedAt
   createdByUser String
   createdBy     User     @relation("CreatedCalendars", fields: [createdByUser], references: [id])
-
   events                Event[]
   calendarSubscriptions CalendarSubscription[]
 }
 
 model Event {
   id            String   @id @default(uuid())
+  title         String   
   calendarId    String
   description   String
   startDate     DateTime
   endDate       DateTime
   type          Int
   createdAt     DateTime @default(now())
-  permission    Permission
   lastUpdatedAt DateTime @updatedAt
   createdByUser String
   createdBy     User     @relation("CreatedEvents", fields: [createdByUser], references: [id])
@@ -107,8 +106,7 @@ model CalendarSubscription {
   calendar      Calendar @relation(fields: [calendarId], references: [id])
   user          User     @relation(fields: [userId], references: [id])
   userId        String 
-  permission    Permission
-  createdCalendarLastModified DateTime @default(now())
+  permission    Permission @default(READ)
 }
 
 enum Permission {
