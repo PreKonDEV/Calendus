@@ -11,11 +11,6 @@ generator client {
   provider = "prisma-client-js"
 }
 
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
-
 // --------------------------------
 // USER MODEL
 // --------------------------------
@@ -38,6 +33,24 @@ model User {
   eventSubscriptions    EventSubscription[]
   events               Event[]        @relation("CreatedEvents")
 }
+
+
+model EventSubscription {
+  id        String   @id @default(uuid())
+  eventId   String
+  userId    String
+  permission Permission
+  createdAt DateTime @default(now())
+  event     Event    @relation(fields: [eventId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
 model Calendar {
   id            String   @id @default(uuid())
   title         String
@@ -89,18 +102,16 @@ model Event {
 }
 
 model CalendarSubscription {
+  id            String   @id @default(uuid())
   calendarId    String
-  userId        String
+  calendar      Calendar @relation(fields: [calendarId], references: [id])
+  user          User     @relation(fields: [userId], references: [id])
+  userId        String 
   permission    Permission
-  user          User   @relation("UserCalendars", fields: [userId], references: [id], onDelete: Cascade)
-  activeForUser User?  @relation("ActiveCalendar") // only if the active calendar of a user
   createdCalendarLastModified DateTime @default(now())
-  generatedCalendarLastModified DateTime? // Last modification timestamp
-  generatedCalendarMetadata     String? // Additional metadata (styling, etc.) could be relevant for user customization
 }
 
 enum Permission {
   READ
   READWRITE
 }
-  
