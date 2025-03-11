@@ -16,7 +16,9 @@ export function CalendarDayView({
   return (
     <div className="flex-1 flex flex-col h-full p-4 overflow-hidden">
       <div className="mb-4">
-        <h2 className="text-2xl font-bold">{format(selectedDate, 'EEEE, MMMM d, yyyy')}</h2>
+        <h2 className="text-2xl font-bold">
+          {format(selectedDate, 'EEEE, MMMM d, yyyy')}
+        </h2>
       </div>
       <div className="flex-1">
         {dayEvents.length === 0 ? (
@@ -30,11 +32,14 @@ export function CalendarDayView({
                 onClick={() => handleDateClick(selectedDate)}
               >
                 <div className="flex items-center">
-                  <span className={`w-2 h-2 rounded-full mr-2 ${event.color}`} />
+                  <span
+                    className={`w-2 h-2 rounded-full mr-2 ${event.color}`}
+                  />
                   <div className="font-medium">{event.title}</div>
                 </div>
                 <div className="text-sm text-muted-foreground">
-                  {format(event.start, 'h:mm a')} - {format(event.end, 'h:mm a')}
+                  {format(event.start, 'h:mm a')} -{' '}
+                  {format(event.end, 'h:mm a')}
                 </div>
                 {event.description && (
                   <div className="mt-2 text-sm">{event.description}</div>

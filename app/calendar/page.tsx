@@ -9,11 +9,9 @@ import {
   startOfWeek,
   endOfWeek,
   eachDayOfInterval,
-  isSameMonth,
   isSameDay,
-  startOfDay,
 } from 'date-fns';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Sidebar } from '@/components/sidebar';
 import { Button } from '@/components/ui/button';
 import { DayDetailDialog } from '@/components/day-detail-dialog';
@@ -265,19 +263,19 @@ export default function CalendarPage() {
                     {`${format(startOfWeek(currentWeek), 'MMM dd')} - ${format(endOfWeek(currentWeek), 'MMM dd, yyyy')}`}
                   </h1>
                   <div className="flex items-center gap-1 mr-4">
-                  <Button variant="default" size="icon" onClick={prevWeek}>
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-                  <Button variant="default" size="icon" onClick={nextWeek}>
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="default"
-                    className="ml-2"
-                    onClick={() => setCurrentWeek(new Date())}
-                  >
-                    Today
-                  </Button>
+                    <Button variant="default" size="icon" onClick={prevWeek}>
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <Button variant="default" size="icon" onClick={nextWeek}>
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="default"
+                      className="ml-2"
+                      onClick={() => setCurrentWeek(new Date())}
+                    >
+                      Today
+                    </Button>
                   </div>
                 </div>
               )}
@@ -287,19 +285,19 @@ export default function CalendarPage() {
                     {`${format(currentDay, 'MMM dd, yyyy')} - ${format(currentDay, 'EEEE')}`}
                   </h1>
                   <div className="flex items-center gap-1 mr-4">
-                  <Button variant="default" size="icon" onClick={prevDay}>
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-                  <Button variant="default" size="icon" onClick={nextDay}>
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="default"
-                    className="ml-2"
-                    onClick={() => setCurrentDay(new Date())}
-                  >
-                    Today
-                  </Button>
+                    <Button variant="default" size="icon" onClick={prevDay}>
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <Button variant="default" size="icon" onClick={nextDay}>
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="default"
+                      className="ml-2"
+                      onClick={() => setCurrentDay(new Date())}
+                    >
+                      Today
+                    </Button>
                   </div>
                 </div>
               )}
