@@ -223,11 +223,7 @@ export default function CalendarPage() {
                           key={event.id}
                           className={`rounded px-2 py-1 text-xs font-medium text-white ${event.color}`}
                         >
-                          {format(
-                            event.start,
-                            'h:mm a',
-                          )}{' '}
-                          {event.title}
+                          {format(event.start, 'h:mm a')} {event.title}
                         </div>
                       ))}
 
