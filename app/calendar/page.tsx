@@ -188,6 +188,48 @@ export default function CalendarPage() {
     });
   };
 
+  useEffect(() => {
+    // Don't add event listeners if keyboard navigation is disabled
+    // or if the day detail dialog is open
+    // Add condition for any other overlay that should disable keyboard navigation
+    if (dayDetailOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+
+      if (currentView === 'month') {
+        if (e.key === 'ArrowLeft') {
+          prevMonth();
+        } else if (e.key === 'ArrowRight') {
+          nextMonth();
+        }
+      } else if (currentView === 'week') {
+        if (e.key === 'ArrowLeft') {
+          prevWeek();
+        } else if (e.key === 'ArrowRight') {
+          nextWeek();
+        }
+      } else if (currentView === 'day') {
+        if (e.key === 'ArrowLeft') {
+          prevDay();
+        } else if (e.key === 'ArrowRight') {
+          nextDay();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    // Clean up
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [currentView, dayDetailOpen]);
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center h-screen bg-background">
