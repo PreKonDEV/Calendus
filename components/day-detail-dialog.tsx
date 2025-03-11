@@ -1,4 +1,4 @@
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns';
 import { MapPin, Users, Trash2, Edit } from 'lucide-react';
 import {
   Dialog,
@@ -10,21 +10,11 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
-
-interface Event {
-  id: number;
-  title: string;
-  start: string;
-  end: string;
-  color: string;
-  location?: string;
-  description?: string;
-  attendees?: { name: string; avatar: string }[];
-}
+import { FrontEndEvent } from '@/types/calendar-type';
 
 interface DayDetailDialogProps {
   date: Date;
-  events: Event[];
+  events: FrontEndEvent[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -50,7 +40,7 @@ export function DayDetailDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle className="text-xl">
+          <DialogTitle className="text-xl font-bold">
             {format(date, 'EEEE, MMMM d, yyyy')}
           </DialogTitle>
         </DialogHeader>
@@ -66,8 +56,8 @@ export function DayDetailDialog({
                         {event.title}
                       </h3>
                       <p className="text-sm text-muted-foreground">
-                        {format(parseISO(event.start), 'h:mm a')} -{' '}
-                        {format(parseISO(event.end), 'h:mm a')}
+                        {format(event.start, 'h:mm a')} -{' '}
+                        {format(event.end, 'h:mm a')}
                       </p>
                     </div>
                     <div
