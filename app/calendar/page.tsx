@@ -355,7 +355,6 @@ export default function CalendarPage() {
 
   return (
     <div className="flex h-screen bg-background">
-      <SignOutButton>Sign Out</SignOutButton>
       <Sidebar
         open={sidebarOpen}
         currentView={currentView}
