@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { Calendar, ArrowLeft, Save, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import ClipLoader from 'react-spinners/ClipLoader';
+import { SignOutButton } from '@clerk/nextjs';
 
 export default function ProfilePage() {
   const { user, isLoaded, isSignedIn } = useUser();
@@ -136,6 +137,9 @@ export default function ProfilePage() {
 
   return (
     <div className="container max-w-5xl py-8">
+      <div className="flex-grow text-center">
+        <h1 className="text-3xl font-bold">Paramètres du Profil</h1>
+      </div>
       <div className="flex items-center mb-8">
         <Button
           variant="ghost"
@@ -145,9 +149,6 @@ export default function ProfilePage() {
           <ArrowLeft className="mr-2 h-4 w-4" />
           Retour au Calendrier
         </Button>
-        <div className="flex-grow text-center">
-          <h1 className="text-3xl font-bold">Paramètres du Profil</h1>
-        </div>
       </div>
 
       <Tabs defaultValue="profile" className="w-full">
@@ -251,12 +252,19 @@ export default function ProfilePage() {
               </div>
             </CardContent>
             <CardFooter className="flex justify-between">
-              <Button
-                variant="outline"
-                onClick={() => router.push('/calendar')}
-              >
-                Annuler
-              </Button>
+              <div className="flex-grow">
+                <SignOutButton>
+                  <Button className="mr-2" variant="destructive">
+                    Déconnexion
+                  </Button>
+                </SignOutButton>
+                <Button
+                  variant="outline"
+                  onClick={() => router.push('/calendar')}
+                >
+                  Annuler
+                </Button>
+              </div>
               <Button onClick={handleSubmit} disabled={saving}>
                 {saving ? (
                   <>
