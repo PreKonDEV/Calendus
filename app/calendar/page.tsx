@@ -9,93 +9,92 @@ import {
   startOfWeek,
   endOfWeek,
   eachDayOfInterval,
-  isSameDay,
 } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Sidebar } from '@/components/sidebar';
 import { Button } from '@/components/ui/button';
 import { DayDetailDialog } from '@/components/day-detail-dialog';
-import { FrontEndEvent } from '@/types/calendar-type';
+import { FrontEndEvent, PrismaUser, PrismaCalendar } from '@/types/calendar-type';
 import { useUser } from '@clerk/nextjs';
 import { CalendarMonthGrid } from '@/components/calendar-month-view';
 import { CalendarWeekView } from '@/components/calendar-week-view';
 import { CalendarDayView } from '@/components/calendar-day-view';
-
+import { EventForm } from '@/components/event-form';
 // Sample events data
-const events: FrontEndEvent[] = [
-  {
-    id: 1,
-    title: 'Team Meeting',
-    start: new Date('2025-03-07T10:30'),
-    end: new Date('2025-03-07T11:30'),
-    color: 'bg-blue-500',
-    description: 'Discuss project progress and next steps',
-  },
-  {
-    id: 2,
-    title: 'Lunch with Sarah',
-    start: new Date('2025-03-07T12:30'),
-    end: new Date('2025-03-07T13:30'),
-    color: 'bg-green-500',
-    description: '', // can be empty string ""
-  },
-  {
-    id: 3,
-    title: 'Project Review',
-    start: new Date('2025-03-07T15:00'),
-    end: new Date('2025-03-07T16:00'),
-    color: 'bg-purple-500',
-    description: 'Discuss project progress and next steps',
-  },
-  {
-    id: 4,
-    title: 'Doctor Appointment',
-    start: new Date('2025-03-10T09:00'),
-    end: new Date('2025-03-10T10:00'),
-    color: 'bg-yellow-500',
-    description: 'Annual checkup',
-  },
-  {
-    id: 5,
-    title: 'Client Call',
-    start: new Date('2025-03-12T14:00'),
-    end: new Date('2025-03-12T15:00'),
-    color: 'bg-red-500',
-    description: '',
-  },
-  {
-    id: 6,
-    title: 'Team Building',
-    start: new Date('2025-03-15T13:00'),
-    end: new Date('2025-03-15T17:00'),
-    color: 'bg-indigo-500',
-    description: 'Team building activities',
-  },
-  {
-    id: 7,
-    title: 'Dinner with Family',
-    start: new Date('2025-04-20T18:00'),
-    end: new Date('2025-04-20T19:00'),
-    color: 'bg-yellow-500',
-    description: '',
-  },
-  {
-    id: 8,
-    title: 'Gym',
-    start: new Date('2025-04-25T08:00'),
-    end: new Date('2025-04-25T09:00'),
-    color: 'bg-green-500',
-    description: '',
-  },
-  {
-    id: 9,
-    title: 'Movie Night',
-    start: new Date('2025-04-30T20:00'),
-    end: new Date('2025-04-30T22:00'),
-    color: 'bg-blue-500',
-    description: '',
-  },
-];
+// const events: FrontEndEvent[] = [
+//   {
+//     id: 1,
+//     title: 'Team Meeting',
+//     start: new Date('2025-03-07T10:30'),
+//     end: new Date('2025-03-07T11:30'),
+//     color: 'bg-blue-500',
+//     description: 'Discuss project progress and next steps',
+//   },
+//   {
+//     id: 2,
+//     title: 'Lunch with Sarah',
+//     start: new Date('2025-03-07T12:30'),
+//     end: new Date('2025-03-07T13:30'),
+//     color: 'bg-green-500',
+//     description: '', // can be empty string ""
+//   },
+//   {
+//     id: 3,
+//     title: 'Project Review',
+//     start: new Date('2025-03-07T15:00'),
+//     end: new Date('2025-03-07T16:00'),
+//     color: 'bg-purple-500',
+//     description: 'Discuss project progress and next steps',
+//   },
+//   {
+//     id: 4,
+//     title: 'Doctor Appointment',
+//     start: new Date('2025-03-10T09:00'),
+//     end: new Date('2025-03-10T10:00'),
+//     color: 'bg-yellow-500',
+//     description: 'Annual checkup',
+//   },
+//   {
+//     id: 5,
+//     title: 'Client Call',
+//     start: new Date('2025-03-12T14:00'),
+//     end: new Date('2025-03-12T15:00'),
+//     color: 'bg-red-500',
+//     description: '',
+//   },
+//   {
+//     id: 6,
+//     title: 'Team Building',
+//     start: new Date('2025-03-15T13:00'),
+//     end: new Date('2025-03-15T17:00'),
+//     color: 'bg-indigo-500',
+//     description: 'Team building activities',
+//   },
+//   {
+//     id: 7,
+//     title: 'Dinner with Family',
+//     start: new Date('2025-04-20T18:00'),
+//     end: new Date('2025-04-20T19:00'),
+//     color: 'bg-yellow-500',
+//     description: '',
+//   },
+//   {
+//     id: 8,
+//     title: 'Gym',
+//     start: new Date('2025-04-25T08:00'),
+//     end: new Date('2025-04-25T09:00'),
+//     color: 'bg-green-500',
+//     description: '',
+//   },
+//   {
+//     id: 9,
+//     title: 'Movie Night',
+//     start: new Date('2025-04-30T20:00'),
+//     end: new Date('2025-04-30T22:00'),
+//     color: 'bg-blue-500',
+//     description: '',
+//   },
+// ];
 
 export default function CalendarPage() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -104,22 +103,153 @@ export default function CalendarPage() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(new Date());
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dayDetailOpen, setDayDetailOpen] = useState(false);
+  const [eventFormOpen, setEventFormOpen] = useState(false);
   const { user, isLoaded } = useUser();
   const [loading, setLoading] = useState(true);
   const [currentView, setCurrentView] = useState<
     'month' | 'week' | 'day' | 'tasks'
   >('month');
+  const [currentCalendarId, setCurrentCalendarId] = useState<string>('');
+  const [calendars, setCalendars] = useState<PrismaCalendar[]>([]);
+  const [events, setEvents] = useState<FrontEndEvent[]>([]);
+  const [prismaUser, setPrismaUser] = useState<PrismaUser>();
+  useEffect(() => {
+    if (prismaUser) {
+      console.log('Prisma User:', prismaUser);
+    }
+  }, [prismaUser]);
+  const getPrismaUser = () => {
+      const response = fetch('/api/user').then((response) => {
+        if (response.ok) {
+          response.json().then((data) => {
+            setPrismaUser(data);
+            return data.user;
+          });
+        } else {
+          console.error('Failed to fetch user:', response.statusText);
+          return null;
+        }
+      }
+      );
+      return response;
+    };
+
+
+  const fetchCalendars = async () => {
+    const response = await fetch('/api/calendar')
+    if (response.ok) {
+      const data = await response.json();
+      console.log('Fetched calendars:', data);
+      setCalendars(data.calendars);
+    } else {
+      console.error('Failed to fetch calendars:', response.statusText);
+    }
+  }
+
+  const getCalendarEventsBetweenDates = async (calendarId: string, startDate: Date, endDate: Date) => {
+    if (!startDate || !endDate || !calendarId) {
+      return [];
+    }
+      const response = await fetch(
+        `/api/calendar/${calendarId}/${startDate.toISOString().split('T')[0]}/${endDate.toISOString().split('T')[0]}`, {
+          method: 'GET',
+        });
+    if (response.ok) {
+      const data = await response.json();
+      console.log('GetCalendarEventsBetweenDates Result :', data);
+      return data.events;
+    }
+  };
+
+
+  const fetchEvents = (calendarId:string) => {
+    let startDate, endDate;
+    if (currentView === 'month') {
+    startDate = startOfMonth(currentMonth);
+    endDate = endOfMonth(currentMonth);
+    } else if (currentView === 'week') {
+    startDate = startOfWeek(currentWeek);
+    endDate = endOfWeek(currentWeek);
+    } else if (currentView === 'day') {
+    startDate = currentDay;
+    endDate = currentDay;
+    }
+
+
+    getCalendarEventsBetweenDates(calendarId, startDate!, endDate!).then((response) => {
+      const transformedEvents = response.map((event: FrontEndEvent) => ({
+        id: event.id,
+        title: event.title,
+        start: new Date(event.start),
+        end: new Date(event.end),
+        color: event.color,
+        description: event.description,
+      }));
+      setEvents(transformedEvents);
+      return transformedEvents;
+    });
+    return [];
+  };
+
+
+  // useEffect(() =>{
+  //   if (isLoaded) {
+  //     if (user) {
+  //       getPrismaUser().then((data) => {
+  //         setPrismaUser(data);
+  //         if (prismaUser){
+  //           console.log('User is signed in:', prismaUser.firstName);
+  //           fetchCalendars().then((data) => { setCalendars(data); });
+  //           if (calendars.length > 0) {
+  //             setCurrentCalendarId(calendars[0].id);
+  //           }
+  //           if (currentCalendarId){
+  //             fetchEvents(currentCalendarId);
+  //           }
+  //         }
+  //       });
+  //       } else {
+  //         console.log('User is not signed in');
+  //       }
+  //       setLoading(false);
+  //     }
+  // }, [isLoaded, user, fetchCalendars, getPrismaUser, prismaUser, calendars]);
 
   useEffect(() => {
-    if (isLoaded) {
-      if (user) {
-        console.log('User is signed in:', user.fullName);
-      } else {
-        console.log('User is not signed in');
+    if (!isLoaded) return; 
+  
+    async function loadData() {
+      setLoading(true);
+      const userResponse = await getPrismaUser(); 
+      if (userResponse) {
+        setPrismaUser(userResponse);
+      }
+  
+      const response = await fetch('/api/calendar');
+      if (response.ok) {
+        const data = await response.json();
+        setCalendars(data.calendars);
+        if (data.calendars?.length > 0) {
+          setCurrentCalendarId(data.calendars[0].id);
+        }
       }
       setLoading(false);
     }
-  }, [isLoaded, user]);
+  
+    loadData();
+  }, [isLoaded]);
+  
+
+  useEffect(() => {
+    if (!currentCalendarId) return;
+    fetchEvents(currentCalendarId);
+  }
+  , [currentCalendarId, currentView, currentMonth, currentWeek, currentDay]);
+
+  useEffect(() => {
+    console.log('Events:', events);
+  }
+  , [events]);
 
   // month selection
   const prevMonth = () => {
@@ -182,11 +312,28 @@ export default function CalendarPage() {
 
   // Get events for a specific day
   const getEventsForDay = (day: Date): FrontEndEvent[] => {
-    return events.filter((event) => {
-      const eventDate = event.start;
-      return isSameDay(eventDate, day);
-    });
+    if (events) {
+      const e = events.filter(
+        (event) =>
+          (event.start.toDateString() === day.toDateString()),
+      );
+      return e;
+    } else {
+      return [];
+    }
   };
+  const handleEventFormSubmit = async (event: FrontEndEvent) => {
+    const response = await fetch('/api/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(event),
+    });
+    if (response.ok && currentCalendarId) {
+      fetchEvents(currentCalendarId);
+    }
+    setEventFormOpen(false);
+  };
+  
 
   useEffect(() => {
     // Don't add event listeners if keyboard navigation is disabled
@@ -246,6 +393,8 @@ export default function CalendarPage() {
       <Sidebar
         open={sidebarOpen}
         currentView={currentView}
+        calendars={calendars}
+        onCalendarChange={setCurrentCalendarId}
         onViewChange={setCurrentView}
         setOpen={setSidebarOpen}
       />
@@ -373,6 +522,16 @@ export default function CalendarPage() {
           </div>
         </div>
       </main>
+      
+      {/* Event Form Dialog */}
+      <EventForm
+        selectedDate={selectedDate}
+        open={eventFormOpen}
+        onOpenChange={setEventFormOpen}
+        onSubmit={handleEventFormSubmit}
+        currentCalendarId={currentCalendarId!}
+      />
+
 
       {/* Day Detail Dialog */}
       {selectedDate && (
@@ -381,6 +540,7 @@ export default function CalendarPage() {
           events={getEventsForDay(selectedDate)}
           open={dayDetailOpen}
           onOpenChange={setDayDetailOpen}
+          addEvent={() => setEventFormOpen(true)}
         />
       )}
     </div>
