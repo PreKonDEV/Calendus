@@ -2,21 +2,23 @@ import { NextResponse} from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import prisma from '@/prisma/prisma';
 
-export async function POST(request : Request) {
+
+
+export async function POST(request: Request) {
     const { userId, redirectToSignIn } = await auth();
     if (!userId) {
         return redirectToSignIn();
     }
     const data = await request.json();
     const {
-        title, description, startTime, endTime, calendarId, type, location, url, organizer, status, transparency,
+        title, description, start, end, calendarId, type, location, url, organizer, status, transparency,
         recurrenceRule, recurrenceId, exDate, alarmTrigger, alarmAction, attendees, categories, uid, sequence,
-        timeZone
+        timeZone, color
     } = data as {
-        title?: string, description?: string, startTime?: string, endTime?: string, calendarId?: string, type?: number,
+        title?: string, description?: string, start?: string, end?: string, calendarId?: string, type?: number,
         location?: string, url?: string, organizer?: string, status?: string, transparency?: string, recurrenceRule?: string,
         recurrenceId?: string, exDate?: string, alarmTrigger?: string, alarmAction?: string, attendees?: string,
-        categories?: string, uid?: string, sequence?: number, timeZone?: string
+        categories?: string, uid?: string, sequence?: number, timeZone?: string, color?: string
     };
     const user = await prisma.user.findUnique({
         where: { clerkId: userId },
@@ -24,7 +26,7 @@ export async function POST(request : Request) {
     if (!user) {
         return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
-    if (!title || !startTime || !endTime) {
+    if (!title || !start || !end) {
         return NextResponse.json({ error: 'Title, start time, and end time are required' }, { status: 400 });
     }
     let firstCalendarId = calendarId;
@@ -76,28 +78,29 @@ export async function POST(request : Request) {
         
         const event = await prisma.event.create({
             data: {
-                title : title,
-                description: description || '',
-                startDate: new Date(startTime),
-                endDate: new Date(endTime),
-                calendarId: calendarId!,
-                type: type || 0,
-                location,
-                createdByUser: user.id,
-                url,
-                organizer,
-                status,
-                transparency,
-                recurrenceRule,
-                recurrenceId,
-                exDate,
-                alarmTrigger,
-                alarmAction,
-                attendees,
-                categories,
-                uid,
-                sequence,
-                timeZone
+            title: title,
+            description: description || '',
+            start: new Date(start),
+            end: new Date(end),
+            calendarId: calendarId!,
+            type: type || 0,
+            location,
+            createdByUser: user.id,
+            url,
+            organizer,
+            status,
+            transparency,
+            recurrenceRule,
+            recurrenceId,
+            exDate,
+            alarmTrigger,
+            alarmAction,
+            attendees,
+            categories,
+            uid,
+            sequence,
+            timeZone,
+            color: color || 'bg-blue-500',
             },
         });
 
