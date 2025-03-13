@@ -4,14 +4,15 @@ import prisma , { createCalendar } from "@/prisma/prisma";
 
 
 
-export async function GET() {
-    const { userId, redirectToSignIn } = await auth();
+export async function GET() : Promise<NextResponse> {
+    const { userId } = await auth();
     if (!userId) {
-        return redirectToSignIn();
+        return NextResponse.json({ error: "User not found but clerk authenticated, perhaps database corrupted or not up to date ?" }, { status: 404 });
     }
+    
     const user = await prisma.user.findUnique({
         where: {
-            id: userId,
+            clerkId: userId,
         },
     });
     if (user) {
@@ -38,6 +39,8 @@ export async function GET() {
             return NextResponse.json({ message: 'No calendars found for user, created a new default calendar', calendar: newCalendar }, { status: 201 });
         }
         return NextResponse.json({ calendars });
+    } else {
+        return NextResponse.json({ error: "User not found but clerk authenticated, perhaps database corrupted or not up to date ?" }, { status: 404 });
     }
 }
 

@@ -2,10 +2,10 @@ import { NextResponse } from "next/server";
 import prisma from "@/prisma/prisma";
 import { auth, currentUser } from "@clerk/nextjs/server";
 
-export async function GET(){
-    const { userId, redirectToSignIn } = await auth();
+export async function GET(): Promise<NextResponse> {
+    const { userId } = await auth();
     if (!userId) {
-        return redirectToSignIn();
+        return NextResponse.json({ error: "User not found but clerk authenticated, perhaps database corrupted or not up to date ?" }, { status: 404 });
     }
     const user = await prisma.user.findUnique({
         where: {
@@ -19,17 +19,17 @@ export async function GET(){
     else {
         const cUser = await currentUser();
         if (!cUser) {
-            return redirectToSignIn();
-        }
+            return NextResponse.json({ error: "Clerk user not found but clerk authenticated." }, { status: 404 });
+        }else {
         const dbResponse = await prisma.user.create({
             data: {
-                id: userId,
-                email: cUser!.emailAddresses[0].emailAddress,
-                firstName: cUser!.firstName! ,
-                lastName: cUser!.lastName!,
+                email: cUser.emailAddresses[0].emailAddress,
+                firstName: cUser.firstName || "",
+                lastName: cUser.lastName || "",
                 clerkId: userId,
             },
         });
         return NextResponse.json(dbResponse);
+        }
     }
 }
