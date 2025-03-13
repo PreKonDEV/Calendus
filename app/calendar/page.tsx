@@ -20,6 +20,7 @@ import { CalendarMonthGrid } from '@/components/calendar-month-view';
 import { CalendarWeekView } from '@/components/calendar-week-view';
 import { CalendarDayView } from '@/components/calendar-day-view';
 import { EventForm } from '@/components/event-form';
+import { SignOutButton } from '@clerk/nextjs';
 // Sample events data
 // const events: FrontEndEvent[] = [
 //   {
@@ -134,18 +135,6 @@ export default function CalendarPage() {
       return response;
     };
 
-
-  const fetchCalendars = async () => {
-    const response = await fetch('/api/calendar')
-    if (response.ok) {
-      const data = await response.json();
-      console.log('Fetched calendars:', data);
-      setCalendars(data.calendars);
-    } else {
-      console.error('Failed to fetch calendars:', response.statusText);
-    }
-  }
-
   const getCalendarEventsBetweenDates = async (calendarId: string, startDate: Date, endDate: Date) => {
     if (!startDate || !endDate || !calendarId) {
       return [];
@@ -191,33 +180,9 @@ export default function CalendarPage() {
     return [];
   };
 
-
-  // useEffect(() =>{
-  //   if (isLoaded) {
-  //     if (user) {
-  //       getPrismaUser().then((data) => {
-  //         setPrismaUser(data);
-  //         if (prismaUser){
-  //           console.log('User is signed in:', prismaUser.firstName);
-  //           fetchCalendars().then((data) => { setCalendars(data); });
-  //           if (calendars.length > 0) {
-  //             setCurrentCalendarId(calendars[0].id);
-  //           }
-  //           if (currentCalendarId){
-  //             fetchEvents(currentCalendarId);
-  //           }
-  //         }
-  //       });
-  //       } else {
-  //         console.log('User is not signed in');
-  //       }
-  //       setLoading(false);
-  //     }
-  // }, [isLoaded, user, fetchCalendars, getPrismaUser, prismaUser, calendars]);
-
   useEffect(() => {
     if (!isLoaded) return; 
-  
+    console.log('User:', user);
     async function loadData() {
       setLoading(true);
       const userResponse = await getPrismaUser(); 
@@ -390,6 +355,7 @@ export default function CalendarPage() {
 
   return (
     <div className="flex h-screen bg-background">
+      <SignOutButton>Sign Out</SignOutButton>
       <Sidebar
         open={sidebarOpen}
         currentView={currentView}
