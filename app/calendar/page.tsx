@@ -14,13 +14,17 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Sidebar } from '@/components/sidebar';
 import { Button } from '@/components/ui/button';
 import { DayDetailDialog } from '@/components/day-detail-dialog';
-import { FrontEndEvent, PrismaUser, PrismaCalendar } from '@/types/calendar-type';
+import {
+  FrontEndEvent,
+  PrismaUser,
+  PrismaCalendar,
+} from '@/types/calendar-type';
 import { useUser } from '@clerk/nextjs';
 import { CalendarMonthGrid } from '@/components/calendar-month-view';
 import { CalendarWeekView } from '@/components/calendar-week-view';
 import { CalendarDayView } from '@/components/calendar-day-view';
 import { EventForm } from '@/components/event-form';
-import { SignOutButton } from '@clerk/nextjs';
+
 // Sample events data
 // const events: FrontEndEvent[] = [
 //   {
@@ -120,29 +124,34 @@ export default function CalendarPage() {
     }
   }, [prismaUser]);
   const getPrismaUser = () => {
-      const response = fetch('/api/user').then((response) => {
-        if (response.ok) {
-          response.json().then((data) => {
-            setPrismaUser(data);
-            return data.user;
-          });
-        } else {
-          console.error('Failed to fetch user:', response.statusText);
-          return null;
-        }
+    const response = fetch('/api/user').then((response) => {
+      if (response.ok) {
+        response.json().then((data) => {
+          setPrismaUser(data);
+          return data.user;
+        });
+      } else {
+        console.error('Failed to fetch user:', response.statusText);
+        return null;
       }
-      );
-      return response;
-    };
+    });
+    return response;
+  };
 
-  const getCalendarEventsBetweenDates = async (calendarId: string, startDate: Date, endDate: Date) => {
+  const getCalendarEventsBetweenDates = async (
+    calendarId: string,
+    startDate: Date,
+    endDate: Date,
+  ) => {
     if (!startDate || !endDate || !calendarId) {
       return [];
     }
-      const response = await fetch(
-        `/api/calendar/${calendarId}/${startDate.toISOString().split('T')[0]}/${endDate.toISOString().split('T')[0]}`, {
-          method: 'GET',
-        });
+    const response = await fetch(
+      `/api/calendar/${calendarId}/${startDate.toISOString().split('T')[0]}/${endDate.toISOString().split('T')[0]}`,
+      {
+        method: 'GET',
+      },
+    );
     if (response.ok) {
       const data = await response.json();
       console.log('GetCalendarEventsBetweenDates Result :', data);
@@ -150,46 +159,46 @@ export default function CalendarPage() {
     }
   };
 
-
-  const fetchEvents = (calendarId:string) => {
+  const fetchEvents = (calendarId: string) => {
     let startDate, endDate;
     if (currentView === 'month') {
-    startDate = startOfMonth(currentMonth);
-    endDate = endOfMonth(currentMonth);
+      startDate = startOfMonth(currentMonth);
+      endDate = endOfMonth(currentMonth);
     } else if (currentView === 'week') {
-    startDate = startOfWeek(currentWeek);
-    endDate = endOfWeek(currentWeek);
+      startDate = startOfWeek(currentWeek);
+      endDate = endOfWeek(currentWeek);
     } else if (currentView === 'day') {
-    startDate = currentDay;
-    endDate = currentDay;
+      startDate = currentDay;
+      endDate = currentDay;
     }
 
-
-    getCalendarEventsBetweenDates(calendarId, startDate!, endDate!).then((response) => {
-      const transformedEvents = response.map((event: FrontEndEvent) => ({
-        id: event.id,
-        title: event.title,
-        start: new Date(event.start),
-        end: new Date(event.end),
-        color: event.color,
-        description: event.description,
-      }));
-      setEvents(transformedEvents);
-      return transformedEvents;
-    });
+    getCalendarEventsBetweenDates(calendarId, startDate!, endDate!).then(
+      (response) => {
+        const transformedEvents = response.map((event: FrontEndEvent) => ({
+          id: event.id,
+          title: event.title,
+          start: new Date(event.start),
+          end: new Date(event.end),
+          color: event.color,
+          description: event.description,
+        }));
+        setEvents(transformedEvents);
+        return transformedEvents;
+      },
+    );
     return [];
   };
 
   useEffect(() => {
-    if (!isLoaded) return; 
+    if (!isLoaded) return;
     console.log('User:', user);
     async function loadData() {
       setLoading(true);
-      const userResponse = await getPrismaUser(); 
+      const userResponse = await getPrismaUser();
       if (userResponse) {
         setPrismaUser(userResponse);
       }
-  
+
       const response = await fetch('/api/calendar');
       if (response.ok) {
         const data = await response.json();
@@ -200,21 +209,18 @@ export default function CalendarPage() {
       }
       setLoading(false);
     }
-  
+
     loadData();
   }, [isLoaded]);
-  
 
   useEffect(() => {
     if (!currentCalendarId) return;
     fetchEvents(currentCalendarId);
-  }
-  , [currentCalendarId, currentView, currentMonth, currentWeek, currentDay]);
+  }, [currentCalendarId, currentView, currentMonth, currentWeek, currentDay]);
 
   useEffect(() => {
     console.log('Events:', events);
-  }
-  , [events]);
+  }, [events]);
 
   // month selection
   const prevMonth = () => {
@@ -279,8 +285,7 @@ export default function CalendarPage() {
   const getEventsForDay = (day: Date): FrontEndEvent[] => {
     if (events) {
       const e = events.filter(
-        (event) =>
-          (event.start.toDateString() === day.toDateString()),
+        (event) => event.start.toDateString() === day.toDateString(),
       );
       return e;
     } else {
@@ -298,7 +303,6 @@ export default function CalendarPage() {
     }
     setEventFormOpen(false);
   };
-  
 
   useEffect(() => {
     // Don't add event listeners if keyboard navigation is disabled
@@ -487,7 +491,7 @@ export default function CalendarPage() {
           </div>
         </div>
       </main>
-      
+
       {/* Event Form Dialog */}
       <EventForm
         selectedDate={selectedDate}
@@ -496,7 +500,6 @@ export default function CalendarPage() {
         onSubmit={handleEventFormSubmit}
         currentCalendarId={currentCalendarId!}
       />
-
 
       {/* Day Detail Dialog */}
       {selectedDate && (
