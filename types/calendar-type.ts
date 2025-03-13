@@ -1,6 +1,7 @@
 // Interface for front-end event
 export interface FrontEndEvent {
-  id: number;
+  id?: number; // we do not want to assign an id from client, it will be assigned by the server, but we pass this object to the server when creating events, hence no id.
+  calendarId: string; // to know which calendar this event belongs to
   title: string;
   start: Date;
   end: Date;
@@ -10,7 +11,7 @@ export interface FrontEndEvent {
   attendees?: FrontEndAttendee[];
 }
 
-type FrontEndEventColor =
+export type FrontEndEventColor =
   | 'bg-blue-500'
   | 'bg-red-500'
   | 'bg-green-500'
@@ -19,13 +20,13 @@ type FrontEndEventColor =
   | 'bg-purple-500'
   | 'bg-pink-500';
 
-type FrontEndAttendee = {
+export type FrontEndAttendee = {
   name: string;
   avatar: string;
 };
 
 // Backend typing:
-// as of Monday Mars 10th 2025 created from latest commit of new Prisma schema
+// as of Monday Mars 11th 2025 created from latest commit of new Prisma schema
 export interface PrismaUser {
   id: string;
   firstName: string;
@@ -45,6 +46,8 @@ export interface PrismaUser {
 
 export interface PrismaCalendar {
   id: string;
+  title: string;
+  description: string;
   createdAt: Date;
   lastUpdatedAt: Date;
   createdByUser: string;
@@ -55,10 +58,11 @@ export interface PrismaCalendar {
 
 export interface PrismaEvent {
   id: string;
+  title: string;
   calendarId: string;
   description: string;
-  startDate: Date;
-  endDate: Date;
+  start: Date;
+  end: Date;
   type: number;
   createdAt: Date;
   lastUpdatedAt: Date;

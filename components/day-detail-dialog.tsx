@@ -12,11 +12,13 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { FrontEndEvent } from '@/types/calendar-type';
 
+
 interface DayDetailDialogProps {
   date: Date;
   events: FrontEndEvent[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  addEvent: () => void;
 }
 
 export function DayDetailDialog({
@@ -24,6 +26,7 @@ export function DayDetailDialog({
   events,
   open,
   onOpenChange,
+  addEvent,
 }: DayDetailDialogProps) {
   // Enhance events with additional details for display
   const enhancedEvents = events.map((event) => ({
@@ -115,10 +118,10 @@ export function DayDetailDialog({
           ) : (
             <div className="flex h-32 flex-col items-center justify-center gap-2 py-8 text-center">
               <p className="text-muted-foreground">
-                No events scheduled for this day
+              No events scheduled for this day
               </p>
-              <Button variant="outline" size="sm">
-                Add Event
+              <Button variant="outline" size="sm" onClick={addEvent}>
+              Add Event
               </Button>
             </div>
           )}
