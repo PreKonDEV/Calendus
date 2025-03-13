@@ -7,42 +7,61 @@ const prisma = new PrismaClient();
 export default prisma;
 
 
-export async function getCalendarEventsBetweenDates(calendarId: string, userId: string, startDate: Date, endDate: Date) {
+export async function createCalendar(data: {
+    title: string;
+    description: string;
+    userId: string;
+}) {
+    const calendar = await prisma.calendar.create({
+        data: {
+            title: data.title,
+            description: data.description,
+            createdByUser: data.userId,
+        },
+    });
+    await prisma.calendarSubscription.create({
+        data: {
+            userId: data.userId,
+            calendarId: calendar.id,
+            permission: 'READWRITE',
+        },
+    });
+    return calendar;
+}
+
+
+export async function getCalendarEventsBetweenDates(calendarId: string, userId: string, start: Date, end: Date) {
+    const calendarSubscription = await prisma.calendarSubscription.findUnique({
+        where: {
+            calendarId_userId: {
+                calendarId,
+                userId,
+            },
+        },
+    });
+
+    if (!calendarSubscription) {
+        throw new Error('User is not subscribed to the calendar');
+    }
     const events = await prisma.event.findMany({
         where: {
-            calendar: {
-                calendarSubscriptions: {
-                    some: {
-                        userId: userId,
-                        calendarId: calendarId,
-                    },
-                },
-            },
+            calendarId: calendarId,
             OR: [
                 {
-                    startDate: {
-                        gte: startDate,
-                        lte: endDate,
+                    start: {
+                        gte: start,
+                        lte: end,
                     },
                 },
                 {
-                    endDate: {
-                        gte: startDate,
-                        lte: endDate,
-                    },
-                },
-                {
-                    startDate: {
-                        lte: startDate,
-                    },
-                    endDate: {
-                        gte: endDate,
+                    end: {
+                        gte: start,
+                        lte: end,
                     },
                 },
             ],
         },
     });
-
     return events;
 }
 
@@ -50,8 +69,8 @@ export async function createEvent(data: {
     title: string;
     calendarId: string;
     description: string;
-    startDate: Date;
-    endDate: Date;
+    start: Date;
+    end: Date;
     type: number;
     createdByUser: string;
     location?: string;
@@ -73,8 +92,8 @@ export async function createEvent(data: {
             title: data.title, 
             calendarId: data.calendarId,
             description: data.description,
-            startDate: data.startDate,
-            endDate: data.endDate,
+            start: data.start,
+            end: data.end,
             type: data.type,
             createdByUser: data.createdByUser,
             location: data.location,
@@ -109,8 +128,8 @@ export async function importEventsFromICS(icsData: string, calendarId: string, c
                         title: event.summary!,
                         calendarId: calendarId,
                         description: event.description || '',
-                        startDate: new Date(event.start),
-                        endDate: new Date(event.end),
+                        start: new Date(event.start),
+                        end: new Date(event.end),
                         type: 0, 
                         createdByUser: createdByUser,
                         location: event.location || '',
@@ -143,8 +162,8 @@ export async function importEventsFromICS(icsData: string, calendarId: string, c
 
 export async function updateEvent(userId:string, eventId: string, data: {
     description?: string;
-    startDate?: Date;
-    endDate?: Date;
+    start?: Date;
+    end?: Date;
     location?: string;
     url?: string;
     organizer?: string;
@@ -181,8 +200,8 @@ export async function updateEvent(userId:string, eventId: string, data: {
         },
         data: {
             description: data.description,
-            startDate: data.startDate,
-            endDate: data.endDate,
+            start: data.start,
+            end: data.end,
             location: data.location,
             url: data.url,
             organizer: data.organizer,

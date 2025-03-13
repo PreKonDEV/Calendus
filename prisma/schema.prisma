@@ -29,20 +29,20 @@ model User {
   lastLoginAt      DateTime?
 
   calendars        Calendar[]        @relation("CreatedCalendars")
-  calendarSubscriptions CalendarSubscription[]
+  calendarSubscriptions CalendarSubscription[] 
   eventSubscriptions    EventSubscription[]
   events               Event[]        @relation("CreatedEvents")
 }
 
 
 model EventSubscription {
-  id        String   @id @default(uuid())
   eventId   String
   userId    String
   permission Permission @default(READ)
   createdAt DateTime @default(now())
   event     Event    @relation(fields: [eventId], references: [id])
   user      User     @relation(fields: [userId], references: [id])
+  @@id([eventId, userId])
 }
 
 datasource db {
@@ -68,8 +68,9 @@ model Event {
   title         String   
   calendarId    String
   description   String
-  startDate     DateTime
-  endDate       DateTime
+  start         DateTime
+  end           DateTime
+  color         String?   @default("bg-blue-500")
   type          Int
   createdAt     DateTime @default(now())
   lastUpdatedAt DateTime @updatedAt
@@ -101,11 +102,11 @@ model Event {
 }
 
 model CalendarSubscription {
-  id            String   @id @default(uuid())
   calendarId    String
+  userId        String
   calendar      Calendar @relation(fields: [calendarId], references: [id])
   user          User     @relation(fields: [userId], references: [id])
-  userId        String 
+  @@id([calendarId, userId])
   permission    Permission @default(READ)
 }
 
