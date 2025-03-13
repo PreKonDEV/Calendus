@@ -15,7 +15,7 @@ interface SidebarProps {
   currentCalendarId?: string;
   calendars: PrismaCalendar[];
   onViewChange?: (view: 'month' | 'week' | 'day' | 'tasks') => void;
-  onCalendarChange?: (calendarId: string) => void; 
+  onCalendarChange?: (calendarId: string) => void;
 }
 
 export function Sidebar({
@@ -159,22 +159,22 @@ export function Sidebar({
           <div className="space-y-6">
             <div>
               <ul className="space-y-1">
-          {calendars.map((calendar) => (
-            <li key={calendar.id}>
-              <button
-                onClick={() => handleCalendarChange(calendar.id)}
-                className={cn(
-            'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground',
-            currentCalendarId === calendar.id
-              ? 'bg-accent text-accent-foreground font-medium'
-              : 'text-muted-foreground',
-                )}
-              >
-                <Calendar className="h-4 w-4" />
-                {calendar.title}
-              </button>
-            </li>
-          ))}
+                {calendars.map((calendar) => (
+                  <li key={calendar.id}>
+                    <button
+                      onClick={() => handleCalendarChange(calendar.id)}
+                      className={cn(
+                        'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground',
+                        currentCalendarId === calendar.id
+                          ? 'bg-accent text-accent-foreground font-medium'
+                          : 'text-muted-foreground',
+                      )}
+                    >
+                      <Calendar className="h-4 w-4" />
+                      {calendar.title}
+                    </button>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>

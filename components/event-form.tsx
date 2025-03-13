@@ -236,7 +236,10 @@ export function EventForm({
 
           <div className="space-y-2">
             <Label htmlFor="color">Event Color</Label>
-            <Select value={color} onValueChange={(value) => setColor(value as FrontEndEventColor)}>
+            <Select
+              value={color}
+              onValueChange={(value) => setColor(value as FrontEndEventColor)}
+            >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select a color" />
               </SelectTrigger>
