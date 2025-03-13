@@ -15,3 +15,8 @@ export const config = {
   // This matcher runs the middleware on every route except for Next.js static assets and api routes
   matcher: '/((?!_next/static|_next/image|favicon.ico).*)',
 };
+
+// // Make sure users are authenticated before accessing the API
+// export const apiConfig = {
+//   matcher: '/api/(.*)',
+// };

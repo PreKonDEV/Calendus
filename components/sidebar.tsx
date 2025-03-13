@@ -5,19 +5,26 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { PrismaCalendar } from '@/types/calendar-type';
 
 interface SidebarProps {
   open: boolean;
   setOpen: (open: boolean) => void;
   currentView?: 'month' | 'week' | 'day' | 'tasks';
+  currentCalendarId?: string;
+  calendars: PrismaCalendar[];
   onViewChange?: (view: 'month' | 'week' | 'day' | 'tasks') => void;
+  onCalendarChange?: (calendarId: string) => void;
 }
 
 export function Sidebar({
   open,
   setOpen,
   currentView = 'month',
+  currentCalendarId,
+  calendars,
   onViewChange,
+  onCalendarChange,
 }: SidebarProps) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const _myCalendars = [
@@ -35,6 +42,12 @@ export function Sidebar({
   const handleViewChange = (view: 'month' | 'week' | 'day' | 'tasks') => {
     if (onViewChange) {
       onViewChange(view);
+    }
+  };
+
+  const handleCalendarChange = (calendarId: string) => {
+    if (onCalendarChange) {
+      onCalendarChange(calendarId);
     }
   };
 
@@ -137,6 +150,30 @@ export function Sidebar({
                     Tasks
                   </button>
                 </li>
+              </ul>
+            </div>
+          </div>
+        </ScrollArea>
+        <ScrollArea className="h-auto py-4">
+          <div className="space-y-6">
+            <div>
+              <ul className="space-y-1">
+                {calendars.map((calendar) => (
+                  <li key={calendar.id}>
+                    <button
+                      onClick={() => handleCalendarChange(calendar.id)}
+                      className={cn(
+                        'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground',
+                        currentCalendarId === calendar.id
+                          ? 'bg-accent text-accent-foreground font-medium'
+                          : 'text-muted-foreground',
+                      )}
+                    >
+                      <Calendar className="h-4 w-4" />
+                      {calendar.title}
+                    </button>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>

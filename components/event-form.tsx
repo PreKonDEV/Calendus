@@ -29,34 +29,32 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { FrontEndEvent, FrontEndEventColor } from '@/types/calendar-type';
 
 // Variable Globale pour les couleurs des événements
 const colorOptions = [
-  { value: 'bg-calendar-event-1', label: 'Blue' },
-  { value: 'bg-calendar-event-2', label: 'Green' },
-  { value: 'bg-calendar-event-3', label: 'Yellow' },
-  { value: 'bg-calendar-event-4', label: 'Orange' },
-  { value: 'bg-calendar-event-5', label: 'Red' },
-  { value: 'bg-calendar-event-6', label: 'Purple' },
+  { value: 'bg-blue-500', label: 'Blue' },
+  { value: 'bg-red-500', label: 'Red' },
+  { value: 'bg-green-500', label: 'Green' },
+  { value: 'bg-yellow-500', label: 'Yellow' },
+  { value: 'bg-indigo-500', label: 'Indigo' },
+  { value: 'bg-purple-500', label: 'Purple' },
+  { value: 'bg-pink-500', label: 'Pink' },
 ];
 
 interface EventFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (event: {
-    id: number;
-    title: string;
-    start: string;
-    end: string;
-    color: string;
-  }) => void;
+  onSubmit: (event: FrontEndEvent) => void;
   selectedDate: Date | null;
+  currentCalendarId: string;
 }
 
 export function EventForm({
   open,
   onOpenChange,
   onSubmit,
+  currentCalendarId,
   selectedDate,
 }: EventFormProps) {
   const [title, setTitle] = useState('');
@@ -68,7 +66,7 @@ export function EventForm({
   );
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('10:00');
-  const [color, setColor] = useState('bg-blue-500');
+  const [color, setColor] = useState<FrontEndEventColor>('bg-blue-500');
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
 
@@ -83,20 +81,15 @@ export function EventForm({
     const startDateTime = `${format(startDate, 'yyyy-MM-dd')}T${startTime}`;
     const endDateTime = `${format(endDate, 'yyyy-MM-dd')}T${endTime}`;
 
-    const newEvent: {
-      id: number;
-      title: string;
-      start: string;
-      end: string;
-      color: string;
-    } = {
-      id: Math.floor(Math.random() * 1000),
+    const newEvent: FrontEndEvent = {
       title,
-      start: startDateTime,
-      end: endDateTime,
+      calendarId: currentCalendarId,
+      description,
+      location,
+      start: new Date(startDateTime),
+      end: new Date(endDateTime),
       color,
     };
-
     onSubmit(newEvent);
     resetForm();
     onOpenChange(false);
@@ -243,7 +236,10 @@ export function EventForm({
 
           <div className="space-y-2">
             <Label htmlFor="color">Event Color</Label>
-            <Select value={color} onValueChange={setColor}>
+            <Select
+              value={color}
+              onValueChange={(value) => setColor(value as FrontEndEventColor)}
+            >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select a color" />
               </SelectTrigger>
