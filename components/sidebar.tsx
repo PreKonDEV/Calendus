@@ -4,6 +4,7 @@ import { Calendar, PlusCircle, X, CheckSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeToggle } from '@/components/theme-toggle';
 
 interface SidebarProps {
@@ -146,6 +147,22 @@ export function Sidebar({
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium">Theme</span>
             <ThemeToggle />
+          </div>
+        </div>
+
+        <div className="absolute bottom-4 left-4 right-4">
+          <div className="flex items-center gap-3 rounded-md p-2">
+            <Avatar className="h-8 w-8">
+              <AvatarImage
+                src="/placeholder.svg?height=32&width=32"
+                alt="User"
+              />
+              <AvatarFallback>U</AvatarFallback>
+            </Avatar>
+            <div className="text-sm">
+              <p className="font-medium">User Name</p>
+              <p className="text-xs text-muted-foreground">user@example.com</p>
+            </div>
           </div>
         </div>
       </div>
