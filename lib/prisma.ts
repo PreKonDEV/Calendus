@@ -50,6 +50,18 @@ export async function getCalendars(
 export async function upsertUser(
   clerkUser: SimplifiedClerkUser,
 ): Promise<null> {
+  if (!clerkUser.id) {
+    console.error(clerkUser);
+    throw new Error('No clerkId provided');
+  }
+  if (!clerkUser.emailAddresses[0].emailAddress) {
+    console.error(clerkUser);
+    throw new Error('No email address provided');
+  }
+  if (!clerkUser.fullName && clerkUser.emailAddresses.length === 0) {
+    console.error(clerkUser);
+    throw new Error('No name provided');
+  }
   const defaultName =
     clerkUser.fullName || clerkUser.emailAddresses[0].emailAddress;
   // if update

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { upsertUser } from '@/lib/prisma';
 import { currentUser } from '@clerk/nextjs/server';
+import { SimplifiedClerkUser } from '@/types/calendus-type';
+import logger from '@/lib/logger';
 
 /**
  * Handles HTTP POST requests to upsert a user record.
@@ -10,25 +12,38 @@ import { currentUser } from '@clerk/nextjs/server';
  *
  * @throws
  */
-export async function POST(request: Request): Promise<Response> {
+export async function POST(): Promise<Response> {
   const user = await currentUser();
   if (!user) {
+    logger.error('User not found');
     return NextResponse.json({ error: 'User not found' }, { status: 404 });
   }
-
-  const body = await request.json();
-  const { id, emailAddress } = body;
+  if (!user.emailAddresses || user.emailAddresses.length === 0) {
+    logger.error('User has no email addresses');
+    return NextResponse.json(
+      { error: 'User has no email addresses' },
+      { status: 400 },
+    );
+  }
+  const simplifiedUser: SimplifiedClerkUser = {
+    id: user.id,
+    emailAddresses: [
+      { emailAddress: user.emailAddresses[0].emailAddress || '' },
+    ],
+  };
   try {
-    await upsertUser({ id, emailAddresses: [{ emailAddress }] });
+    await upsertUser(simplifiedUser);
   } catch (error) {
-    console.error(
-      `Error upserting user ${id} with email ${emailAddress}: ${error}`,
+    logger.error(
+      `Error upserting user ${simplifiedUser.id} with email ${simplifiedUser.emailAddresses[0].emailAddress}: ${error}`,
     );
     return NextResponse.json(
       { error: 'Error upserting user' },
       { status: 500 },
     );
   }
-  console.log(`Upserted user ${id} with email ${emailAddress}`);
+  logger.info(
+    `Upserted user ${simplifiedUser.id} with email ${simplifiedUser.emailAddresses[0].emailAddress}`,
+  );
   return NextResponse.json({ success: true });
 }

@@ -20,9 +20,10 @@ import { useUser } from '@clerk/nextjs';
 import { CalendarMonthGrid } from '@/components/calendar-month-view';
 import { CalendarWeekView } from '@/components/calendar-week-view';
 import { CalendarDayView } from '@/components/calendar-day-view';
+import useSWRMutation from 'swr/mutation';
 
 // Sample events data
-const events: FrontEndEvent[] = [
+const eventExample: FrontEndEvent[] = [
   {
     id: 1,
     title: 'Team Meeting',
@@ -98,28 +99,63 @@ const events: FrontEndEvent[] = [
 ];
 
 export default function CalendarPage() {
+  const [events, setEvents] = useState([] as FrontEndEvent[]);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [currentWeek, setCurrentWeek] = useState(new Date());
   const [currentDay, setCurrentDay] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(new Date());
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dayDetailOpen, setDayDetailOpen] = useState(false);
-  const { user, isLoaded } = useUser();
-  const [loading, setLoading] = useState(true);
   const [currentView, setCurrentView] = useState<
     'month' | 'week' | 'day' | 'tasks'
   >('month');
 
+  // patch for upsert user
+  const { user, isLoaded } = useUser();
+  const [loading, setLoading] = useState(true);
+  const { trigger: triggerUpsert } = useSWRMutation(
+    '/api/user-upsert',
+    (url: string) =>
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      }).then((res) => res.json()),
+  );
+  const { trigger: triggerCalendar } = useSWRMutation(
+    '/api/user-calendar',
+    (url: string) =>
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      }).then((res) => res.json()),
+  );
+
   useEffect(() => {
     if (isLoaded) {
       if (user) {
-        console.log('User is signed in:', user.fullName);
+        console.log('User loaded:', user.id);
+        // Update state for calendar/page layout
+        setCurrentMonth(new Date());
+        setSelectedDate(new Date());
+        triggerUpsert()
+          .then((data) => {
+            console.log('User upserted successfully:', data);
+            return triggerCalendar();
+          })
+          .then((calendarData) => {
+            console.log('Calendar data loaded successfully:', calendarData);
+            setEvents(calendarData.events);
+          })
+          .catch((error) => {
+            console.error('Error upserting user or loading calendar:', error);
+            setEvents(eventExample);
+          })
+          .finally(() => setLoading(false));
       } else {
-        console.log('User is not signed in');
+        setLoading(false);
       }
-      setLoading(false);
     }
-  }, [isLoaded, user]);
+  }, [isLoaded, user, triggerUpsert, triggerCalendar]);
 
   // month selection
   const prevMonth = () => {
