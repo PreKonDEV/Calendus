@@ -17,7 +17,6 @@ interface DayDetailDialogProps {
   events: FrontEndEvent[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  addEvent: () => void;
 }
 
 export function DayDetailDialog({
@@ -25,7 +24,6 @@ export function DayDetailDialog({
   events,
   open,
   onOpenChange,
-  addEvent,
 }: DayDetailDialogProps) {
   // Enhance events with additional details for display
   const enhancedEvents = events.map((event) => ({
@@ -119,7 +117,7 @@ export function DayDetailDialog({
               <p className="text-muted-foreground">
                 No events scheduled for this day
               </p>
-              <Button variant="outline" size="sm" onClick={addEvent}>
+              <Button variant="outline" size="sm">
                 Add Event
               </Button>
             </div>

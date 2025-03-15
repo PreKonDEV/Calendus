@@ -12,6 +12,7 @@ CREATE TABLE "User" (
     "lastLoginAt" TIMESTAMP(3),
     "lastActiveCalendarPairId" TEXT,
     "settings" JSONB NOT NULL DEFAULT '{}',
+    "calendarGlobalGenerationSettings" JSONB NOT NULL DEFAULT '{}',
 
     CONSTRAINT "User_pkey" PRIMARY KEY ("id")
 );
@@ -26,9 +27,9 @@ CREATE TABLE "CalendarPair" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "userId" TEXT NOT NULL,
-    "createdCalendarIcs" BYTEA NOT NULL,
+    "createdCalendarIcs" TEXT NOT NULL,
     "createdCalendarLastModified" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "generatedCalendarIcs" BYTEA,
+    "generatedCalendarIcs" TEXT,
     "generatedCalendarLastModified" TIMESTAMP(3),
     "generatedCalendarMetadata" TEXT,
 
@@ -46,7 +47,7 @@ CREATE TABLE "GlobalCalendar" (
     "category" TEXT,
     "color" TEXT,
     "isDefaultSubscription" BOOLEAN NOT NULL DEFAULT true,
-    "calendarIcs" BYTEA NOT NULL,
+    "calendarIcs" TEXT NOT NULL,
 
     CONSTRAINT "GlobalCalendar_pkey" PRIMARY KEY ("id")
 );
