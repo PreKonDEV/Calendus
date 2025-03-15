@@ -15,7 +15,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Sidebar } from '@/components/sidebar';
 import { Button } from '@/components/ui/button';
 import { DayDetailDialog } from '@/components/day-detail-dialog';
-import { FrontEndEvent } from '@/types/calendar-type';
+import { FrontEndEvent } from '@/types/calendus-type';
 import { useUser } from '@clerk/nextjs';
 import { CalendarMonthGrid } from '@/components/calendar-month-view';
 import { CalendarWeekView } from '@/components/calendar-week-view';

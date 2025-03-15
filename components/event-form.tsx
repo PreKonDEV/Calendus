@@ -5,7 +5,7 @@ import { format } from 'date-fns';
 import { Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
+import { CalendarDatePicker } from '@/components/ui/calendar';
 import {
   Dialog,
   DialogContent,
@@ -29,7 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { FrontEndEvent, FrontEndEventColor } from '@/types/calendar-type';
+import { FrontEndEvent, FrontEndEventColor } from '@/types/calendus-type';
 
 // Variable Globale pour les couleurs des événements
 const colorOptions = [
@@ -54,7 +54,6 @@ export function EventForm({
   open,
   onOpenChange,
   onSubmit,
-  currentCalendarId,
   selectedDate,
 }: EventFormProps) {
   const [title, setTitle] = useState('');
@@ -83,7 +82,6 @@ export function EventForm({
 
     const newEvent: FrontEndEvent = {
       title,
-      calendarId: currentCalendarId,
       description,
       location,
       start: new Date(startDateTime),
@@ -160,10 +158,16 @@ export function EventForm({
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-[300px] p-0">
-                  <Calendar
-                    mode="single"
-                    selected={startDate}
-                    onSelect={setStartDate}
+                  <CalendarDatePicker
+                    value={{
+                      startDate: startDate || new Date(),
+                      endDate: startDate || new Date(),
+                    }}
+                    setValue={(newValue) => {
+                      if (newValue?.startDate) {
+                        setStartDate(new Date(newValue.startDate));
+                      }
+                    }}
                   />
                 </PopoverContent>
               </Popover>
@@ -207,11 +211,16 @@ export function EventForm({
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    selected={endDate}
-                    onSelect={setEndDate}
-                    initialFocus
+                  <CalendarDatePicker
+                    value={{
+                      startDate: endDate || new Date(),
+                      endDate: endDate || new Date(),
+                    }}
+                    setValue={(newValue) => {
+                      if (newValue?.startDate) {
+                        setEndDate(new Date(newValue.startDate));
+                      }
+                    }}
                   />
                 </PopoverContent>
               </Popover>

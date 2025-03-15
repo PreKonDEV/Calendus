@@ -1,8 +1,9 @@
 import { IcsCalendar, IcsEvent } from 'ts-ics';
+import { User, CalendarPair, GlobalCalendar, Prisma } from '@prisma/client';
 
 // Interface for front-end event
 export interface FrontEndEvent {
-  id: number;
+  id?: number;
   title: string;
   start: Date;
   end: Date;
@@ -12,7 +13,7 @@ export interface FrontEndEvent {
   attendees?: FrontEndAttendee[];
 }
 
-type FrontEndEventColor =
+export type FrontEndEventColor =
   | 'bg-blue-500'
   | 'bg-red-500'
   | 'bg-green-500'
@@ -21,14 +22,23 @@ type FrontEndEventColor =
   | 'bg-purple-500'
   | 'bg-pink-500';
 
-type FrontEndAttendee = {
+export type FrontEndAttendee = {
   name: string;
   avatar: string;
 };
-
 
 // backend type:
 export type BackendEvent = IcsEvent;
 export type BackendCalendar = Omit<IcsCalendar, 'events'> & {
   events: IcsEvent[];
 };
+
+export type BackendUser = User;
+export type BackendCalendarPair = CalendarPair;
+export type BackendGlobalCalendar = GlobalCalendar;
+
+export interface SimplifiedClerkUser {
+  id: string;
+  emailAddresses: { emailAddress: string }[];
+  fullName?: string;
+}

@@ -1,6 +1,6 @@
 import * as tsics from 'ts-ics';
-import { parseIcsCalendar } from "@ts-ics/schema-zod";
-import type { FrontEndEvent, BackendCalendar, BackendEvent  } from '@/types/calendar-type';
+import { parseIcsCalendar } from '@ts-ics/schema-zod';
+import type { BackendCalendar, BackendEvent } from '@/types/calendus-type';
 
 /**
  * Calendar class to manage events
@@ -26,7 +26,7 @@ export class Calendar {
   }
 
   private static generateDefaultCalendar(): BackendCalendar {
-    const calendar : BackendCalendar = {
+    const calendar: BackendCalendar = {
       version: '2.0',
       prodId: 'calendar',
       events: [],
@@ -47,7 +47,9 @@ export class Calendar {
   }
 
   public removeEvent(eventId: string): void {
-    this.calendar.events = this.calendar.events.filter((event) => event.uid !== eventId);
+    this.calendar.events = this.calendar.events.filter(
+      (event) => event.uid !== eventId,
+    );
   }
 
   public clearEvents(): void {
@@ -56,5 +58,9 @@ export class Calendar {
 
   public getEventCount(): number {
     return this.calendar.events.length;
+  }
+
+  public toIcsString(): string {
+    return tsics.generateIcsCalendar(this.calendar);
   }
 }

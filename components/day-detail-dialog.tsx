@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
-import { FrontEndEvent } from '@/types/calendar-type';
+import { FrontEndEvent } from '@/types/calendus-type';
 
 interface DayDetailDialogProps {
   date: Date;
