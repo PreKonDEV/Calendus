@@ -1,4 +1,6 @@
-import { FrontEndEvent } from '@/types/calendar-type';
+'use client';
+
+import { FrontEndEvent } from '@/types/calendus-type';
 import { isSameDay, startOfWeek, addDays } from 'date-fns';
 import { format } from 'date-fns';
 

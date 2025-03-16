@@ -1,5 +1,7 @@
+'use client';
+
 import { format, isSameMonth, isSameDay } from 'date-fns';
-import { FrontEndEvent } from '@/types/calendar-type';
+import { FrontEndEvent } from '@/types/calendus-type';
 
 interface CalendarMonthGridProps {
   calendarDays: Date[];

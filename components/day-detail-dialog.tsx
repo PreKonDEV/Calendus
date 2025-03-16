@@ -1,5 +1,7 @@
+'use client';
+
 import { format } from 'date-fns';
-import { MapPin, Users, Trash2, Edit } from 'lucide-react';
+import { MapPin, Users, Edit } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -10,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
-import { FrontEndEvent } from '@/types/calendar-type';
+import { FrontEndEvent } from '@/types/calendus-type';
 
 interface DayDetailDialogProps {
   date: Date;
@@ -51,7 +53,7 @@ export function DayDetailDialog({
           {enhancedEvents.length > 0 ? (
             <div className="space-y-6 py-4">
               {enhancedEvents.map((event) => (
-                <div key={event.id} className="space-y-3">
+                <div key={event.id} className="space-y-5">
                   <div className="flex items-start justify-between">
                     <div className="space-y-1">
                       <h3 className="font-medium leading-none">
@@ -100,14 +102,6 @@ export function DayDetailDialog({
                       <Edit className="mr-2 h-3 w-3" />
                       Edit
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full text-destructive hover:bg-destructive/10"
-                    >
-                      <Trash2 className="mr-2 h-3 w-3" />
-                      Delete
-                    </Button>
                   </div>
 
                   <Separator />
@@ -119,11 +113,18 @@ export function DayDetailDialog({
               <p className="text-muted-foreground">
                 No events scheduled for this day
               </p>
-              <Button variant="outline" size="sm" onClick={addEvent}>
-                Add Event
-              </Button>
             </div>
           )}
+          <div className="flex justify-center">
+            <Button
+              variant="default"
+              size="sm"
+              onClick={addEvent}
+              className="w-full"
+            >
+              Add Event
+            </Button>
+          </div>
         </ScrollArea>
       </DialogContent>
     </Dialog>

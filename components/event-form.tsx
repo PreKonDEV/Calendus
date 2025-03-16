@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import { Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
+import { CalendarDatePicker } from '@/components/ui/date-picker';
 import {
   Dialog,
   DialogContent,
@@ -29,7 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { FrontEndEvent, FrontEndEventColor } from '@/types/calendar-type';
+import { FrontEndEvent, FrontEndEventColor } from '@/types/calendus-type';
 
 // Variable Globale pour les couleurs des événements
 const colorOptions = [
@@ -46,29 +46,31 @@ interface EventFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (event: FrontEndEvent) => void;
-  selectedDate: Date | null;
-  currentCalendarId: string;
+  selectedDate?: Date;
 }
 
 export function EventForm({
   open,
   onOpenChange,
   onSubmit,
-  currentCalendarId,
   selectedDate,
 }: EventFormProps) {
   const [title, setTitle] = useState('');
-  const [startDate, setStartDate] = useState<Date | undefined>(
-    selectedDate || undefined,
-  );
-  const [endDate, setEndDate] = useState<Date | undefined>(
-    selectedDate || undefined,
-  );
+  const [startDate, setStartDate] = useState<Date>(selectedDate || new Date());
+  const [endDate, setEndDate] = useState<Date>(selectedDate || new Date());
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('10:00');
   const [color, setColor] = useState<FrontEndEventColor>('bg-blue-500');
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
+
+  // Add this useEffect to update internal state when selectedDate changes
+  useEffect(() => {
+    if (selectedDate) {
+      setStartDate(selectedDate);
+      setEndDate(selectedDate);
+    }
+  }, [selectedDate]);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -82,8 +84,8 @@ export function EventForm({
     const endDateTime = `${format(endDate, 'yyyy-MM-dd')}T${endTime}`;
 
     const newEvent: FrontEndEvent = {
+      id: Math.random().toString(36).substr(2, 9),
       title,
-      calendarId: currentCalendarId,
       description,
       location,
       start: new Date(startDateTime),
@@ -98,8 +100,8 @@ export function EventForm({
   // Réinitialiser les champs du formulaire
   const resetForm = () => {
     setTitle('');
-    setStartDate(selectedDate || undefined);
-    setEndDate(selectedDate || undefined);
+    setStartDate(startDate);
+    setEndDate(endDate);
     setStartTime('09:00');
     setEndTime('10:00');
     setColor('bg-blue-500');
@@ -159,11 +161,17 @@ export function EventForm({
                     )}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[300px] p-0">
-                  <Calendar
-                    mode="single"
-                    selected={startDate}
-                    onSelect={setStartDate}
+                <PopoverContent className="w-auto p-0" align="start">
+                  <CalendarDatePicker
+                    value={{
+                      startDate: endDate || new Date(),
+                      endDate: endDate || new Date(),
+                    }}
+                    setValue={(newValue) => {
+                      if (newValue?.startDate) {
+                        setStartDate(new Date(newValue.startDate));
+                      }
+                    }}
                   />
                 </PopoverContent>
               </Popover>
@@ -206,12 +214,17 @@ export function EventForm({
                     )}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    selected={endDate}
-                    onSelect={setEndDate}
-                    initialFocus
+                <PopoverContent className="w-auto p-0" align="start">
+                  <CalendarDatePicker
+                    value={{
+                      startDate: endDate || new Date(),
+                      endDate: endDate || new Date(),
+                    }}
+                    setValue={(newValue) => {
+                      if (newValue?.startDate) {
+                        setEndDate(new Date(newValue.startDate));
+                      }
+                    }}
                   />
                 </PopoverContent>
               </Popover>

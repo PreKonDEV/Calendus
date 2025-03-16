@@ -28,8 +28,6 @@ DATABASE_URL=prisma+postgres://accelerate.prisma-data.net/?api_key=aaaaaaaaaaaaa
 
 ## 🚀 Fonctionnement
 
-
-
 > **Note:** Assurez-vous d'avoir un fichier `.env` correctement configuré.
 
 1. Clonez le dépôt :
@@ -80,7 +78,7 @@ npm run dev
 
 Les tests n'ont pas encore été créés en raison du dysfonctionnement du CI/CD sur GitLab de l'UQAM.
 
-## ✍️ Auteurs 
+## ✍️ Auteurs
 
 Ce projet a été réalisé par les étudiants suivants dans le cadre du cours INM5151 à l'UQAM :
 

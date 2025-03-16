@@ -1,0 +1,98 @@
+import { IcsCalendar, IcsEvent } from 'ts-ics';
+import { User, CalendarPair, GlobalCalendar, Prisma } from '@prisma/client';
+
+// Interface for front-end event
+export interface FrontEndEvent {
+  id: string;
+  title: string;
+  start: Date;
+  end: Date;
+  color: FrontEndEventColor;
+  description: string;
+  location?: string;
+  attendees?: FrontEndAttendee[];
+}
+
+export type FrontEndTask = {
+  id: string;
+  title: string;
+  description: string;
+  dueDate: Date;
+  completed: boolean;
+  color: FrontEndEventColor;
+};
+
+export type FrontEndGeneratedEvent = FrontEndEvent;
+export type FrontEndGeneratedTask = FrontEndTask;
+
+export type FrontEndTaskColor = FrontEndEventColor;
+
+export type FrontEndEventColor =
+  | 'bg-blue-500'
+  | 'bg-red-500'
+  | 'bg-green-500'
+  | 'bg-yellow-500'
+  | 'bg-indigo-500'
+  | 'bg-purple-500'
+  | 'bg-pink-500';
+
+export type FrontEndAttendee = {
+  name: string;
+  avatar: string;
+};
+
+export interface FrontEndCalendar {
+  CalendarId: string;
+  name: string;
+  events: FrontEndEvent[];
+  tasks: FrontEndTask[];
+  generatedEvents: FrontEndGeneratedEvent[];
+  generatedTasks: FrontEndGeneratedTask[];
+}
+
+// backend type:
+export type BackendEvent = {
+  id: string;
+  title: string;
+  summary: string;
+  start: Date;
+  end: Date;
+  description?: string;
+  location?: string;
+  attendees?: BackEndAttendee[]; // Changed from { email: string }[] to BackEndAttendee[]
+  color: BackendEventColor;
+};
+
+export type BackEndAttendee = FrontEndAttendee;
+
+export type BackendEventColor = FrontEndEventColor;
+
+export type BackendTask = {
+  id: string;
+  title: string;
+  description: string;
+  color: BackendEventColor;
+  dueDate: Date;
+  completed: boolean;
+};
+export type BackendCalendar = {
+  CalendarId: string;
+  name: string;
+  events: BackendEvent[];
+  tasks: BackendTask[];
+  generatedEvents: BackendGeneratedEvent[];
+  generatedTasks: BackendGeneratedTask[];
+};
+
+export type BackendGeneratedEvent = BackendEvent;
+export type BackendGeneratedTask = BackendTask;
+
+export type BackendUser = User;
+export type BackendCalendarPair = CalendarPair;
+export type BackendGlobalCalendar = GlobalCalendar;
+
+export interface SimplifiedClerkUser {
+  id: string;
+  emailAddresses: { emailAddress: string }[];
+  fullName?: string;
+}

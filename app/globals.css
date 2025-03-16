@@ -163,7 +163,7 @@
   *,
   ::before,
   ::after {
-    border-color: var(--border-color) !important;
+    border-color: var(--border-color);
   }
 }
 
