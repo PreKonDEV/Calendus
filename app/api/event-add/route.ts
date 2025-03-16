@@ -7,8 +7,10 @@ import {
   SimplifiedClerkUser,
 } from '@/types/calendus-type';
 import logger from '@/lib/logger';
-import { mapFrontendEventToBackend } from '@/lib/mapper-frontend-to-backend';
-import { mapBackendCalendarToFrontend } from '@/lib/mapper-backend-to-frontend';
+import {
+  mapFrontendEventToBackend,
+  mapBackendCalendarToFrontend,
+} from '@/lib/mapper-frontend-to-backend';
 
 export interface RequestAddEventPayload {
   FrontEndEvent: FrontEndEvent;

@@ -3,7 +3,7 @@ import { getCalendar } from '@/lib/prisma';
 import { currentUser } from '@clerk/nextjs/server';
 import { FrontEndCalendar, SimplifiedClerkUser } from '@/types/calendus-type';
 import logger from '@/lib/logger';
-import { mapBackendCalendarToFrontend } from '@/lib/mapper-backend-to-frontend';
+import { mapBackendCalendarToFrontend } from '@/lib/mapper-frontend-to-backend';
 
 export interface RequestGetCalendarPayload {
   calendarId?: string;

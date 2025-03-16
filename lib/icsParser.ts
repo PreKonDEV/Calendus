@@ -1,4 +1,3 @@
-import * as tsics from 'ts-ics';
 import { convertIcsCalendar } from 'ts-ics';
 import type { BackendCalendar, BackendEvent } from '@/types/calendus-type';
 
@@ -10,59 +9,27 @@ import type { BackendCalendar, BackendEvent } from '@/types/calendus-type';
  *
  * @param icsString - ICS string to parse into a calendar
  */
-export class Calendar {
-  private calendar: BackendCalendar;
+export function parseICS(icsString: string): BackendCalendar {
+  const cal = convertIcsCalendar(undefined, icsString);
+  const transformedEvents: BackendEvent[] =
+    cal.events?.map((event) => ({
+      id: event.uid,
+      summary: event.summary,
+      title: event.summary, // Adding title field for compatibility
+      start: event.start.date,
+      end: event.end ? event.end.date : event.start.date,
+      description: event.description || undefined,
+      location: event.location || undefined,
+      color: 'bg-blue-500', // Default color
+      attendees: [],
+    })) || [];
 
-  constructor(icsString?: string) {
-    // if we have a string we parse it, if not we create a new calendar
-    if (icsString) {
-      this.calendar = {
-        ...convertIcsCalendar(undefined, icsString),
-        events: convertIcsCalendar(undefined, icsString).events || [],
-      };
-    } else {
-      this.calendar = Calendar.generateDefaultCalendar();
-    }
-  }
-
-  private static generateDefaultCalendar(): BackendCalendar {
-    const calendar: BackendCalendar = {
-      version: '2.0',
-      prodId: 'calendar',
-      events: [],
-    };
-    return calendar;
-  }
-
-  public getCalendar(): BackendCalendar {
-    return this.calendar;
-  }
-
-  public addEvent(event: BackendEvent): this {
-    this.calendar.events.push(event);
-    return this;
-  }
-
-  public getEvents(): BackendEvent[] {
-    return this.calendar.events;
-  }
-
-  public removeEvent(eventId: string): this {
-    this.calendar.events = this.calendar.events.filter(
-      (event) => event.uid !== eventId,
-    );
-    return this;
-  }
-
-  public clearEvents(): void {
-    this.calendar.events = [];
-  }
-
-  public getEventCount(): number {
-    return this.calendar.events.length;
-  }
-
-  public toIcsString(): string {
-    return tsics.generateIcsCalendar(this.calendar);
-  }
+  return {
+    CalendarId: 'default',
+    name: 'default',
+    events: transformedEvents,
+    tasks: [],
+    generatedEvents: [],
+    generatedTasks: [],
+  };
 }

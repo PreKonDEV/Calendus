@@ -28,7 +28,7 @@ model User {
   name           String? // if none, then the email is used
   token          String? @unique // optional, may be useful later, just covering my bases
   profilePicture String? // URL to a profile picture, why not a blob? Because picture get big, and I don't want to store them in the database. Ics files are tiny in comparison
-  phoneNumber String? @unique // also optional, but could be useful for notifications if we ever get to that point
+  phoneNumber    String? @unique // also optional, but could be useful for notifications if we ever get to that point
 
   // Timestamps, they are passive and don't need to be updated manually, so there's little cost to having them.
   createdAt   DateTime  @default(now())
@@ -44,7 +44,7 @@ model User {
   // User settings, initialized to an empty JSON object, this way we can add settings later without having to migrate the database
   // Will be a bit more painful to handle in the code, but I think it's worth it in the long run
   // Do please let me know if you have a better idea. 
-  settings Json @default("{}")
+  settings                         Json @default("{}")
   calendarGlobalGenerationSettings Json @default("{}")
 }
 
@@ -72,12 +72,92 @@ model CalendarPair {
   user          User   @relation("UserCalendars", fields: [userId], references: [id], onDelete: Cascade)
   activeForUser User?  @relation("ActiveCalendar") // only if the active calendar of a user
 
-  // Created calendar properties
-  createdCalendarIcs          String // updated: now contains new events when added
-  createdCalendarLastModified DateTime @default(now())
-  generatedCalendarIcs          String? // Updated field: changed Bytes? to String?
+  // Calendar content relationships
+  createdEvents            CreatedEvent[]
+  createdTasks             CreatedTask[]
+  generatedEvents          GeneratedEvent[]
+  generatedTasks           GeneratedTask[]
+  
+  // Modified calendar properties
+  createdCalendarLastModified   DateTime  @default(now()) // Last modification timestamp
   generatedCalendarLastModified DateTime? // Last modification timestamp
-  generatedCalendarMetadata     String? // Additional metadata (styling, etc.) could be relevant for user customization
+  generatedCalendarSettings     Json      @default("{}") // Settings for the generated calendar, stored as JSON
+}
+
+// Created calendar event model
+model CreatedEvent {
+  id            String   @id @default(cuid())
+  summary       String
+  start         DateTime
+  end           DateTime
+  description   String?
+  location      String?
+  attendees     Json?    // Stored as JSON array of {email: string}
+  color         String?
+
+  // Relationship to CalendarPair
+  calendarPairId String
+  calendarPair   CalendarPair @relation(fields: [calendarPairId], references: [id], onDelete: Cascade)
+
+  // Timestamps
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// Created calendar task model
+model CreatedTask {
+  id            String   @id @default(cuid())
+  title         String
+  description   String
+  dueDate       DateTime
+  completed     Boolean
+  color         String?
+
+  // Relationship to CalendarPair
+  calendarPairId String
+  calendarPair   CalendarPair @relation(fields: [calendarPairId], references: [id], onDelete: Cascade)
+
+  // Timestamps
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// Generated calendar event model
+model GeneratedEvent {
+  id            String   @id @default(cuid())
+  summary       String
+  start         DateTime
+  end           DateTime
+  description   String?
+  location      String?
+  attendees     Json?    // Stored as JSON array of {email: string}
+  color         String?
+
+  // Relationship to CalendarPair
+  calendarPairId String
+  calendarPair   CalendarPair @relation(fields: [calendarPairId], references: [id], onDelete: Cascade)
+
+  // Timestamps
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// Generated calendar task model
+model GeneratedTask {
+  id            String   @id @default(cuid())
+  title         String
+  description   String
+  dueDate       DateTime
+  completed     Boolean
+  color         String?
+
+  // Relationship to CalendarPair
+  calendarPairId String
+  calendarPair   CalendarPair @relation(fields: [calendarPairId], references: [id], onDelete: Cascade)
+
+  // Timestamps
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
 
 // --------------------------------
@@ -101,7 +181,7 @@ model GlobalCalendar {
   category              String? // Optional categorization, can be used for filtering
   color                 String? // Visual identifier, this will be used when displaying the event in the calendar
   isDefaultSubscription Boolean @default(true) // If true, everyone is subscribed by default
-  calendarIcs String // Updated field: changed Bytes to String
+  calendarIcs           String // Updated field: changed Bytes to String
 
   // Relationships
   subscribedUsers User[] @relation("UserGlobalCalendarSubscriptions")
