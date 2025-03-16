@@ -1,14 +1,16 @@
 import { NextResponse } from 'next/server';
 import { getCalendar } from '@/lib/prisma';
 import { currentUser } from '@clerk/nextjs/server';
-import { SimplifiedClerkUser } from '@/types/calendus-type';
+import { FrontEndCalendar, SimplifiedClerkUser } from '@/types/calendus-type';
 import logger from '@/lib/logger';
 import { mapBackendCalendarToFrontend } from '@/lib/mapper-backend-to-frontend';
 
 export interface RequestGetCalendarPayload {
   calendarId?: string;
 }
-export async function POST(request: Request): Promise<Response> {
+export async function POST(
+  request: Request,
+): Promise<NextResponse<FrontEndCalendar | { error: string }>> {
   const user = await currentUser();
   if (!user) {
     logger.error('User not found');
@@ -37,11 +39,7 @@ export async function POST(request: Request): Promise<Response> {
       logger.info(
         `Retrieved first calendar for user ${simplifiedUser.id} with email ${simplifiedUser.emailAddresses[0].emailAddress}`,
       );
-      return new Response(JSON.stringify(ret), {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
+      return NextResponse.json(ret);
     } else {
       logger.info(`Getting calendar with id: ${calendarId}`);
       const ret = mapBackendCalendarToFrontend(
@@ -50,11 +48,7 @@ export async function POST(request: Request): Promise<Response> {
       logger.info(
         `Retrieved calendar id : ${calendarId} for user ${simplifiedUser.id} with email ${simplifiedUser.emailAddresses[0].emailAddress}`,
       );
-      return new Response(JSON.stringify(ret), {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
+      return NextResponse.json(ret);
     }
   } catch (error) {
     logger.error(

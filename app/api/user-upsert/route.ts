@@ -12,7 +12,9 @@ import logger from '@/lib/logger';
  *
  * @throws
  */
-export async function POST(): Promise<Response> {
+export async function POST(): Promise<
+  NextResponse<{ error: string } | { success: boolean }>
+> {
   const user = await currentUser();
   if (!user) {
     logger.error('User not found');

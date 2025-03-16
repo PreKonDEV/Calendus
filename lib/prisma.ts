@@ -1,7 +1,11 @@
 import { PrismaClient } from '@prisma/client/edge';
 import { withAccelerate } from '@prisma/extension-accelerate';
 import { Calendar } from '@/lib/icsParser';
-import { BackendCalendar, SimplifiedClerkUser } from '@/types/calendus-type';
+import {
+  BackendCalendar,
+  BackendEvent,
+  SimplifiedClerkUser,
+} from '@/types/calendus-type';
 import logger from '@/lib/logger';
 
 /**
@@ -30,10 +34,10 @@ export async function getCalendar(
             select: { createdCalendarIcs: true },
           },
         },
+        cacheStrategy: { ttl: 60 },
       });
     } else {
       // select the first calendar
-      logger.info('No calendarId provided, selecting the first calendar');
       CalendarPairDatabseObject = await prisma.user.findUnique({
         where: { clerkId: clerkUser.id },
         select: {
@@ -139,4 +143,53 @@ export async function uploadIcsCalendar(
     data: { createdCalendarIcs: icsString },
   });
   return null;
+}
+
+export async function addEventToCalendar(
+  event: BackendEvent,
+  simplifiedUser: SimplifiedClerkUser,
+  calendarId?: string,
+): Promise<BackendCalendar> {
+  try {
+    logger.info(
+      `Adding event to calendar at date: ${event.start.date} to ${event.end?.date} with summary: ${event.summary} for user ${simplifiedUser.fullName}`,
+    );
+    if (!simplifiedUser.id) {
+      logger.error('No clerkId provided');
+      throw new Error('No clerkId provided');
+    }
+    if (!event) {
+      logger.error('No event provided');
+      throw new Error('No event provided');
+    }
+    if (!calendarId) {
+      const user = await prisma.user.findUnique({
+        where: { clerkId: simplifiedUser.id },
+        select: { calendarPairs: { take: 1, select: { id: true } } },
+      });
+      if (!user || user.calendarPairs.length === 0) {
+        logger.error('No calendar found');
+        throw new Error('No calendarId provided');
+      }
+      calendarId = user.calendarPairs[0].id;
+    }
+    const calendarPair = await prisma.calendarPair.findFirst({
+      where: { id: calendarId },
+    });
+    if (!calendarPair) {
+      logger.error('No calendar found');
+      throw new Error('No calendar found');
+    }
+    const updatedCalendar = new Calendar(
+      calendarPair.createdCalendarIcs,
+    ).addEvent(event);
+    await prisma.calendarPair.update({
+      where: { id: calendarId },
+      data: { createdCalendarIcs: updatedCalendar.toIcsString() },
+    });
+    return updatedCalendar.getCalendar();
+  } catch (error) {
+    logger.error(`Error adding event to calendar: ${error}`);
+    throw new Error('Error adding event to calendar');
+  }
 }

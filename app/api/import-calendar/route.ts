@@ -9,7 +9,9 @@ export interface RequestImportCalendarPayload {
   calendarId: string;
 }
 
-export async function POST(request: Request): Promise<Response> {
+export async function POST(
+  request: Request,
+): Promise<NextResponse<{ error: string } | { success: boolean }>> {
   const user = await currentUser();
   if (!user) {
     logger.error('User not found');

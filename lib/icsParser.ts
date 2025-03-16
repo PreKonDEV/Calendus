@@ -38,18 +38,20 @@ export class Calendar {
     return this.calendar;
   }
 
-  public addEvent(event: BackendEvent): void {
+  public addEvent(event: BackendEvent): this {
     this.calendar.events.push(event);
+    return this;
   }
 
   public getEvents(): BackendEvent[] {
     return this.calendar.events;
   }
 
-  public removeEvent(eventId: string): void {
+  public removeEvent(eventId: string): this {
     this.calendar.events = this.calendar.events.filter(
       (event) => event.uid !== eventId,
     );
+    return this;
   }
 
   public clearEvents(): void {

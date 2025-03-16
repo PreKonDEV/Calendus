@@ -1,5 +1,4 @@
 'use client';
-
 import ClipLoader from 'react-spinners/ClipLoader';
 import { useEffect, useState } from 'react';
 import {
@@ -22,107 +21,47 @@ import { CalendarWeekView } from '@/components/calendar-week-view';
 import { CalendarDayView } from '@/components/calendar-day-view';
 import useSWRMutation from 'swr/mutation';
 import { RequestGetCalendarPayload } from '@/app/api/get-calendar/route';
-
-// Sample events data
-const eventExample: FrontEndEvent[] = [
-  {
-    id: '1',
-    title: 'Team Meeting',
-    start: new Date('2025-03-07T10:30'),
-    end: new Date('2025-03-07T11:30'),
-    color: 'bg-blue-500',
-    description: 'Discuss project progress and next steps',
-  },
-  {
-    id: '2',
-    title: 'Lunch with Sarah',
-    start: new Date('2025-03-07T12:30'),
-    end: new Date('2025-03-07T13:30'),
-    color: 'bg-green-500',
-    description: '', // can be empty string ""
-  },
-  {
-    id: '3',
-    title: 'Project Review',
-    start: new Date('2025-03-07T15:00'),
-    end: new Date('2025-03-07T16:00'),
-    color: 'bg-purple-500',
-    description: 'Discuss project progress and next steps',
-  },
-  {
-    id: '4',
-    title: 'Doctor Appointment',
-    start: new Date('2025-03-10T09:00'),
-    end: new Date('2025-03-10T10:00'),
-    color: 'bg-yellow-500',
-    description: 'Annual checkup',
-  },
-  {
-    id: '5',
-    title: 'Client Call',
-    start: new Date('2025-03-12T14:00'),
-    end: new Date('2025-03-12T15:00'),
-    color: 'bg-red-500',
-    description: '',
-  },
-  {
-    id: '6',
-    title: 'Team Building',
-    start: new Date('2025-03-15T13:00'),
-    end: new Date('2025-03-15T17:00'),
-    color: 'bg-indigo-500',
-    description: 'Team building activities',
-  },
-  {
-    id: '7',
-    title: 'Dinner with Family',
-    start: new Date('2025-04-20T18:00'),
-    end: new Date('2025-04-20T19:00'),
-    color: 'bg-yellow-500',
-    description: '',
-  },
-  {
-    id: '8',
-    title: 'Gym',
-    start: new Date('2025-04-25T08:00'),
-    end: new Date('2025-04-25T09:00'),
-    color: 'bg-green-500',
-    description: '',
-  },
-  {
-    id: '9',
-    title: 'Movie Night',
-    start: new Date('2025-04-30T20:00'),
-    end: new Date('2025-04-30T22:00'),
-    color: 'bg-blue-500',
-    description: '',
-  },
-];
+import { EventForm } from '@/components/event-form';
+import { RequestAddEventPayload } from '../api/event-add/route';
+import { useRouter } from 'next/navigation';
 
 export default function CalendarPage() {
   const [events, setEvents] = useState([] as FrontEndEvent[]);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [currentWeek, setCurrentWeek] = useState(new Date());
   const [currentDay, setCurrentDay] = useState(new Date());
-  const [selectedDate, setSelectedDate] = useState<Date | null>(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dayDetailOpen, setDayDetailOpen] = useState(false);
   const [currentView, setCurrentView] = useState<
     'month' | 'week' | 'day' | 'tasks'
   >('month');
-
-  // patch for upsert user
+  const [eventFormOpen, setEventFormOpen] = useState(false);
+  const { isSignedIn } = useUser();
+  const router = useRouter();
   const { user, isLoaded } = useUser();
   const [loading, setLoading] = useState(true);
-  const { trigger: triggerUpsert } = useSWRMutation(
-    '/api/user-upsert',
-    (url: string) =>
-      fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      }).then((res) => res.json()),
+  // patch for upsert user
+
+  /*
+   * Section for API calls
+   */
+  const { trigger: triggerUserUpsert } = useSWRMutation<
+    { success: boolean } | { error: string },
+    Error,
+    string
+  >('/api/user-upsert', (url: string) =>
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    }).then((res) => res.json()),
   );
-  const { trigger: triggerCalendar } = useSWRMutation(
+  const { trigger: triggerCalendarGet } = useSWRMutation<
+    FrontEndCalendar,
+    Error,
+    string,
+    RequestGetCalendarPayload
+  >(
     `/api/get-calendar`,
     (url: string, { arg }: { arg: RequestGetCalendarPayload }) =>
       fetch(url, {
@@ -131,6 +70,32 @@ export default function CalendarPage() {
         body: JSON.stringify(arg),
       }).then((res) => res.json()),
   );
+  const { trigger: triggerEventAdd } = useSWRMutation<
+    FrontEndCalendar,
+    Error,
+    string,
+    RequestAddEventPayload
+  >(
+    '/api/event-add',
+    (
+      url: string,
+      { arg }: { arg: RequestAddEventPayload },
+    ): Promise<FrontEndCalendar> =>
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(arg),
+      }).then((res) => res.json()),
+  );
+  /*
+   * End of section for API calls
+   */
+
+  useEffect(() => {
+    if (isSignedIn) {
+      router.push('/calendar');
+    }
+  }, [isSignedIn, router]);
 
   useEffect(() => {
     const fetchCalendar = async () => {
@@ -141,25 +106,41 @@ export default function CalendarPage() {
           setCurrentMonth(new Date());
           setSelectedDate(new Date());
           try {
-            const data = await triggerUpsert();
+            const data = await triggerUserUpsert();
             console.log('User upserted successfully:', data);
-            const calendarData: FrontEndCalendar = await triggerCalendar({});
+            const calendarData = await triggerCalendarGet({});
             console.log('Calendar data loaded successfully:', calendarData);
             setEvents(calendarData.events);
           } catch (error) {
             console.error('Error upserting user or loading calendar:', error);
-            setEvents(eventExample);
+            setEvents([]);
           } finally {
             setLoading(false);
           }
         } else {
-          setLoading(false);
         }
       }
     };
 
     fetchCalendar();
-  }, [isLoaded, user, triggerUpsert, triggerCalendar]);
+  }, [isLoaded, user, triggerUserUpsert, triggerCalendarGet]);
+
+  const handleEventFormSubmit = async (event: FrontEndEvent) => {
+    setLoading(true);
+    const response = await triggerEventAdd({
+      FrontEndEvent: event,
+    });
+    console.log('Calendar data updated successfully:', response);
+    setEvents(response.events);
+    setEventFormOpen(false);
+    setLoading(false);
+    setDayDetailOpen(false);
+  };
+
+  // Add this function to open the event form with the selected date
+  const openEventForm = () => {
+    setEventFormOpen(true);
+  };
 
   // month selection
   const prevMonth = () => {
@@ -414,6 +395,13 @@ export default function CalendarPage() {
         </div>
       </main>
 
+      <EventForm
+        selectedDate={selectedDate}
+        open={eventFormOpen}
+        onOpenChange={setEventFormOpen}
+        onSubmit={handleEventFormSubmit}
+      />
+
       {/* Day Detail Dialog */}
       {selectedDate && (
         <DayDetailDialog
@@ -421,6 +409,7 @@ export default function CalendarPage() {
           events={getEventsForDay(selectedDate)}
           open={dayDetailOpen}
           onOpenChange={setDayDetailOpen}
+          addEvent={openEventForm}
         />
       )}
     </div>
