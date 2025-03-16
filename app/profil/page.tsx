@@ -40,12 +40,6 @@ export default function ProfilePage() {
   });
 
   useEffect(() => {
-    if (!isSignedIn) {
-      router.push('/landing');
-    }
-  }, [isSignedIn, router]);
-
-  useEffect(() => {
     if (isLoaded) {
       if (user) {
         setFormData({
@@ -53,6 +47,8 @@ export default function ProfilePage() {
           lastName: user.lastName || '',
           email: user.primaryEmailAddress?.emailAddress || '',
         });
+      } else if (!isSignedIn) {
+        router.push('/sign-in');
       }
       setLoading(false);
     }
