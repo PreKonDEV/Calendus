@@ -27,13 +27,75 @@ CREATE TABLE "CalendarPair" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "userId" TEXT NOT NULL,
-    "createdCalendarIcs" TEXT NOT NULL,
     "createdCalendarLastModified" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "generatedCalendarIcs" TEXT,
     "generatedCalendarLastModified" TIMESTAMP(3),
-    "generatedCalendarMetadata" TEXT,
+    "generatedCalendarSettings" JSONB NOT NULL DEFAULT '{}',
 
     CONSTRAINT "CalendarPair_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "CreatedEvent" (
+    "id" TEXT NOT NULL,
+    "summary" TEXT NOT NULL,
+    "start" TIMESTAMP(3) NOT NULL,
+    "end" TIMESTAMP(3) NOT NULL,
+    "description" TEXT,
+    "location" TEXT,
+    "attendees" JSONB,
+    "color" TEXT,
+    "calendarPairId" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "CreatedEvent_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "CreatedTask" (
+    "id" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "dueDate" TIMESTAMP(3) NOT NULL,
+    "completed" BOOLEAN NOT NULL,
+    "color" TEXT,
+    "calendarPairId" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "CreatedTask_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "GeneratedEvent" (
+    "id" TEXT NOT NULL,
+    "summary" TEXT NOT NULL,
+    "start" TIMESTAMP(3) NOT NULL,
+    "end" TIMESTAMP(3) NOT NULL,
+    "description" TEXT,
+    "location" TEXT,
+    "attendees" JSONB,
+    "color" TEXT,
+    "calendarPairId" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "GeneratedEvent_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "GeneratedTask" (
+    "id" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "dueDate" TIMESTAMP(3) NOT NULL,
+    "completed" BOOLEAN NOT NULL,
+    "color" TEXT,
+    "calendarPairId" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "GeneratedTask_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -83,6 +145,18 @@ ALTER TABLE "User" ADD CONSTRAINT "User_lastActiveCalendarPairId_fkey" FOREIGN K
 
 -- AddForeignKey
 ALTER TABLE "CalendarPair" ADD CONSTRAINT "CalendarPair_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CreatedEvent" ADD CONSTRAINT "CreatedEvent_calendarPairId_fkey" FOREIGN KEY ("calendarPairId") REFERENCES "CalendarPair"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CreatedTask" ADD CONSTRAINT "CreatedTask_calendarPairId_fkey" FOREIGN KEY ("calendarPairId") REFERENCES "CalendarPair"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "GeneratedEvent" ADD CONSTRAINT "GeneratedEvent_calendarPairId_fkey" FOREIGN KEY ("calendarPairId") REFERENCES "CalendarPair"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "GeneratedTask" ADD CONSTRAINT "GeneratedTask_calendarPairId_fkey" FOREIGN KEY ("calendarPairId") REFERENCES "CalendarPair"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "_UserGlobalCalendarSubscriptions" ADD CONSTRAINT "_UserGlobalCalendarSubscriptions_A_fkey" FOREIGN KEY ("A") REFERENCES "GlobalCalendar"("id") ON DELETE CASCADE ON UPDATE CASCADE;

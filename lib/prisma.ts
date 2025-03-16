@@ -1,12 +1,13 @@
-import { PrismaClient } from '@prisma/client/edge';
+import { PrismaClient, CalendarPair } from '@prisma/client/edge';
 import { withAccelerate } from '@prisma/extension-accelerate';
-import { Calendar } from '@/lib/icsParser';
 import {
   BackendCalendar,
   BackendEvent,
   SimplifiedClerkUser,
+  BackendEventColor,
 } from '@/types/calendus-type';
 import logger from '@/lib/logger';
+import { parseICS } from './icsParser';
 
 /**
  * Here only use BackendCalendar and BackendEvent, leave the mapping to frontendEvents to the very end
@@ -15,51 +16,115 @@ import logger from '@/lib/logger';
 
 export const prisma = new PrismaClient().$extends(withAccelerate());
 
+/**
+ * Retrieves a calendar associated with a given user.
+ *
+ * This function attempts to return a calendar based on either the provided calendar ID or,
+ * if no calendar ID is provided, the first available calendar linked to the specified user.
+ *
+ * @param clerkUser - The simplified clerk user object. Its ID is required to identify the user.
+ * @param calendarId - An optional calendar identifier. If not provided, the function will fetch the first calendar linked to the user.
+ *
+ * @returns A promise that resolves to a BackendCalendar representing the user's calendar.
+ *
+ * @throws Error - Throws an error if the clerkUser lacks an ID, if no calendar is found for the user,
+ * or when the specified calendar ID does not correspond to any existing calendar.
+ */
 export async function getCalendar(
   clerkUser: SimplifiedClerkUser,
   calendarId?: string,
 ): Promise<BackendCalendar> {
   if (!clerkUser.id) {
+    logger.error('No clerkId provided');
     throw new Error('No clerkId provided');
   }
-  let CalendarPairDatabseObject;
-  try {
-    if (calendarId !== undefined) {
-      CalendarPairDatabseObject = await prisma.user.findUnique({
-        where: { clerkId: clerkUser.id },
-        select: {
-          calendarPairs: {
-            take: 1,
-            where: { id: calendarId },
-            select: { createdCalendarIcs: true },
-          },
-        },
-        cacheStrategy: { ttl: 60 },
-      });
-    } else {
-      // select the first calendar
-      CalendarPairDatabseObject = await prisma.user.findUnique({
-        where: { clerkId: clerkUser.id },
-        select: {
-          calendarPairs: { take: 1, select: { createdCalendarIcs: true } },
-        },
-      });
+  // if no calendarId, get the first one id
+  if (!calendarId) {
+    const user = await prisma.user.findUnique({
+      where: { clerkId: clerkUser.id },
+      select: { calendarPairs: { take: 1, select: { id: true } } },
+    });
+    if (!user || user.calendarPairs.length === 0) {
+      logger.error('No calendar found');
+      throw new Error('No calendarId provided');
     }
-  } catch (e) {
-    logger.error(e);
-    throw new Error('Error getting calendar');
+    calendarId = user.calendarPairs[0].id;
   }
-  if (
-    !CalendarPairDatabseObject ||
-    CalendarPairDatabseObject.calendarPairs.length === 0
-  ) {
+  return helperGetCalendar(calendarId);
+}
+
+async function helperGetCalendar(calendarId: string): Promise<BackendCalendar> {
+  const calendarPair = await prisma.calendarPair.findFirst({
+    where: { id: calendarId },
+    include: {
+      createdEvents: true,
+      createdTasks: true,
+      generatedEvents: true,
+      generatedTasks: true,
+    },
+  });
+  if (!calendarPair) {
     logger.error('No calendar found');
     throw new Error('No calendar found');
   }
+  logger.info(`Retrieved calendar ${calendarPair.id}`);
+  logger.info(`number of events: ${calendarPair.createdEvents.length}`);
 
-  return new Calendar(
-    CalendarPairDatabseObject.calendarPairs[0].createdCalendarIcs,
-  ).getCalendar();
+  return {
+    CalendarId: calendarPair.id,
+    name: calendarPair.name,
+    events: calendarPair.createdEvents.map((event) => ({
+      id: event.id,
+      title: event.summary,
+      summary: event.summary,
+      start: event.start,
+      end: event.end,
+      description: event.description || '',
+      location: event.location || undefined,
+      attendees: [],
+      color: (event.color as BackendEventColor) || 'bg-blue-500',
+    })),
+    tasks: calendarPair.createdTasks.map((task) => ({
+      id: task.id,
+      title: task.title,
+      description: task.description,
+      dueDate: task.dueDate,
+      completed: task.completed,
+      color: (task.color as BackendEventColor) || 'bg-blue-500',
+    })),
+    generatedEvents: calendarPair.generatedEvents.map((event) => ({
+      id: event.id,
+      title: event.summary,
+      summary: event.summary,
+      start: event.start,
+      end: event.end,
+      description: event.description || '',
+      location: event.location || undefined,
+      attendees: [],
+      color: (event.color as BackendEventColor) || 'bg-blue-500',
+    })),
+    generatedTasks: calendarPair.generatedTasks.map((task) => ({
+      id: task.id,
+      title: task.title,
+      description: task.description,
+      dueDate: task.dueDate,
+      completed: task.completed,
+      color: (task.color as BackendEventColor) || 'bg-blue-500',
+    })),
+  };
+}
+
+function mapCalendarPairToBackendCalendar(
+  calendarPair: CalendarPair,
+): BackendCalendar {
+  return {
+    CalendarId: calendarPair.id,
+    name: calendarPair.name,
+    events: [],
+    tasks: [],
+    generatedEvents: [],
+    generatedTasks: [],
+  };
 }
 
 export async function upsertUser(
@@ -79,38 +144,34 @@ export async function upsertUser(
   }
   const defaultName =
     clerkUser.fullName || clerkUser.emailAddresses[0].emailAddress;
-  // if update
-  const updateData = {
-    email: clerkUser.emailAddresses[0].emailAddress,
-    name: defaultName,
-  };
-
-  function defaultCalendarIcsString(): string {
-    return new Calendar().toIcsString();
-  }
-
-  // if create
-  const createData = {
-    clerkId: clerkUser.id,
-    email: clerkUser.emailAddresses[0].emailAddress,
-    name: defaultName,
-    calendarPairs: {
-      create: {
-        name: 'Default Calendar',
-        createdCalendarIcs: defaultCalendarIcsString(),
-      },
-    },
-  };
   try {
     await prisma.user.upsert({
       where: { clerkId: clerkUser.id },
-      update: updateData,
-      create: createData,
+      update: {
+        name: defaultName,
+        email: clerkUser.emailAddresses[0].emailAddress,
+      },
+      create: {
+        clerkId: clerkUser.id,
+        name: defaultName,
+        email: clerkUser.emailAddresses[0].emailAddress,
+        calendarPairs: {
+          create: {
+            name: 'Default Calendar',
+            description: 'Your primary calendar',
+            color: 'bg-blue-500',
+            hasGeneratedCalendar: false,
+            createdCalendarLastModified: new Date(),
+            generatedCalendarSettings: {},
+          },
+        },
+      },
     });
   } catch (e) {
     console.error(e);
     throw new Error('Error upserting user');
   }
+  logger.info(`Upserted user ${clerkUser.id}`);
   return null;
 }
 
@@ -138,11 +199,36 @@ export async function uploadIcsCalendar(
     }
     calendarId = user.calendarPairs[0].id;
   }
-  await prisma.calendarPair.update({
-    where: { id: calendarId },
-    data: { createdCalendarIcs: icsString },
-  });
-  return null;
+  const parsedCalendar = parseICS(icsString);
+
+  try {
+    await prisma.calendarPair.update({
+      where: { id: calendarId },
+      data: {
+        createdCalendarLastModified: new Date(),
+        createdEvents: {
+          deleteMany: {}, // Delete all existing events for this calendar
+          createMany: {
+            data: parsedCalendar.events.map((event) => ({
+              summary: event.summary,
+              start: event.start,
+              end: event.end,
+              description: event.description || null,
+              location: event.location || null,
+              color: event.color || null,
+              attendees: {},
+            })),
+          },
+        },
+      },
+    });
+
+    logger.info(`Successfully uploaded ICS calendar for user ${clerkUser.id}`);
+    return null;
+  } catch (error) {
+    logger.error(`Error uploading ICS calendar: ${error}`);
+    throw new Error('Failed to upload calendar');
+  }
 }
 
 export async function addEventToCalendar(
@@ -152,7 +238,7 @@ export async function addEventToCalendar(
 ): Promise<BackendCalendar> {
   try {
     logger.info(
-      `Adding event to calendar at date: ${event.start.date} to ${event.end?.date} with summary: ${event.summary} for user ${simplifiedUser.fullName}`,
+      `Adding event to calendar at date: ${event.start} to ${event.end} with summary: ${event.summary} for user ${simplifiedUser.fullName}`,
     );
     if (!simplifiedUser.id) {
       logger.error('No clerkId provided');
@@ -173,23 +259,23 @@ export async function addEventToCalendar(
       }
       calendarId = user.calendarPairs[0].id;
     }
-    const calendarPair = await prisma.calendarPair.findFirst({
-      where: { id: calendarId },
+
+    // add event to calendar
+    await prisma.createdEvent.create({
+      data: {
+        calendarPairId: calendarId,
+        summary: event.title,
+        start: event.start,
+        end: event.end,
+        description: event.description || null,
+        location: event.location || null,
+        color: event.color || null,
+        attendees: {},
+      },
     });
-    if (!calendarPair) {
-      logger.error('No calendar found');
-      throw new Error('No calendar found');
-    }
-    const updatedCalendar = new Calendar(
-      calendarPair.createdCalendarIcs,
-    ).addEvent(event);
-    await prisma.calendarPair.update({
-      where: { id: calendarId },
-      data: { createdCalendarIcs: updatedCalendar.toIcsString() },
-    });
-    return updatedCalendar.getCalendar();
+    return helperGetCalendar(calendarId);
   } catch (error) {
     logger.error(`Error adding event to calendar: ${error}`);
-    throw new Error('Error adding event to calendar');
+    throw new Error('Failed to add event to calendar');
   }
 }
