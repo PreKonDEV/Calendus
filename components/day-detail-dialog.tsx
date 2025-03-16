@@ -1,3 +1,5 @@
+'use client';
+
 import { format } from 'date-fns';
 import { MapPin, Users, Trash2, Edit } from 'lucide-react';
 import {

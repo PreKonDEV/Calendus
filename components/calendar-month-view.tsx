@@ -1,3 +1,5 @@
+'use client';
+
 import { format, isSameMonth, isSameDay } from 'date-fns';
 import { FrontEndEvent } from '@/types/calendus-type';
 

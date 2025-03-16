@@ -2,6 +2,7 @@ import { PrismaClient } from '@prisma/client/edge';
 import { withAccelerate } from '@prisma/extension-accelerate';
 import { Calendar } from '@/lib/icsParser';
 import { BackendCalendar, SimplifiedClerkUser } from '@/types/calendus-type';
+import logger from '@/lib/logger';
 
 /**
  * Here only use BackendCalendar and BackendEvent, leave the mapping to frontendEvents to the very end
@@ -10,7 +11,7 @@ import { BackendCalendar, SimplifiedClerkUser } from '@/types/calendus-type';
 
 export const prisma = new PrismaClient().$extends(withAccelerate());
 
-export async function getCalendars(
+export async function getCalendar(
   clerkUser: SimplifiedClerkUser,
   calendarId?: string,
 ): Promise<BackendCalendar> {
@@ -18,27 +19,37 @@ export async function getCalendars(
     throw new Error('No clerkId provided');
   }
   let CalendarPairDatabseObject;
-  if (calendarId) {
-    CalendarPairDatabseObject = await prisma.user.findUnique({
-      where: { clerkId: clerkUser.id },
-      select: {
-        calendarPairs: {
-          take: 1,
-          where: { id: calendarId },
-          select: { createdCalendarIcs: true },
+  try {
+    if (calendarId !== undefined) {
+      CalendarPairDatabseObject = await prisma.user.findUnique({
+        where: { clerkId: clerkUser.id },
+        select: {
+          calendarPairs: {
+            take: 1,
+            where: { id: calendarId },
+            select: { createdCalendarIcs: true },
+          },
         },
-      },
-    });
-  } else {
-    // select the first calendar
-    CalendarPairDatabseObject = await prisma.user.findUnique({
-      where: { clerkId: clerkUser.id },
-      select: {
-        calendarPairs: { take: 1, select: { createdCalendarIcs: true } },
-      },
-    });
+      });
+    } else {
+      // select the first calendar
+      logger.info('No calendarId provided, selecting the first calendar');
+      CalendarPairDatabseObject = await prisma.user.findUnique({
+        where: { clerkId: clerkUser.id },
+        select: {
+          calendarPairs: { take: 1, select: { createdCalendarIcs: true } },
+        },
+      });
+    }
+  } catch (e) {
+    logger.error(e);
+    throw new Error('Error getting calendar');
   }
-  if (!CalendarPairDatabseObject) {
+  if (
+    !CalendarPairDatabseObject ||
+    CalendarPairDatabseObject.calendarPairs.length === 0
+  ) {
+    logger.error('No calendar found');
     throw new Error('No calendar found');
   }
 
@@ -96,5 +107,36 @@ export async function upsertUser(
     console.error(e);
     throw new Error('Error upserting user');
   }
+  return null;
+}
+
+export async function uploadIcsCalendar(
+  clerkUser: SimplifiedClerkUser,
+  icsString: string,
+  calendarId?: string,
+): Promise<null> {
+  if (!clerkUser.id) {
+    logger.error('No clerkId provided');
+    throw new Error('No clerkId provided');
+  }
+  if (!icsString) {
+    logger.error('No icsString provided');
+    throw new Error('No icsString provided');
+  }
+  if (!calendarId) {
+    const user = await prisma.user.findUnique({
+      where: { clerkId: clerkUser.id },
+      select: { calendarPairs: { take: 1, select: { id: true } } },
+    });
+    if (!user || user.calendarPairs.length === 0) {
+      logger.error('No calendar found');
+      throw new Error('No calendarId provided');
+    }
+    calendarId = user.calendarPairs[0].id;
+  }
+  await prisma.calendarPair.update({
+    where: { id: calendarId },
+    data: { createdCalendarIcs: icsString },
+  });
   return null;
 }

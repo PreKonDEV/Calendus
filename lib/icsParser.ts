@@ -1,5 +1,5 @@
 import * as tsics from 'ts-ics';
-import { parseIcsCalendar } from '@ts-ics/schema-zod';
+import { convertIcsCalendar } from 'ts-ics';
 import type { BackendCalendar, BackendEvent } from '@/types/calendus-type';
 
 /**
@@ -17,8 +17,8 @@ export class Calendar {
     // if we have a string we parse it, if not we create a new calendar
     if (icsString) {
       this.calendar = {
-        ...parseIcsCalendar(icsString),
-        events: parseIcsCalendar(icsString).events || [],
+        ...convertIcsCalendar(undefined, icsString),
+        events: convertIcsCalendar(undefined, icsString).events || [],
       };
     } else {
       this.calendar = Calendar.generateDefaultCalendar();

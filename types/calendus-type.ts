@@ -3,7 +3,7 @@ import { User, CalendarPair, GlobalCalendar, Prisma } from '@prisma/client';
 
 // Interface for front-end event
 export interface FrontEndEvent {
-  id?: number;
+  id: string;
   title: string;
   start: Date;
   end: Date;
@@ -26,6 +26,11 @@ export type FrontEndAttendee = {
   name: string;
   avatar: string;
 };
+
+export interface FrontEndCalendar {
+  name: string;
+  events: FrontEndEvent[];
+}
 
 // backend type:
 export type BackendEvent = IcsEvent;

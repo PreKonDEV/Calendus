@@ -1,11 +1,13 @@
 'use client';
 import Link from 'next/link';
-import { Calendar, PlusCircle, X, CheckSquare } from 'lucide-react';
+import { Calendar, PlusCircle, X, CheckSquare, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { useRef, useState } from 'react';
+import { RequestImportCalendarPayload } from '@/app/api/import-calendar/route';
 
 interface SidebarProps {
   open: boolean;
@@ -32,6 +34,10 @@ export function Sidebar({
     { id: 4, name: 'Holidays', color: '#d9534f' },
   ];
 
+  // Add state for file upload
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isImporting, setIsImporting] = useState(false);
+
   // Function to handle view changes
   const handleViewChange = (view: 'month' | 'week' | 'day' | 'tasks') => {
     if (onViewChange) {
@@ -39,8 +45,70 @@ export function Sidebar({
     }
   };
 
+  // Function to handle file selection and import
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setIsImporting(true);
+      const fileContent = await readFileAsText(file);
+
+      const response = await fetch('/api/import-calendar', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          icsString: fileContent,
+          // calendarId is optional, the API will use the default if not provided
+        } as RequestImportCalendarPayload),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to import calendar');
+      }
+
+      // Reload the page to show the updated calendar
+      window.location.reload();
+    } catch (error) {
+      console.error('Error importing calendar:', error);
+    } finally {
+      setIsImporting(false);
+      // Reset the file input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  // Function to read file as text
+  const readFileAsText = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(new Error('Failed to read file'));
+      reader.readAsText(file);
+    });
+  };
+
+  // Function to trigger file input
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
   return (
     <>
+      {/* Hidden file input for calendar import */}
+      <input
+        title="Import Calendar"
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileSelect}
+        accept=".ics"
+        className="hidden"
+      />
+
       {/* Bouton de fermeture sur mobile*/}
       {open && (
         <div
@@ -71,10 +139,18 @@ export function Sidebar({
           </Button>
         </div>
 
-        <div className="mt-6">
+        <div className="mt-6 space-y-2">
           <Button className="w-full justify-start gap-2">
             <PlusCircle className="h-4 w-4" />
             Create
+          </Button>
+          <Button
+            className="w-full justify-start gap-2"
+            onClick={handleImportClick}
+            disabled={isImporting}
+          >
+            <Upload className="h-4 w-4" />
+            {isImporting ? 'Importing...' : 'Import Calendar'}
           </Button>
         </div>
 

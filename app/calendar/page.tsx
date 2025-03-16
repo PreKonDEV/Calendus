@@ -15,17 +15,18 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Sidebar } from '@/components/sidebar';
 import { Button } from '@/components/ui/button';
 import { DayDetailDialog } from '@/components/day-detail-dialog';
-import { FrontEndEvent } from '@/types/calendus-type';
+import { FrontEndCalendar, FrontEndEvent } from '@/types/calendus-type';
 import { useUser } from '@clerk/nextjs';
 import { CalendarMonthGrid } from '@/components/calendar-month-view';
 import { CalendarWeekView } from '@/components/calendar-week-view';
 import { CalendarDayView } from '@/components/calendar-day-view';
 import useSWRMutation from 'swr/mutation';
+import { RequestGetCalendarPayload } from '@/app/api/get-calendar/route';
 
 // Sample events data
 const eventExample: FrontEndEvent[] = [
   {
-    id: 1,
+    id: '1',
     title: 'Team Meeting',
     start: new Date('2025-03-07T10:30'),
     end: new Date('2025-03-07T11:30'),
@@ -33,7 +34,7 @@ const eventExample: FrontEndEvent[] = [
     description: 'Discuss project progress and next steps',
   },
   {
-    id: 2,
+    id: '2',
     title: 'Lunch with Sarah',
     start: new Date('2025-03-07T12:30'),
     end: new Date('2025-03-07T13:30'),
@@ -41,7 +42,7 @@ const eventExample: FrontEndEvent[] = [
     description: '', // can be empty string ""
   },
   {
-    id: 3,
+    id: '3',
     title: 'Project Review',
     start: new Date('2025-03-07T15:00'),
     end: new Date('2025-03-07T16:00'),
@@ -49,7 +50,7 @@ const eventExample: FrontEndEvent[] = [
     description: 'Discuss project progress and next steps',
   },
   {
-    id: 4,
+    id: '4',
     title: 'Doctor Appointment',
     start: new Date('2025-03-10T09:00'),
     end: new Date('2025-03-10T10:00'),
@@ -57,7 +58,7 @@ const eventExample: FrontEndEvent[] = [
     description: 'Annual checkup',
   },
   {
-    id: 5,
+    id: '5',
     title: 'Client Call',
     start: new Date('2025-03-12T14:00'),
     end: new Date('2025-03-12T15:00'),
@@ -65,7 +66,7 @@ const eventExample: FrontEndEvent[] = [
     description: '',
   },
   {
-    id: 6,
+    id: '6',
     title: 'Team Building',
     start: new Date('2025-03-15T13:00'),
     end: new Date('2025-03-15T17:00'),
@@ -73,7 +74,7 @@ const eventExample: FrontEndEvent[] = [
     description: 'Team building activities',
   },
   {
-    id: 7,
+    id: '7',
     title: 'Dinner with Family',
     start: new Date('2025-04-20T18:00'),
     end: new Date('2025-04-20T19:00'),
@@ -81,7 +82,7 @@ const eventExample: FrontEndEvent[] = [
     description: '',
   },
   {
-    id: 8,
+    id: '8',
     title: 'Gym',
     start: new Date('2025-04-25T08:00'),
     end: new Date('2025-04-25T09:00'),
@@ -89,7 +90,7 @@ const eventExample: FrontEndEvent[] = [
     description: '',
   },
   {
-    id: 9,
+    id: '9',
     title: 'Movie Night',
     start: new Date('2025-04-30T20:00'),
     end: new Date('2025-04-30T22:00'),
@@ -122,39 +123,42 @@ export default function CalendarPage() {
       }).then((res) => res.json()),
   );
   const { trigger: triggerCalendar } = useSWRMutation(
-    '/api/user-calendar',
-    (url: string) =>
+    `/api/get-calendar`,
+    (url: string, { arg }: { arg: RequestGetCalendarPayload }) =>
       fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(arg),
       }).then((res) => res.json()),
   );
 
   useEffect(() => {
-    if (isLoaded) {
-      if (user) {
-        console.log('User loaded:', user.id);
-        // Update state for calendar/page layout
-        setCurrentMonth(new Date());
-        setSelectedDate(new Date());
-        triggerUpsert()
-          .then((data) => {
+    const fetchCalendar = async () => {
+      if (isLoaded) {
+        if (user) {
+          console.log('User loaded:', user.id);
+          // Update state for calendar/page layout
+          setCurrentMonth(new Date());
+          setSelectedDate(new Date());
+          try {
+            const data = await triggerUpsert();
             console.log('User upserted successfully:', data);
-            return triggerCalendar();
-          })
-          .then((calendarData) => {
+            const calendarData: FrontEndCalendar = await triggerCalendar({});
             console.log('Calendar data loaded successfully:', calendarData);
             setEvents(calendarData.events);
-          })
-          .catch((error) => {
+          } catch (error) {
             console.error('Error upserting user or loading calendar:', error);
             setEvents(eventExample);
-          })
-          .finally(() => setLoading(false));
-      } else {
-        setLoading(false);
+          } finally {
+            setLoading(false);
+          }
+        } else {
+          setLoading(false);
+        }
       }
-    }
+    };
+
+    fetchCalendar();
   }, [isLoaded, user, triggerUpsert, triggerCalendar]);
 
   // month selection
