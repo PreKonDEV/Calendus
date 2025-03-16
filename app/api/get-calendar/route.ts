@@ -1,16 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getCalendar } from '@/lib/prisma';
 import { currentUser } from '@clerk/nextjs/server';
-import { FrontEndCalendar, SimplifiedClerkUser } from '@/types/calendus-type';
+import { SimplifiedClerkUser } from '@/types/calendus-type';
 import logger from '@/lib/logger';
 import { mapBackendCalendarToFrontend } from '@/lib/mapper-backend-to-frontend';
 
 export interface RequestGetCalendarPayload {
   calendarId?: string;
 }
-export async function POST(
-  request: Request,
-): Promise<FrontEndCalendar | Response> {
+export async function POST(request: Request): Promise<Response> {
   const user = await currentUser();
   if (!user) {
     logger.error('User not found');

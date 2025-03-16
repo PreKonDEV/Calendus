@@ -81,6 +81,7 @@ export function EventForm({
     const endDateTime = `${format(endDate, 'yyyy-MM-dd')}T${endTime}`;
 
     const newEvent: FrontEndEvent = {
+      id: Math.random().toString(36).substr(2, 9),
       title,
       description,
       location,
