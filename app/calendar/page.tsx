@@ -92,8 +92,8 @@ export default function CalendarPage() {
    */
 
   useEffect(() => {
-    if (isSignedIn) {
-      router.push('/calendar');
+    if (!isSignedIn) {
+      router.push('/landing');
     }
   }, [isSignedIn, router]);
 
