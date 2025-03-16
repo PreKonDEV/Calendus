@@ -1,4 +1,4 @@
-import { PrismaClient, CalendarPair } from '@prisma/client/edge';
+import { PrismaClient } from '@prisma/client/edge';
 import { withAccelerate } from '@prisma/extension-accelerate';
 import {
   BackendCalendar,
@@ -111,19 +111,6 @@ async function helperGetCalendar(calendarId: string): Promise<BackendCalendar> {
       completed: task.completed,
       color: (task.color as BackendEventColor) || 'bg-blue-500',
     })),
-  };
-}
-
-function mapCalendarPairToBackendCalendar(
-  calendarPair: CalendarPair,
-): BackendCalendar {
-  return {
-    CalendarId: calendarPair.id,
-    name: calendarPair.name,
-    events: [],
-    tasks: [],
-    generatedEvents: [],
-    generatedTasks: [],
   };
 }
 
