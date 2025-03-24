@@ -1,10 +1,11 @@
-import { PrismaClient } from '@prisma/client/edge';
+import { PrismaClient, Prisma, CreatedTask } from '@prisma/client/edge';
 import { withAccelerate } from '@prisma/extension-accelerate';
 import {
   BackendCalendar,
   BackendEvent,
   SimplifiedClerkUser,
   BackendEventColor,
+  BackendTask,
 } from '@/types/calendus-type';
 import logger from '@/lib/logger';
 import { parseICS } from './icsParser';
@@ -257,12 +258,158 @@ export async function addEventToCalendar(
         description: event.description || null,
         location: event.location || null,
         color: event.color || null,
-        attendees: {},
+        attendees: event.attendees
+          ? JSON.parse(JSON.stringify(event.attendees))
+          : Prisma.JsonNull,
       },
     });
     return helperGetCalendar(calendarId);
   } catch (error) {
     logger.error(`Error adding event to calendar: ${error}`);
     throw new Error('Failed to add event to calendar');
+  }
+}
+
+// Moslty cobbled and Copy pasted from previous function so may have sneaky bugs
+// TODO : verify code quality
+export async function addTaskToCalendar(
+  task: BackendTask,
+  simplifiedUser: SimplifiedClerkUser,
+  calendarId?: string,
+): Promise<BackendCalendar> {
+  try {
+    logger.info(
+      `Adding task to calendar with due date: ${task.dueDate} with title: ${task.title} for user ${simplifiedUser.fullName}`,
+    );
+    if (!simplifiedUser.id) {
+      logger.error('No clerkId provided');
+      throw new Error('No clerkId provided');
+    }
+    if (!task) {
+      logger.error('No task provided');
+      throw new Error('No task provided');
+    }
+    if (!calendarId) {
+      const user = await prisma.user.findUnique({
+        where: { clerkId: simplifiedUser.id },
+        select: { calendarPairs: { take: 1, select: { id: true } } },
+      });
+      if (!user || user.calendarPairs.length === 0) {
+        logger.error('No calendar found');
+        throw new Error('No calendarId provided');
+      }
+      calendarId = user.calendarPairs[0].id;
+    }
+
+    // add task to calendar
+    await prisma.createdTask.create({
+      data: {
+        calendarPairId: calendarId,
+        title: task.title,
+        description: task.description,
+        dueDate: task.dueDate,
+        completed: task.completed,
+        color: task.color || null,
+      } as CreatedTask,
+    });
+    return helperGetCalendar(calendarId);
+  } catch (error) {
+    logger.error(`Error adding task to calendar: ${error}`);
+    throw new Error('Failed to add task to calendar');
+  }
+}
+
+// Moslty cobbled and Copy pasted from previous function so may have sneaky bugs
+// TODO : verify code quality
+export async function updateTaskInCalendar(
+  task: BackendTask,
+  simplifiedUser: SimplifiedClerkUser,
+  calendarId?: string,
+): Promise<BackendCalendar> {
+  try {
+    logger.info(
+      `Updating task with id: ${task.id} for user ${simplifiedUser.fullName}`,
+    );
+    if (!simplifiedUser.id) {
+      logger.error('No clerkId provided');
+      throw new Error('No clerkId provided');
+    }
+    if (!task || !task.id) {
+      logger.error('Invalid task or task id');
+      throw new Error('Invalid task or task id');
+    }
+
+    if (!calendarId) {
+      const user = await prisma.user.findUnique({
+        where: { clerkId: simplifiedUser.id },
+        select: { calendarPairs: { take: 1, select: { id: true } } },
+      });
+      if (!user || user.calendarPairs.length === 0) {
+        logger.error('No calendar found');
+        throw new Error('No calendarId provided');
+      }
+      calendarId = user.calendarPairs[0].id;
+    }
+
+    // Update the task
+    await prisma.createdTask.update({
+      where: { id: task.id },
+      data: {
+        title: task.title,
+        description: task.description,
+        dueDate: task.dueDate,
+        completed: task.completed,
+        color: task.color || null,
+      } as Partial<CreatedTask>,
+    });
+
+    return helperGetCalendar(calendarId);
+  } catch (error) {
+    logger.error(`Error updating task in calendar: ${error}`);
+    throw new Error('Failed to update task in calendar');
+  }
+}
+
+// Moslty cobbled and Copy pasted from previous function so may have sneaky bugs
+// TODO : verify code quality
+export async function deleteTaskFromCalendar(
+  taskId: string,
+  simplifiedUser: SimplifiedClerkUser,
+  calendarId?: string,
+): Promise<BackendCalendar> {
+  try {
+    logger.info(
+      `Deleting task with id: ${taskId} for user ${simplifiedUser.fullName}`,
+    );
+    if (!simplifiedUser.id) {
+      logger.error('No clerkId provided');
+      throw new Error('No clerkId provided');
+    }
+    if (!taskId) {
+      logger.error('No task id provided');
+      throw new Error('No task id provided');
+    }
+
+    if (!calendarId) {
+      const user = await prisma.user.findUnique({
+        where: { clerkId: simplifiedUser.id },
+        select: { calendarPairs: { take: 1, select: { id: true } } },
+      });
+      if (!user || user.calendarPairs.length === 0) {
+        logger.error('No calendar found');
+        throw new Error('No calendarId provided');
+      }
+      calendarId = user.calendarPairs[0].id;
+    }
+
+    // Delete the task
+    await prisma.createdTask.delete({
+      where: { id: taskId },
+    });
+
+    return helperGetCalendar(calendarId);
+  } catch (error) {
+    logger.error(`Error deleting task from calendar: ${error}`);
+    throw new Error('Failed to delete task from calendar');
   }
 }
