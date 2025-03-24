@@ -51,10 +51,10 @@ interface TaskFormProps {
 
 /**
  * Mostly copy pasted and cobbled from the event-form component
- * 
- * 
- * @param param0 
- * @returns 
+ *
+ *
+ * @param param0
+ * @returns
  */
 export function TaskForm({
   open,
