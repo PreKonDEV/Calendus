@@ -14,19 +14,30 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Sidebar } from '@/components/sidebar';
 import { Button } from '@/components/ui/button';
 import { DayDetailDialog } from '@/components/day-detail-dialog';
-import { FrontEndCalendar, FrontEndEvent } from '@/types/calendus-type';
+import {
+  FrontEndCalendar,
+  FrontEndEvent,
+  FrontEndTask,
+} from '@/types/calendus-type';
 import { useUser } from '@clerk/nextjs';
 import { CalendarMonthGrid } from '@/components/calendar-month-view';
 import { CalendarWeekView } from '@/components/calendar-week-view';
 import { CalendarDayView } from '@/components/calendar-day-view';
+import { CalendarTaskView } from '@/components/calendar-task-view';
 import useSWRMutation from 'swr/mutation';
 import { RequestGetCalendarPayload } from '@/app/api/get-calendar/route';
 import { EventForm } from '@/components/event-form';
+import { TaskForm } from '@/components/task-form';
+import { TaskDetailDialog } from '@/components/task-detail-dialog';
 import { RequestAddEventPayload } from '../api/event-add/route';
+import { RequestAddTaskPayload } from '../api/task-add/route';
+import { RequestUpdateTaskPayload } from '../api/task-update/route';
+import { RequestDeleteTaskPayload } from '../api/task-delete/route';
 import { useRouter } from 'next/navigation';
 
 export default function CalendarPage() {
   const [events, setEvents] = useState([] as FrontEndEvent[]);
+  const [tasks, setTasks] = useState([] as FrontEndTask[]);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [currentWeek, setCurrentWeek] = useState(new Date());
   const [currentDay, setCurrentDay] = useState(new Date());
@@ -37,11 +48,13 @@ export default function CalendarPage() {
     'month' | 'week' | 'day' | 'tasks'
   >('month');
   const [eventFormOpen, setEventFormOpen] = useState(false);
+  const [taskFormOpen, setTaskFormOpen] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<FrontEndTask | null>(null);
+  const [taskDetailOpen, setTaskDetailOpen] = useState(false);
   const { isSignedIn } = useUser();
   const router = useRouter();
   const { user, isLoaded } = useUser();
   const [loading, setLoading] = useState(true);
-  // patch for upsert user
 
   /*
    * Section for API calls
@@ -56,6 +69,7 @@ export default function CalendarPage() {
       headers: { 'Content-Type': 'application/json' },
     }).then((res) => res.json()),
   );
+
   const { trigger: triggerCalendarGet } = useSWRMutation<
     FrontEndCalendar,
     Error,
@@ -70,6 +84,7 @@ export default function CalendarPage() {
         body: JSON.stringify(arg),
       }).then((res) => res.json()),
   );
+
   const { trigger: triggerEventAdd } = useSWRMutation<
     FrontEndCalendar,
     Error,
@@ -80,6 +95,60 @@ export default function CalendarPage() {
     (
       url: string,
       { arg }: { arg: RequestAddEventPayload },
+    ): Promise<FrontEndCalendar> =>
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(arg),
+      }).then((res) => res.json()),
+  );
+
+  const { trigger: triggerTaskAdd } = useSWRMutation<
+    FrontEndCalendar,
+    Error,
+    string,
+    RequestAddTaskPayload
+  >(
+    '/api/task-add',
+    (
+      url: string,
+      { arg }: { arg: RequestAddTaskPayload },
+    ): Promise<FrontEndCalendar> =>
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(arg),
+      }).then((res) => res.json()),
+  );
+
+  const { trigger: triggerTaskUpdate } = useSWRMutation<
+    FrontEndCalendar,
+    Error,
+    string,
+    RequestUpdateTaskPayload
+  >(
+    '/api/task-update',
+    (
+      url: string,
+      { arg }: { arg: RequestUpdateTaskPayload },
+    ): Promise<FrontEndCalendar> =>
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(arg),
+      }).then((res) => res.json()),
+  );
+
+  const { trigger: triggerTaskDelete } = useSWRMutation<
+    FrontEndCalendar,
+    Error,
+    string,
+    RequestDeleteTaskPayload
+  >(
+    '/api/task-delete',
+    (
+      url: string,
+      { arg }: { arg: RequestDeleteTaskPayload },
     ): Promise<FrontEndCalendar> =>
       fetch(url, {
         method: 'POST',
@@ -111,13 +180,14 @@ export default function CalendarPage() {
             const calendarData = await triggerCalendarGet({});
             console.log('Calendar data loaded successfully:', calendarData);
             setEvents(calendarData.events);
+            setTasks(calendarData.tasks); // Add this line to load tasks
           } catch (error) {
             console.error('Error upserting user or loading calendar:', error);
             setEvents([]);
+            setTasks([]);
           } finally {
             setLoading(false);
           }
-        } else {
         }
       }
     };
@@ -132,14 +202,79 @@ export default function CalendarPage() {
     });
     console.log('Calendar data updated successfully:', response);
     setEvents(response.events);
-    setEventFormOpen(false);
     setLoading(false);
+    setEventFormOpen(false);
     setDayDetailOpen(false);
   };
 
-  // Add this function to open the event form with the selected date
+  const handleTaskFormSubmit = async (task: FrontEndTask) => {
+    setLoading(true);
+    const response = await triggerTaskAdd({
+      FrontEndTask: task,
+    });
+    console.log('Calendar data updated with new task:', response);
+    setTasks(response.tasks);
+    setLoading(false);
+    setTaskFormOpen(false);
+    setDayDetailOpen(false);
+  };
+
+  const handleTaskUpdate = async (task: FrontEndTask) => {
+    setLoading(true);
+    const response = await triggerTaskUpdate({
+      FrontEndTask: task,
+    });
+    console.log('Task updated successfully:', response);
+    setTasks(response.tasks);
+    setLoading(false);
+    setTaskDetailOpen(false);
+  };
+
+  const handleTaskDelete = async () => {
+    if (!selectedTask) return;
+
+    setLoading(true);
+    const response = await triggerTaskDelete({
+      taskId: selectedTask.id,
+    });
+    console.log('Task deleted successfully:', response);
+    setTasks(response.tasks);
+    setLoading(false);
+    setTaskDetailOpen(false);
+    setSelectedTask(null);
+  };
+
   const openEventForm = () => {
     setEventFormOpen(true);
+  };
+
+  const handleTaskClick = (task: FrontEndTask) => {
+    setSelectedTask(task);
+    setTaskDetailOpen(true);
+    setDayDetailOpen(false);
+  };
+
+  const handleTaskCompletionToggle = async (task: FrontEndTask) => {
+    const updatedTask = {
+      ...task,
+      completed: !task.completed,
+    };
+    await handleTaskUpdate(updatedTask);
+  };
+
+  // Task version of the event form open function
+  const openTaskForm = () => {
+    setTaskFormOpen(true);
+  };
+
+  // TODO: right now just opens the form for new tasks,
+  // I'll add the logic for editing tasks later
+  const openTaskEditForm = () => {
+    if (selectedTask) {
+      // TEMP
+      setTaskFormOpen(true);
+      // TEMP
+    }
   };
 
   // month selection
@@ -209,11 +344,18 @@ export default function CalendarPage() {
     });
   };
 
+  // Get tasks for a specific day
+  const getTasksForDay = (day: Date): FrontEndTask[] => {
+    return tasks.filter((task) => {
+      return isSameDay(new Date(task.dueDate), day);
+    });
+  };
+
   useEffect(() => {
     // Don't add event listeners if keyboard navigation is disabled
     // or if the day detail dialog is open
     // Add condition for any other overlay that should disable keyboard navigation
-    if (dayDetailOpen) return;
+    if (dayDetailOpen || taskDetailOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
@@ -249,7 +391,7 @@ export default function CalendarPage() {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [currentView, dayDetailOpen]);
+  }, [currentView, dayDetailOpen, taskDetailOpen]);
 
   if (loading) {
     return (
@@ -364,6 +506,16 @@ export default function CalendarPage() {
                   </div>
                 </div>
               )}
+              {currentView === 'tasks' && (
+                <div className="flex w-full items-center justify-between">
+                  <h1 className="text-xl font-bold">Tasks</h1>
+                  <div className="flex items-center gap-1 mr-4">
+                    <Button variant="default" onClick={openTaskForm}>
+                      Add Task
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           </header>
           {/* Wrap calendar view in flex-1 container */}
@@ -373,6 +525,7 @@ export default function CalendarPage() {
                 calendarDays={calendarDays}
                 currentMonth={currentMonth}
                 getEventsForDay={getEventsForDay}
+                getTasksForDay={getTasksForDay}
                 handleDateClick={handleDateClick}
               />
             )}
@@ -388,7 +541,16 @@ export default function CalendarPage() {
               <CalendarDayView
                 selectedDate={currentDay}
                 getEventsForDay={getEventsForDay}
+                getTasksForDay={getTasksForDay}
                 handleDateClick={handleDateClick}
+                handleTaskClick={handleTaskClick}
+              />
+            )}
+            {currentView === 'tasks' && (
+              <CalendarTaskView
+                tasks={tasks}
+                handleTaskClick={handleTaskClick}
+                handleTaskCompletionToggle={handleTaskCompletionToggle}
               />
             )}
           </div>
@@ -402,14 +564,38 @@ export default function CalendarPage() {
         onSubmit={handleEventFormSubmit}
       />
 
+      <TaskForm
+        selectedDate={selectedDate}
+        open={taskFormOpen}
+        onOpenChange={setTaskFormOpen}
+        onSubmit={handleTaskFormSubmit}
+      />
+
+      <TaskDetailDialog
+        task={selectedTask}
+        open={taskDetailOpen}
+        onOpenChange={setTaskDetailOpen}
+        onEditTask={openTaskEditForm}
+        onDeleteTask={handleTaskDelete}
+        onToggleCompletion={() => {
+          if (selectedTask) {
+            handleTaskCompletionToggle(selectedTask);
+          }
+        }}
+      />
+
       {/* Day Detail Dialog */}
       {selectedDate && (
         <DayDetailDialog
           date={selectedDate}
           events={getEventsForDay(selectedDate)}
+          tasks={getTasksForDay(selectedDate)}
           open={dayDetailOpen}
           onOpenChange={setDayDetailOpen}
           addEvent={openEventForm}
+          addTask={openTaskForm}
+          handleTaskClick={handleTaskClick}
+          handleTaskCompletionToggle={handleTaskCompletionToggle}
         />
       )}
     </div>
