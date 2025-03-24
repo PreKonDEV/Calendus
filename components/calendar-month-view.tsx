@@ -1,12 +1,14 @@
 'use client';
 
 import { format, isSameMonth, isSameDay } from 'date-fns';
-import { FrontEndEvent } from '@/types/calendus-type';
+import { FrontEndEvent, FrontEndTask } from '@/types/calendus-type';
+import { CheckCircle2 } from 'lucide-react';
 
 interface CalendarMonthGridProps {
   calendarDays: Date[];
   currentMonth: Date;
   getEventsForDay: (day: Date) => FrontEndEvent[];
+  getTasksForDay: (day: Date) => FrontEndTask[];
   handleDateClick: (day: Date) => void;
 }
 
@@ -14,6 +16,7 @@ export function CalendarMonthGrid({
   calendarDays,
   currentMonth,
   getEventsForDay,
+  getTasksForDay,
   handleDateClick,
 }: CalendarMonthGridProps) {
   return (
@@ -41,6 +44,7 @@ export function CalendarMonthGrid({
         {/* Calendar cells */}
         {calendarDays.map((day, dayIdx) => {
           const dayEvents = getEventsForDay(day);
+          const dayTasks = getTasksForDay(day);
           const isCurrentMonth = isSameMonth(day, currentMonth);
 
           return (
@@ -65,7 +69,7 @@ export function CalendarMonthGrid({
 
               {/* Events */}
               <div className="flex-1 overflow-y-auto p-1 space-y-1">
-                {dayEvents.slice(0, 3).map((event) => (
+                {dayEvents.slice(0, 2).map((event) => (
                   <div
                     key={event.id}
                     className={`rounded px-2 py-1 text-xs font-medium text-white ${event.color}`}
@@ -74,9 +78,32 @@ export function CalendarMonthGrid({
                   </div>
                 ))}
 
-                {dayEvents.length > 3 && (
+                {/* Tasks PROTOTYPE */}
+                {dayTasks.slice(0, 2).map((task) => (
+                  <div
+                    key={task.id}
+                    className={`rounded px-2 py-1 text-xs font-medium flex items-center gap-1 text-white ${
+                      // fix because only barred when completed is not enough
+                      task.completed ? 'opacity-60' : ''
+                    } ${task.color}`}
+                  >
+                    {task.completed ? (
+                      <CheckCircle2 className="h-3 w-3" />
+                    ) : (
+                      <span className="h-3 w-3 border border-white rounded-full" />
+                    )}
+                    {task.title}
+                  </div>
+                ))}
+
+                {(dayEvents.length > 2 || dayTasks.length > 2) && (
                   <div className="px-2 text-xs text-muted-foreground">
-                    + {dayEvents.length - 3} more
+                    +{' '}
+                    {dayEvents.length +
+                      dayTasks.length -
+                      Math.min(2, dayEvents.length) -
+                      Math.min(2, dayTasks.length)}{' '}
+                    more
                   </div>
                 )}
               </div>
