@@ -47,6 +47,7 @@ interface TaskFormProps {
   onOpenChange: (open: boolean) => void;
   onSubmit: (task: FrontEndTask) => void;
   selectedDate?: Date;
+  initialTask?: FrontEndTask | null;
 }
 
 /**
@@ -61,19 +62,20 @@ export function TaskForm({
   onOpenChange,
   onSubmit,
   selectedDate,
+  initialTask,
 }: TaskFormProps) {
-  const [title, setTitle] = useState('');
-  const [dueDate, setDueDate] = useState<Date>(selectedDate || new Date());
-  const [color, setColor] = useState<FrontEndEventColor>('bg-blue-500');
-  const [description, setDescription] = useState('');
-  const [completed, setCompleted] = useState(false);
+  const [title, setTitle] = useState(initialTask?.title || '');
+  const [dueDate, setDueDate] = useState<Date>(initialTask?.dueDate ? new Date(initialTask?.dueDate) : new Date());
+  const [color, setColor] = useState<FrontEndEventColor>(initialTask?.color || 'bg-blue-500');
+  const [description, setDescription] = useState(initialTask?.description || '');
+  const [completed, setCompleted] = useState(initialTask?.completed || false);
 
   // Update internal state when selectedDate changes
   useEffect(() => {
-    if (selectedDate) {
+    if (selectedDate && !initialTask) {
       setDueDate(selectedDate);
     }
-  }, [selectedDate]);
+  }, [selectedDate, initialTask]);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -83,7 +85,7 @@ export function TaskForm({
     }
 
     const newTask: FrontEndTask = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: initialTask?.id || Math.random().toString(36).substr(2, 9),
       title,
       description,
       dueDate: dueDate,
@@ -98,19 +100,21 @@ export function TaskForm({
 
   // Reset form fields
   const resetForm = () => {
-    setTitle('');
-    setDueDate(dueDate);
-    setColor('bg-blue-500');
-    setDescription('');
-    setCompleted(false);
+    if(initialTask) {
+      setTitle('');
+      setDueDate(dueDate);
+      setColor('bg-blue-500');
+      setDescription('');
+      setCompleted(false);
+    }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[550px]">
         <DialogHeader>
-          <DialogTitle>Create New Task</DialogTitle>
-          <DialogDescription>Add details for your new task</DialogDescription>
+          <DialogTitle>{initialTask ? 'Edit Task' : 'Create New Task'}</DialogTitle>
+          <DialogDescription>{initialTask ? 'Update your task details' : 'Add details for your new task'}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="py-4 space-y-4">
@@ -208,7 +212,7 @@ export function TaskForm({
             >
               Cancel
             </Button>
-            <Button type="submit">Create Task</Button>
+            <Button type="submit">{initialTask ? 'Save Changes' : 'Create Task'}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
