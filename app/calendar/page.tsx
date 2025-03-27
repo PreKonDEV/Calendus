@@ -271,9 +271,8 @@ export default function CalendarPage() {
   // I'll add the logic for editing tasks later
   const openTaskEditForm = () => {
     if (selectedTask) {
-      // TEMP
       setTaskFormOpen(true);
-      // TEMP
+      setTaskDetailOpen(false);
     }
   };
 
@@ -567,8 +566,14 @@ export default function CalendarPage() {
       <TaskForm
         selectedDate={selectedDate}
         open={taskFormOpen}
-        onOpenChange={setTaskFormOpen}
-        onSubmit={handleTaskFormSubmit}
+        onOpenChange={(open) => {
+          setTaskFormOpen(open);
+          if (!open) {
+            setSelectedTask(null);
+          }
+        }}
+        onSubmit={selectedTask ? handleTaskUpdate : handleTaskFormSubmit}
+        initialTask={selectedTask}
       />
 
       <TaskDetailDialog

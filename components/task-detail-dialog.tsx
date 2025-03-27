@@ -95,6 +95,8 @@ export function TaskDetailDialog({
                 <Edit className="mr-2 h-3 w-3" />
                 Edit
               </Button>
+            </div>
+            <div className="flex gap-2">
               <Button
                 variant="destructive"
                 size="sm"
