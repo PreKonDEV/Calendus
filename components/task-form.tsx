@@ -65,9 +65,15 @@ export function TaskForm({
   initialTask,
 }: TaskFormProps) {
   const [title, setTitle] = useState(initialTask?.title || '');
-  const [dueDate, setDueDate] = useState<Date>(initialTask?.dueDate ? new Date(initialTask?.dueDate) : new Date());
-  const [color, setColor] = useState<FrontEndEventColor>(initialTask?.color || 'bg-blue-500');
-  const [description, setDescription] = useState(initialTask?.description || '');
+  const [dueDate, setDueDate] = useState<Date>(
+    initialTask?.dueDate ? new Date(initialTask?.dueDate) : new Date(),
+  );
+  const [color, setColor] = useState<FrontEndEventColor>(
+    initialTask?.color || 'bg-blue-500',
+  );
+  const [description, setDescription] = useState(
+    initialTask?.description || '',
+  );
   const [completed, setCompleted] = useState(initialTask?.completed || false);
 
   // Update internal state when selectedDate changes
@@ -100,7 +106,7 @@ export function TaskForm({
 
   // Reset form fields
   const resetForm = () => {
-    if(initialTask) {
+    if (initialTask) {
       setTitle('');
       setDueDate(dueDate);
       setColor('bg-blue-500');
@@ -113,8 +119,14 @@ export function TaskForm({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[550px]">
         <DialogHeader>
-          <DialogTitle>{initialTask ? 'Edit Task' : 'Create New Task'}</DialogTitle>
-          <DialogDescription>{initialTask ? 'Update your task details' : 'Add details for your new task'}</DialogDescription>
+          <DialogTitle>
+            {initialTask ? 'Edit Task' : 'Create New Task'}
+          </DialogTitle>
+          <DialogDescription>
+            {initialTask
+              ? 'Update your task details'
+              : 'Add details for your new task'}
+          </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="py-4 space-y-4">
@@ -212,7 +224,9 @@ export function TaskForm({
             >
               Cancel
             </Button>
-            <Button type="submit">{initialTask ? 'Save Changes' : 'Create Task'}</Button>
+            <Button type="submit">
+              {initialTask ? 'Save Changes' : 'Create Task'}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
