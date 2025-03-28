@@ -38,6 +38,7 @@ export function mapFrontendTaskToBackend(task: FrontEndTask): BackendTask {
     dueDate: new Date(task.dueDate),
     completed: task.completed,
     color: task.color,
+    durationInHours: task.durationInHours || 0,
   };
   return backendTask;
 }
@@ -116,6 +117,7 @@ export function mapBackendTaskToFrontend(task: BackendTask): FrontEndTask {
     color: task.color,
     dueDate: task.dueDate,
     completed: task.completed,
+    durationInHours: task.durationInHours || 0,
   };
 }
 
@@ -141,6 +143,7 @@ export function mapBackendGeneratedTaskToFrontend(
     color: task.color,
     dueDate: task.dueDate,
     completed: task.completed,
+    durationInHours: task.durationInHours || 0,
   };
 }
 /**

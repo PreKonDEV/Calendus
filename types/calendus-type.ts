@@ -20,6 +20,7 @@ export type FrontEndTask = {
   dueDate: Date;
   completed: boolean;
   color: FrontEndEventColor;
+  durationInHours: number | null;
 };
 
 export type FrontEndGeneratedEvent = FrontEndEvent;
@@ -74,6 +75,7 @@ export type BackendTask = {
   color: BackendEventColor;
   dueDate: Date;
   completed: boolean;
+  durationInHours: number | null;
 };
 export type BackendCalendar = {
   CalendarId: string;
