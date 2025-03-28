@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { useRules } from "@/context/rules-context"
 import { Save, Clock, Calendar, Gauge, Heart, Layers } from "lucide-react"
 import { Separator } from "@/components/ui/separator"
+import { RuleSet } from "@/types/rules"
 
 // Add proper type definition for your schedule object
 type TimeBlock = {
@@ -29,7 +30,13 @@ type WeekSchedule = {
   [day: string]: DaySchedule;
 };
 
-export function BasicRulesView() {
+interface BasicRulesViewProps {
+  ruleSet?: RuleSet | null
+  onSave?: (data: any) => void
+  formRef?: React.RefObject<HTMLFormElement>
+}
+
+export function BasicRulesView({ ruleSet, onSave, formRef }: BasicRulesViewProps) {
   const {
     activeRuleSet,
     updateGeneralConstraints,
@@ -109,6 +116,14 @@ export function BasicRulesView() {
 
   const [overlapping, setOverlapping] = useState(activeRuleSet?.rules.overlapping || defaultOverlapping)
 
+  // Use the name from ruleSet (which now comes from the modal)
+  const [name, setName] = useState(ruleSet?.name || "")
+  const [allowOverrides, setAllowOverrides] = useState(ruleSet?.allowOverrides || false)
+  const [respectHolidays, setRespectHolidays] = useState(ruleSet?.respectHolidays || false)
+  const [autoAdjustWorkload, setAutoAdjustWorkload] = useState(ruleSet?.autoAdjustWorkload || false)
+  const [prioritizeDeadlines, setPrioritizeDeadlines] = useState(ruleSet?.prioritizeDeadlines || false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
   // Update local state when active rule set changes
   useEffect(() => {
     if (activeRuleSet) {
@@ -125,6 +140,17 @@ export function BasicRulesView() {
       setOverlapping(defaultOverlapping)
     }
   }, [activeRuleSet])
+
+  // Update name when ruleSet changes
+  useEffect(() => {
+    if (ruleSet) {
+      setName(ruleSet.name || "")
+      setAllowOverrides(ruleSet.allowOverrides || false)
+      setRespectHolidays(ruleSet.respectHolidays || false)
+      setAutoAdjustWorkload(ruleSet.autoAdjustWorkload || false)
+      setPrioritizeDeadlines(ruleSet.prioritizeDeadlines || false)
+    }
+  }, [ruleSet])
 
   // Handle toggle for general constraints
   const handleGeneralToggle = (key: keyof typeof generalConstraints) => {
@@ -260,6 +286,49 @@ export function BasicRulesView() {
     Sunday: "Dimanche"
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsSubmitting(true)
+    
+    try {
+      const data = {
+        name,
+        allowOverrides: generalConstraints.allowOverrides,
+        respectHolidays: generalConstraints.respectHolidays,
+        autoAdjustWorkload: generalConstraints.autoAdjustWorkload,
+        prioritizeDeadlines: generalConstraints.prioritizeDeadlines,
+        // Add other fields with default values
+        maxEventsPerDay: workload.maxEventsPerDay,
+        minGapBetweenEvents: workload.minGapBetweenEvents,
+        maxConsecutiveHours: workload.maxConsecutiveHours,
+        maxHoursPerWeek: workload.maxHoursPerWeek,
+        stressLevel: workload.stressLevel,
+        preferredTimeOfDay: preferences.preferredTimeOfDay,
+        lunchBreakEnabled: preferences.lunchBreak.enabled,
+        lunchBreakStart: preferences.lunchBreak.startTime,
+        lunchBreakEnd: preferences.lunchBreak.endTime,
+        focusTimeEnabled: preferences.focusTime.enabled,
+        focusTimeStart: preferences.focusTime.startTime,
+        focusTimeEnd: preferences.focusTime.endTime,
+        allowOverlapping: overlapping.allowOverlapping,
+        overlapStrategy: overlapping.overlapStrategy,
+        maxRecurrences: overlapping.maxRecurrences,
+        limitConsecutiveRecurrences: overlapping.limitConsecutiveRecurrences,
+        maxConsecutiveRecurrences: overlapping.maxConsecutiveRecurrences,
+        preferredDays: [],
+        timeBlocks: [],
+      }
+
+      if (onSave) {
+        await onSave(data)
+      }
+    } catch (error) {
+      console.error("Error saving rule set:", error)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
   return (
     <Card className="w-full">
       <CardHeader>
@@ -267,248 +336,256 @@ export function BasicRulesView() {
         <CardDescription>Configurez vos préférences de planification en un seul endroit</CardDescription>
       </CardHeader>
       <CardContent className="space-y-8">
-        {/* General Section */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Layers className="w-5 h-5 text-primary" />
-            <h3 className="text-lg font-medium">Paramètres Généraux</h3>
-          </div>
-          <Separator />
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="flex items-center justify-between space-x-2">
-              <Label htmlFor="respect-holidays" className="flex flex-col space-y-1">
-                <span>Respecter les Jours Fériés</span>
-                <span className="text-xs font-normal text-muted-foreground">Ne pas planifier d'événements les jours fériés</span>
-              </Label>
-              <Switch
-                id="respect-holidays"
-                checked={generalConstraints.respectHolidays}
-                onCheckedChange={() => handleGeneralToggle("respectHolidays")}
-              />
+        <form ref={formRef} onSubmit={handleSubmit} style={{ margin: 0, padding: 0 }}>
+          {/* General Section */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <Layers className="w-5 h-5 text-primary" />
+              <h3 className="text-lg font-medium">Paramètres Généraux</h3>
             </div>
+            <Separator />
 
-            <div className="flex items-center justify-between space-x-2">
-              <Label htmlFor="prioritize-deadlines" className="flex flex-col space-y-1">
-                <span>Prioriser les Échéances</span>
-                <span className="text-xs font-normal text-muted-foreground">Les événements avec échéances passent en premier</span>
-              </Label>
-              <Switch
-                id="prioritize-deadlines"
-                checked={generalConstraints.prioritizeDeadlines}
-                onCheckedChange={() => handleGeneralToggle("prioritizeDeadlines")}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Availability Section */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-primary" />
-            <h3 className="text-lg font-medium">Disponibilité Hebdomadaire</h3>
-          </div>
-          <Separator />
-
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {Object.entries(availability).map(([day, { available }]) => (
-              <div key={day} className="flex items-center justify-between space-x-2">
-                <Label htmlFor={`available-${day}`}>{dayTranslations[day as keyof typeof dayTranslations] || day}</Label>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pt-4">
+                <Label htmlFor="allowOverrides" className="text-base">Autoriser les dérogations</Label>
                 <Switch
-                  id={`available-${day}`}
-                  checked={available}
-                  onCheckedChange={() => handleAvailabilityToggle(day)}
+                  id="allowOverrides"
+                  checked={allowOverrides}
+                  onCheckedChange={setAllowOverrides}
                 />
               </div>
-            ))}
-          </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="work-start">Début de Journée</Label>
-              <Input
-                id="work-start"
-                type="time"
-                value={availability.Monday.timeBlocks[0].startTime}
-                onChange={(e) => {
-                  const newTime = e.target.value
-                  updateStartTime("Monday", newTime)
-                }}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="work-end">Fin de Journée</Label>
-              <Input
-                id="work-end"
-                type="time"
-                value={availability.Monday.timeBlocks[0].endTime}
-                onChange={(e) => {
-                  const newTime = e.target.value
-                  updateEndTime("Monday", newTime)
-                }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Workload Section */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Gauge className="w-5 h-5 text-primary" />
-            <h3 className="text-lg font-medium">Limites de Charge de Travail</h3>
-          </div>
-          <Separator />
-
-          <div className="space-y-6">
-            <div className="space-y-2">
-              <div className="flex justify-between">
-                <Label htmlFor="max-events">Événements Maximum par Jour</Label>
-                <span className="text-sm font-medium">{workload.maxEventsPerDay}</span>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="respectHolidays" className="text-base">Respecter les jours fériés</Label>
+                <Switch
+                  id="respectHolidays"
+                  checked={respectHolidays}
+                  onCheckedChange={setRespectHolidays}
+                />
               </div>
-              <Slider
-                id="max-events"
-                value={[workload.maxEventsPerDay]}
-                min={1}
-                max={10}
-                step={1}
-                onValueChange={(value) => handleWorkloadChange("maxEventsPerDay", value[0])}
-              />
-            </div>
 
-            <div className="space-y-2">
-              <div className="flex justify-between">
-                <Label htmlFor="min-gap">Intervalle Minimum Entre Événements (minutes)</Label>
-                <span className="text-sm font-medium">{workload.minGapBetweenEvents} min</span>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="autoAdjustWorkload" className="text-base">Ajuster automatiquement la charge de travail</Label>
+                <Switch
+                  id="autoAdjustWorkload"
+                  checked={autoAdjustWorkload}
+                  onCheckedChange={setAutoAdjustWorkload}
+                />
               </div>
-              <Slider
-                id="min-gap"
-                value={[workload.minGapBetweenEvents]}
-                min={0}
-                max={60}
-                step={5}
-                onValueChange={(value) => handleWorkloadChange("minGapBetweenEvents", value[0])}
-              />
-            </div>
 
-            <div className="space-y-2">
-              <div className="flex justify-between">
-                <Label htmlFor="stress-level">Niveau de Tolérance au Stress</Label>
-                <span className="text-sm font-medium">{workload.stressLevel}%</span>
-              </div>
-              <Slider
-                id="stress-level"
-                value={[workload.stressLevel]}
-                min={0}
-                max={100}
-                step={10}
-                onValueChange={(value) => handleWorkloadChange("stressLevel", value[0])}
-              />
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>Stress Bas</span>
-                <span>Moyen</span>
-                <span>Stress Élevé</span>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="prioritizeDeadlines" className="text-base">Prioriser les échéances</Label>
+                <Switch
+                  id="prioritizeDeadlines"
+                  checked={prioritizeDeadlines}
+                  onCheckedChange={setPrioritizeDeadlines}
+                />
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Preferences Section */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Heart className="w-5 h-5 text-primary" />
-            <h3 className="text-lg font-medium">Préférences Personnelles</h3>
-          </div>
-          <Separator />
-
+          {/* Availability Section */}
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="preferred-time">Moment Préféré de la Journée</Label>
-              <Select value={preferences.preferredTimeOfDay} onValueChange={handlePreferredTimeChange}>
-                <SelectTrigger id="preferred-time">
-                  <SelectValue placeholder="Sélectionnez un moment préféré" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="morning">Matin (8h - 12h)</SelectItem>
-                  <SelectItem value="afternoon">Après-midi (12h - 17h)</SelectItem>
-                  <SelectItem value="evening">Soir (17h - 21h)</SelectItem>
-                  <SelectItem value="no-preference">Pas de Préférence</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="flex items-center gap-2">
+              <Calendar className="w-5 h-5 text-primary" />
+              <h3 className="text-lg font-medium">Disponibilité Hebdomadaire</h3>
+            </div>
+            <Separator />
+
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {Object.entries(availability).map(([day, { available }]) => (
+                <div key={day} className="flex items-center justify-between space-x-2">
+                  <Label htmlFor={`available-${day}`}>{dayTranslations[day as keyof typeof dayTranslations] || day}</Label>
+                  <Switch
+                    id={`available-${day}`}
+                    checked={available}
+                    onCheckedChange={() => handleAvailabilityToggle(day)}
+                  />
+                </div>
+              ))}
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="flex items-center justify-between space-x-2">
-                <Label htmlFor="lunch-break" className="flex flex-col space-y-1">
-                  <span>Pause Déjeuner Quotidienne</span>
-                  <span className="text-xs font-normal text-muted-foreground">Réserver du temps pour déjeuner</span>
-                </Label>
-                <Switch
-                  id="lunch-break"
-                  checked={preferences.lunchBreak.enabled}
-                  onCheckedChange={handleLunchBreakToggle}
+              <div className="space-y-2">
+                <Label htmlFor="work-start">Début de Journée</Label>
+                <Input
+                  id="work-start"
+                  type="time"
+                  value={availability.Monday.timeBlocks[0].startTime}
+                  onChange={(e) => {
+                    const newTime = e.target.value
+                    updateStartTime("Monday", newTime)
+                  }}
                 />
               </div>
 
-              <div className="flex items-center justify-between space-x-2">
-                <Label htmlFor="focus-time" className="flex flex-col space-y-1">
-                  <span>Temps de Concentration Quotidien</span>
-                  <span className="text-xs font-normal text-muted-foreground">Réserver du temps pour le travail concentré</span>
-                </Label>
-                <Switch
-                  id="focus-time"
-                  checked={preferences.focusTime.enabled}
-                  onCheckedChange={handleFocusTimeToggle}
+              <div className="space-y-2">
+                <Label htmlFor="work-end">Fin de Journée</Label>
+                <Input
+                  id="work-end"
+                  type="time"
+                  value={availability.Monday.timeBlocks[0].endTime}
+                  onChange={(e) => {
+                    const newTime = e.target.value
+                    updateEndTime("Monday", newTime)
+                  }}
                 />
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Overlapping Section */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Clock className="w-5 h-5 text-primary" />
-            <h3 className="text-lg font-medium">Chevauchement & Récurrence</h3>
-          </div>
-          <Separator />
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="flex items-center justify-between space-x-2">
-              <Label htmlFor="allow-overlapping" className="flex flex-col space-y-1">
-                <span>Autoriser les Événements Superposés</span>
-                <span className="text-xs font-normal text-muted-foreground">Les événements peuvent se chevaucher dans le temps</span>
-              </Label>
-              <Switch
-                id="allow-overlapping"
-                checked={overlapping.allowOverlapping}
-                onCheckedChange={handleOverlappingToggle}
-              />
+          {/* Workload Section */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <Gauge className="w-5 h-5 text-primary" />
+              <h3 className="text-lg font-medium">Limites de Charge de Travail</h3>
             </div>
+            <Separator />
 
-            <div className="space-y-2">
-              <Label htmlFor="max-recurrences">Récurrences Maximum</Label>
-              <Select value={overlapping.maxRecurrences} onValueChange={handleMaxRecurrencesChange}>
-                <SelectTrigger id="max-recurrences">
-                  <SelectValue placeholder="Sélectionnez le maximum de récurrences" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="4">4 récurrences</SelectItem>
-                  <SelectItem value="8">8 récurrences</SelectItem>
-                  <SelectItem value="12">12 récurrences</SelectItem>
-                  <SelectItem value="unlimited">Illimité</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <Label htmlFor="max-events">Événements Maximum par Jour</Label>
+                  <span className="text-sm font-medium">{workload.maxEventsPerDay}</span>
+                </div>
+                <Slider
+                  id="max-events"
+                  value={[workload.maxEventsPerDay]}
+                  min={1}
+                  max={10}
+                  step={1}
+                  onValueChange={(value) => handleWorkloadChange("maxEventsPerDay", value[0])}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <Label htmlFor="min-gap">Intervalle Minimum Entre Événements (minutes)</Label>
+                  <span className="text-sm font-medium">{workload.minGapBetweenEvents} min</span>
+                </div>
+                <Slider
+                  id="min-gap"
+                  value={[workload.minGapBetweenEvents]}
+                  min={0}
+                  max={60}
+                  step={5}
+                  onValueChange={(value) => handleWorkloadChange("minGapBetweenEvents", value[0])}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <Label htmlFor="stress-level">Niveau de Tolérance au Stress</Label>
+                  <span className="text-sm font-medium">{workload.stressLevel}%</span>
+                </div>
+                <Slider
+                  id="stress-level"
+                  value={[workload.stressLevel]}
+                  min={0}
+                  max={100}
+                  step={10}
+                  onValueChange={(value) => handleWorkloadChange("stressLevel", value[0])}
+                />
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>Stress Bas</span>
+                  <span>Moyen</span>
+                  <span>Stress Élevé</span>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
+
+          {/* Preferences Section */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <Heart className="w-5 h-5 text-primary" />
+              <h3 className="text-lg font-medium">Préférences Personnelles</h3>
+            </div>
+            <Separator />
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="preferred-time">Moment Préféré de la Journée</Label>
+                <Select value={preferences.preferredTimeOfDay} onValueChange={handlePreferredTimeChange}>
+                  <SelectTrigger id="preferred-time">
+                    <SelectValue placeholder="Sélectionnez un moment préféré" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="morning">Matin (8h - 12h)</SelectItem>
+                    <SelectItem value="afternoon">Après-midi (12h - 17h)</SelectItem>
+                    <SelectItem value="evening">Soir (17h - 21h)</SelectItem>
+                    <SelectItem value="no-preference">Pas de Préférence</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="flex items-center justify-between space-x-2">
+                  <Label htmlFor="lunch-break" className="flex flex-col space-y-1">
+                    <span>Pause Déjeuner Quotidienne</span>
+                    <span className="text-xs font-normal text-muted-foreground">Réserver du temps pour déjeuner</span>
+                  </Label>
+                  <Switch
+                    id="lunch-break"
+                    checked={preferences.lunchBreak.enabled}
+                    onCheckedChange={handleLunchBreakToggle}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between space-x-2">
+                  <Label htmlFor="focus-time" className="flex flex-col space-y-1">
+                    <span>Temps de Concentration Quotidien</span>
+                    <span className="text-xs font-normal text-muted-foreground">Réserver du temps pour le travail concentré</span>
+                  </Label>
+                  <Switch
+                    id="focus-time"
+                    checked={preferences.focusTime.enabled}
+                    onCheckedChange={handleFocusTimeToggle}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Overlapping Section */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <Clock className="w-5 h-5 text-primary" />
+              <h3 className="text-lg font-medium">Chevauchement & Récurrence</h3>
+            </div>
+            <Separator />
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="flex items-center justify-between space-x-2">
+                <Label htmlFor="allow-overlapping" className="flex flex-col space-y-1">
+                  <span>Autoriser les Événements Superposés</span>
+                  <span className="text-xs font-normal text-muted-foreground">Les événements peuvent se chevaucher dans le temps</span>
+                </Label>
+                <Switch
+                  id="allow-overlapping"
+                  checked={overlapping.allowOverlapping}
+                  onCheckedChange={handleOverlappingToggle}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="max-recurrences">Récurrences Maximum</Label>
+                <Select value={overlapping.maxRecurrences} onValueChange={handleMaxRecurrencesChange}>
+                  <SelectTrigger id="max-recurrences">
+                    <SelectValue placeholder="Sélectionnez le maximum de récurrences" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="4">4 récurrences</SelectItem>
+                    <SelectItem value="8">8 récurrences</SelectItem>
+                    <SelectItem value="12">12 récurrences</SelectItem>
+                    <SelectItem value="unlimited">Illimité</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+        </form>
       </CardContent>
-      <CardFooter>
-        <Button onClick={handleSaveAll} disabled={!hasChanges} className="flex items-center gap-2">
-          <Save className="w-4 h-4" />
-          Enregistrer les Modifications
-        </Button>
-      </CardFooter>
     </Card>
   )
 }

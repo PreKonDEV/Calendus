@@ -4,17 +4,10 @@ import { Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SignInButton, SignUpButton, useUser } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import Link from 'next/link';
 
 export default function LandingPage() {
   const { isSignedIn } = useUser();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (isSignedIn) {
-      router.push('/calendar');
-    }
-  }, [isSignedIn, router]);
 
   return (
     <div className="flex flex-col min-h-[calc(100vh-4rem)]">
@@ -27,17 +20,27 @@ export default function LandingPage() {
           <p className="mt-4 text-xl text-muted-foreground">
             Le calendrier intelligent qui s&apos;adapte à votre vie
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8">
-            <SignInButton mode="modal">
-              <Button size="lg" variant="default">
-                Login
-              </Button>
-            </SignInButton>
-            <SignUpButton mode="modal">
-              <Button size="lg" variant="outline">
-                Sign up
-              </Button>
-            </SignUpButton>
+          <div className="flex flex-col justify-center gap-4 mt-8 sm:flex-row">
+            {isSignedIn ? (
+              <Link href="/calendar">
+                <Button size="lg" variant="default">
+                  Aller sur le calendrier
+                </Button>
+              </Link>
+            ) : (
+              <>
+                <SignInButton mode="modal">
+                  <Button size="lg" variant="default">
+                    Se connecter
+                  </Button>
+                </SignInButton>
+                <SignUpButton mode="modal">
+                  <Button size="lg" variant="outline">
+                    S&apos;inscrire
+                  </Button>
+                </SignUpButton>
+              </>
+            )}
           </div>
         </div>
       </section>
@@ -108,10 +111,10 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="px-4 py-8 border-t mt-auto">
-        <div className="max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      <footer className="px-4 py-8 mt-auto border-t">
+        <div className="flex flex-col items-center justify-between max-w-4xl gap-4 mx-auto md:flex-row">
           <div className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
+            <Calendar className="w-5 h-5" />
             <span className="font-medium">Calendus</span>
           </div>
           <div className="text-sm text-muted-foreground">

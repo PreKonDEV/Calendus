@@ -419,7 +419,7 @@ export function CalendarWeekView({
                   {/* Current time indicator */}
                   {isCurrentDay && (
                     <div
-                      className="absolute left-0 right-0 z-10 flex items-center pointer-events-none"
+                      className="absolute left-0 right-0 z-40 flex items-center pointer-events-none"
                       style={{ top: `${currentTimeIndicatorTop}px` }}
                     >
                       <div className="w-2 h-2 rounded-full bg-primary ml-[-4px]" />
