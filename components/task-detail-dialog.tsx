@@ -37,14 +37,14 @@ export function TaskDetailDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle className="text-xl font-bold flex items-center">
+          <DialogTitle className="flex items-center text-xl font-bold">
             <span className={`w-3 h-3 rounded-full mr-2 ${task.color}`} />
             Task Details
           </DialogTitle>
         </DialogHeader>
 
-        <ScrollArea className="max-h-[60vh] pr-4">
-          <div className="space-y-6 py-4">
+        <ScrollArea className="max-h-[60vh]">
+          <div className="py-4 space-y-6">
             <div className="space-y-3">
               <h3
                 className={`text-lg font-medium leading-none ${task.completed ? 'line-through' : ''}`}
@@ -92,7 +92,7 @@ export function TaskDetailDialog({
                 className="w-full"
                 onClick={onEditTask}
               >
-                <Edit className="mr-2 h-3 w-3" />
+                <Edit className="w-3 h-3 mr-2" />
                 Edit
               </Button>
             </div>
@@ -103,7 +103,7 @@ export function TaskDetailDialog({
                 className="w-full"
                 onClick={onDeleteTask}
               >
-                <Trash2 className="mr-2 h-3 w-3" />
+                <Trash2 className="w-3 h-3 mr-2" />
                 Delete
               </Button>
             </div>

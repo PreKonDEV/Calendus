@@ -31,7 +31,6 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { FrontEndEvent, FrontEndEventColor } from '@/types/calendus-type';
 
-// Variable Globale pour les couleurs des événements
 const colorOptions = [
   { value: 'bg-blue-500', label: 'Blue' },
   { value: 'bg-red-500', label: 'Red' },
@@ -46,31 +45,55 @@ interface EventFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (event: FrontEndEvent) => void;
+  onDelete?: () => void;
   selectedDate?: Date;
+  initialEvent?: FrontEndEvent | null;
 }
 
 export function EventForm({
   open,
   onOpenChange,
   onSubmit,
+  onDelete,
   selectedDate,
+  initialEvent,
 }: EventFormProps) {
-  const [title, setTitle] = useState('');
-  const [startDate, setStartDate] = useState<Date>(selectedDate || new Date());
-  const [endDate, setEndDate] = useState<Date>(selectedDate || new Date());
-  const [startTime, setStartTime] = useState('09:00');
-  const [endTime, setEndTime] = useState('10:00');
-  const [color, setColor] = useState<FrontEndEventColor>('bg-blue-500');
-  const [location, setLocation] = useState('');
-  const [description, setDescription] = useState('');
+  const [title, setTitle] = useState(initialEvent?.title || '');
+  const [startDate, setStartDate] = useState<Date>(
+    initialEvent?.start ? new Date(initialEvent.start) : selectedDate || new Date()
+  );
+  const [endDate, setEndDate] = useState<Date>(
+    initialEvent?.end ? new Date(initialEvent.end) : selectedDate || new Date()
+  );
+  const [startTime, setStartTime] = useState(
+    initialEvent ? format(new Date(initialEvent.start), 'HH:mm') : '09:00'
+  );
+  const [endTime, setEndTime] = useState(
+    initialEvent ? format(new Date(initialEvent.end), 'HH:mm') : '10:00'
+  );
+  const [color, setColor] = useState<FrontEndEventColor>(initialEvent?.color || 'bg-blue-500');
+  const [location, setLocation] = useState(initialEvent?.location || '');
+  const [description, setDescription] = useState(initialEvent?.description || '');
 
-  // Add this useEffect to update internal state when selectedDate changes
   useEffect(() => {
-    if (selectedDate) {
+    if (initialEvent) {
+      setTitle(initialEvent.title);
+      setStartDate(new Date(initialEvent.start));
+      setEndDate(new Date(initialEvent.end));
+      setStartTime(format(new Date(initialEvent.start), 'HH:mm'));
+      setEndTime(format(new Date(initialEvent.end), 'HH:mm'));
+      setColor(initialEvent.color);
+      setLocation(initialEvent.location || '');
+      setDescription(initialEvent.description || '');
+    }
+  }, [initialEvent]);
+
+  useEffect(() => {
+    if (selectedDate && !initialEvent) {
       setStartDate(selectedDate);
       setEndDate(selectedDate);
     }
-  }, [selectedDate]);
+  }, [selectedDate, initialEvent]);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -84,13 +107,14 @@ export function EventForm({
     const endDateTime = `${format(endDate, 'yyyy-MM-dd')}T${endTime}`;
 
     const newEvent: FrontEndEvent = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: initialEvent?.id || Math.random().toString(36).substr(2, 9),
       title,
       description,
       location,
       start: new Date(startDateTime),
       end: new Date(endDateTime),
       color,
+      attendees: initialEvent?.attendees || [],
     };
     onSubmit(newEvent);
     resetForm();
@@ -99,14 +123,16 @@ export function EventForm({
 
   // Réinitialiser les champs du formulaire
   const resetForm = () => {
-    setTitle('');
-    setStartDate(startDate);
-    setEndDate(endDate);
-    setStartTime('09:00');
-    setEndTime('10:00');
-    setColor('bg-blue-500');
-    setLocation('');
-    setDescription('');
+    if (!initialEvent) {
+      setTitle('');
+      setStartDate(selectedDate || new Date());
+      setEndDate(selectedDate || new Date());
+      setStartTime('09:00');
+      setEndTime('10:00');
+      setColor('bg-blue-500');
+      setLocation('');
+      setDescription('');
+    }
   };
 
   // Générer les options de temps (intervalles de 15 minutes)
@@ -123,9 +149,9 @@ export function EventForm({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[550px]">
         <DialogHeader>
-          <DialogTitle>Create New Event</DialogTitle>
+          <DialogTitle>{initialEvent ? 'Edit Event' : 'Create New Event'}</DialogTitle>
           <DialogDescription>
-            Add details for your new calendar event
+            {initialEvent ? 'Modify your event details' : 'Add details for your new calendar event'}
           </DialogDescription>
         </DialogHeader>
 
@@ -292,15 +318,31 @@ export function EventForm({
             />
           </div>
 
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit">Create Event</Button>
+          <DialogFooter className="flex justify-between">
+            <div className="flex gap-2">
+              {initialEvent && onDelete && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onDelete();
+                  }}
+                >
+                  Supprimer
+                </Button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit">{initialEvent ? 'Enregistrer' : 'Créer'}</Button>
+            </div>
           </DialogFooter>
         </form>
       </DialogContent>
