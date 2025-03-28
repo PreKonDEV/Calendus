@@ -44,6 +44,7 @@ export function DayDetailDialog({
   handleEventDelete,
   handleTaskDelete,
 }: DayDetailDialogProps) {
+
   const enhancedEvents = events.map((event) => ({
     ...event,
     location: event.location || 'No location specified',
@@ -54,32 +55,35 @@ export function DayDetailDialog({
     ],
   }));
 
+
   const sortedTasks = [...tasks].sort((a, b) => {
+
     if (a.completed !== b.completed) {
       return a.completed ? 1 : -1;
     }
+
     return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
   });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px] max-h-[80vh] overflow-hidden flex flex-col">
-        <DialogHeader className="flex-shrink-0">
+      <DialogContent className="sm:max-w-[425px] overflow-scroll">
+        <DialogHeader>
           <DialogTitle className="text-xl font-bold">
             {format(date, 'EEEE, MMMM d, yyyy')}
           </DialogTitle>
         </DialogHeader>
 
-        <Tabs defaultValue="events" className="flex flex-col flex-1 overflow-hidden">
-          <TabsList className="grid flex-shrink-0 w-full grid-cols-2">
+        <Tabs defaultValue="events">
+          <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="events">Events ({events.length})</TabsTrigger>
             <TabsTrigger value="tasks">Tasks ({tasks.length})</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="events" className="flex-1 data-[state=active]:flex flex-col overflow-hidden">
-            <ScrollArea className="w-full h-full px-4">
+          <TabsContent value="events">
+            <ScrollArea className="max-h-[60vh] px-4">
               {enhancedEvents.length > 0 ? (
-                <div className="py-4 pr-1 space-y-6">
+                <div className="py-4 space-y-6">
                   {enhancedEvents.map((event) => (
                     <div key={event.id} className="space-y-5">
                       <div className="flex items-start justify-between">
@@ -182,10 +186,10 @@ export function DayDetailDialog({
             </ScrollArea>
           </TabsContent>
 
-          <TabsContent value="tasks" className="flex-1 data-[state=active]:flex flex-col overflow-hidden">
-            <ScrollArea className="w-full h-full px-4">
+          <TabsContent value="tasks">
+            <ScrollArea className="max-h-[60vh] px-4">
               {sortedTasks.length > 0 ? (
-                <div className="py-4 pr-1 space-y-6">
+                <div className="py-4 space-y-6">
                   {sortedTasks.map((task) => (
                     <div
                       key={task.id}

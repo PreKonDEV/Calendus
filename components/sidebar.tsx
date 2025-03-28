@@ -22,30 +22,30 @@ export function Sidebar({
   currentView = 'month',
   onViewChange,
 }: SidebarProps) {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
   const _myCalendars = [
     { id: 1, name: 'Personal', color: '#4582ec' },
     { id: 2, name: 'Work', color: '#2fb344' },
   ];
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
   const _otherCalendars = [
     { id: 3, name: 'Birthdays', color: '#f0ad4e' },
     { id: 4, name: 'Holidays', color: '#d9534f' },
   ];
 
-  // Add state for file upload
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isImporting, setIsImporting] = useState(false);
 
-  // Function to handle view changes
+
   const handleViewChange = (view: 'month' | 'week' | 'day' | 'tasks') => {
     if (onViewChange) {
       onViewChange(view);
     }
   };
 
-  // Function to handle file selection and import
+
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -61,7 +61,7 @@ export function Sidebar({
         },
         body: JSON.stringify({
           icsString: fileContent,
-          // calendarId is optional, the API will use the default if not provided
+
         } as RequestImportCalendarPayload),
       });
 
@@ -69,20 +69,20 @@ export function Sidebar({
         throw new Error('Failed to import calendar');
       }
 
-      // Reload the page to show the updated calendar
+
       window.location.reload();
     } catch (error) {
       console.error('Error importing calendar:', error);
     } finally {
       setIsImporting(false);
-      // Reset the file input
+
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
     }
   };
 
-  // Function to read file as text
+
   const readFileAsText = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -92,14 +92,13 @@ export function Sidebar({
     });
   };
 
-  // Function to trigger file input
+
   const handleImportClick = () => {
     fileInputRef.current?.click();
   };
 
   return (
     <>
-      {/* Hidden file input for calendar import */}
       <input
         title="Import Calendar"
         type="file"
@@ -120,7 +119,7 @@ export function Sidebar({
       {/* Barre latérale */}
       <div
         className={cn(
-          'fixed inset-y-0 left-0 z-50 w-64 transform border-r bg-card p-4 shadow-lg transition-transform duration-200 ease-in-out md:relative md:translate-x-0 h-[calc(100vh-56px)]',
+          'fixed inset-y-0 left-0 z-50 w-64 transform border-r bg-card p-4 shadow-lg transition-transform duration-200 ease-in-out md:relative md:translate-x-0 h-[calc(100vh-57px)]',
           open ? 'translate-x-0' : '-translate-x-full',
         )}
       >
@@ -134,22 +133,22 @@ export function Sidebar({
             onClick={() => setOpen(false)}
             className="md:hidden"
           >
-            <X className="h-4 w-4" />
+            <X className="w-4 h-4" />
             <span className="sr-only">Close sidebar</span>
           </Button>
         </div>
 
         <div className="mt-6 space-y-2">
-          <Button className="w-full justify-start gap-2">
-            <PlusCircle className="h-4 w-4" />
+          <Button className="justify-start w-full gap-2">
+            <PlusCircle className="w-4 h-4" />
             Create
           </Button>
           <Button
-            className="w-full justify-start gap-2"
+            className="justify-start w-full gap-2"
             onClick={handleImportClick}
             disabled={isImporting}
           >
-            <Upload className="h-4 w-4" />
+            <Upload className="w-4 h-4" />
             {isImporting ? 'Importing...' : 'Import Calendar'}
           </Button>
         </div>
@@ -168,7 +167,7 @@ export function Sidebar({
                         : 'text-muted-foreground',
                     )}
                   >
-                    <Calendar className="h-4 w-4" />
+                    <Calendar className="w-4 h-4" />
                     Month
                   </button>
                 </li>
@@ -182,7 +181,7 @@ export function Sidebar({
                         : 'text-muted-foreground',
                     )}
                   >
-                    <Calendar className="h-4 w-4" />
+                    <Calendar className="w-4 h-4" />
                     Week
                   </button>
                 </li>
@@ -196,7 +195,7 @@ export function Sidebar({
                         : 'text-muted-foreground',
                     )}
                   >
-                    <Calendar className="h-4 w-4" />
+                    <Calendar className="w-4 h-4" />
                     Day
                   </button>
                 </li>
@@ -210,7 +209,7 @@ export function Sidebar({
                         : 'text-muted-foreground',
                     )}
                   >
-                    <CheckSquare className="h-4 w-4" />
+                    <CheckSquare className="w-4 h-4" />
                     Tasks
                   </button>
                 </li>
@@ -227,8 +226,8 @@ export function Sidebar({
         </div>
 
         <div className="absolute bottom-4 left-4 right-4">
-          <div className="flex items-center gap-3 rounded-md p-2">
-            <Avatar className="h-8 w-8">
+          <div className="flex items-center gap-3 p-2 rounded-md">
+            <Avatar className="w-8 h-8">
               <AvatarImage
                 src="/placeholder.svg?height=32&width=32"
                 alt="User"

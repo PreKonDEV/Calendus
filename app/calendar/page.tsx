@@ -210,7 +210,7 @@ export default function CalendarPage() {
       if (isLoaded) {
         if (user) {
           console.log('User loaded:', user.id);
-          // Update state for calendar/page layout
+
           setCurrentMonth(new Date());
           setSelectedDate(new Date());
           try {
@@ -219,7 +219,7 @@ export default function CalendarPage() {
             const calendarData = await triggerCalendarGet({});
             console.log('Calendar data loaded successfully:', calendarData);
             setEvents(calendarData.events);
-            setTasks(calendarData.tasks); // Add this line to load tasks
+            setTasks(calendarData.tasks);
           } catch (error) {
             console.error('Error upserting user or loading calendar:', error);
             setEvents([]);
@@ -236,7 +236,7 @@ export default function CalendarPage() {
 
   const handleEventFormSubmit = async (event: FrontEndEvent) => {
     setLoading(true);
-    // If we have a selected event, it's an update, otherwise it's a new event
+
     if (selectedEvent) {
       const response = await triggerEventUpdate({
         FrontEndEvent: event,
@@ -291,7 +291,7 @@ export default function CalendarPage() {
     setTasks(response.tasks);
     setLoading(false);
     
-    // Close dialogs and clean up state
+
     setTaskDetailOpen(false);
     if (dayDetailOpen && !taskToDelete) {
       setDayDetailOpen(false);
@@ -317,13 +317,13 @@ export default function CalendarPage() {
     await handleTaskUpdate(updatedTask);
   };
 
-  // Task version of the event form open function
+
   const openTaskForm = () => {
     setTaskFormOpen(true);
   };
 
-  // TODO: right now just opens the form for new tasks,
-  // I'll add the logic for editing tasks later
+
+
   const openTaskEditForm = () => {
     if (selectedTask) {
       setTaskFormOpen(true);
@@ -331,7 +331,7 @@ export default function CalendarPage() {
     }
   };
 
-  // month selection
+
   const prevMonth = () => {
     setCurrentMonth(
       (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1),
@@ -344,7 +344,7 @@ export default function CalendarPage() {
     );
   };
 
-  // week selection
+
   const prevWeek = () => {
     setCurrentWeek(
       (prev) =>
@@ -359,7 +359,7 @@ export default function CalendarPage() {
     );
   };
 
-  // day selection
+
   const prevDay = () => {
     setCurrentDay(
       (prev) =>
@@ -379,7 +379,7 @@ export default function CalendarPage() {
     setDayDetailOpen(true);
   };
 
-  // Get days for the current month view
+
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(monthStart);
   const calendarStart = startOfWeek(monthStart);
@@ -390,15 +390,15 @@ export default function CalendarPage() {
     end: calendarEnd,
   });
 
-  // Get events for a specific day
+
   const getEventsForDay = (day: Date): FrontEndEvent[] => {
     return events.filter((event) => {
       const eventStart = new Date(event.start);
       const eventEnd = new Date(event.end);
       
-      // Check if day is the same as event start, or
-      // if day is the same as event end, or
-      // if day is between event start and end
+
+
+
       return (
         isSameDay(eventStart, day) || 
         isSameDay(eventEnd, day) || 
@@ -407,17 +407,18 @@ export default function CalendarPage() {
     });
   };
 
-  // Get tasks for a specific day
+
   const getTasksForDay = (day: Date): FrontEndTask[] => {
     return tasks.filter((task) => {
-      return isSameDay(new Date(task.dueDate), day);
+      const taskDate = new Date(task.dueDate);
+      return isSameDay(taskDate, day);
     });
   };
 
   useEffect(() => {
-    // Don't add event listeners if keyboard navigation is disabled
-    // or if the day detail dialog is open
-    // Add condition for any other overlay that should disable keyboard navigation
+
+
+
     if (dayDetailOpen || taskDetailOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -450,7 +451,7 @@ export default function CalendarPage() {
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    // Clean up
+
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
@@ -474,7 +475,7 @@ export default function CalendarPage() {
     setEvents(response.events);
     setLoading(false);
     
-    // Close dialogs and clean up state
+
     setEventFormOpen(false);
     if (dayDetailOpen && eventToDelete) {
       setDayDetailOpen(false);
@@ -494,7 +495,7 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="flex h-screen bg-background">
+    <div className="flex h-full overflow-hidden bg-background">
       <Sidebar
         open={sidebarOpen}
         currentView={currentView}
@@ -502,7 +503,7 @@ export default function CalendarPage() {
         setOpen={setSidebarOpen}
       />
 
-      <main className="flex flex-col flex-1 h-full overflow-hidden">
+      <main className="flex flex-col flex-1 overflow-hidden ">
         <div className="flex flex-col h-full">
           {/* Calendar Header */}
           <header className="flex items-center justify-between w-full p-4 border-b shrink-0">
@@ -624,7 +625,10 @@ export default function CalendarPage() {
                 calendarDays={calendarDays}
                 currentWeek={currentWeek}
                 getEventsForDay={getEventsForDay}
+                getTasksForDay={getTasksForDay}
                 handleDateClick={handleDateClick}
+                handleEventClick={handleEventClick}
+                handleTaskClick={handleTaskClick}
               />
             )}
             {currentView === 'day' && (
