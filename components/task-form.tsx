@@ -47,6 +47,7 @@ interface TaskFormProps {
   onOpenChange: (open: boolean) => void;
   onSubmit: (task: FrontEndTask) => void;
   selectedDate?: Date;
+  durationInHours?: number;
   initialTask?: FrontEndTask | null;
 }
 
@@ -75,6 +76,9 @@ export function TaskForm({
     initialTask?.description || '',
   );
   const [completed, setCompleted] = useState(initialTask?.completed || false);
+  const [durationInHours, setDurationInHours] = useState<number>(
+    initialTask?.durationInHours ?? 0,
+  );
 
   // Update internal state when selectedDate changes
   useEffect(() => {
@@ -89,7 +93,7 @@ export function TaskForm({
     if (!dueDate || !title) {
       return; // Don't submit if required fields are missing
     }
-
+    const safeDuration = durationInHours || 0;
     const newTask: FrontEndTask = {
       id: initialTask?.id || Math.random().toString(36).substr(2, 9),
       title,
@@ -97,6 +101,7 @@ export function TaskForm({
       dueDate: dueDate,
       completed,
       color,
+      durationInHours: safeDuration,
     };
 
     onSubmit(newTask);
@@ -106,12 +111,13 @@ export function TaskForm({
 
   // Reset form fields
   const resetForm = () => {
-    if (initialTask) {
+    if (!initialTask) {
       setTitle('');
       setDueDate(dueDate);
       setColor('bg-blue-500');
       setDescription('');
       setCompleted(false);
+      setDurationInHours(0);
     }
   };
 
@@ -204,6 +210,16 @@ export function TaskForm({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Add description"
               rows={3}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="durationInHours">Duration (hours)</Label>
+            <Input
+              type="number"
+              id="durationInHours"
+              value={durationInHours}
+              onChange={(e) => setDurationInHours(Number(e.target.value))}
             />
           </div>
 
