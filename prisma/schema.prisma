@@ -115,6 +115,7 @@ model CreatedTask {
   dueDate       DateTime
   completed     Boolean
   color         String?
+  durationInHours  Int?
 
   // Relationship to CalendarPair
   calendarPairId String
@@ -153,6 +154,7 @@ model GeneratedTask {
   dueDate       DateTime
   completed     Boolean
   color         String?
+  durationInHours  Int?
 
   // Relationship to CalendarPair
   calendarPairId String
