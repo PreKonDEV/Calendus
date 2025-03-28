@@ -150,7 +150,7 @@ export default function ProfilePage() {
           onClick={() => router.push('/calendar')}
           className="mr-4"
         >
-          <ArrowLeft className="mr-2 h-4 w-4" />
+          <ArrowLeft className="w-4 h-4 mr-2" />
           Retour au Calendrier
         </Button>
       </div>
@@ -170,9 +170,9 @@ export default function ProfilePage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex flex-col md:flex-row gap-8">
+              <div className="flex flex-col gap-8 md:flex-row">
                 <div className="flex flex-col items-center space-y-4 md:w-1/3">
-                  <Avatar className="h-32 w-32">
+                  <Avatar className="w-32 h-32">
                     <AvatarImage
                       src={user?.imageUrl}
                       alt={user?.fullName || 'User'}
@@ -188,12 +188,12 @@ export default function ProfilePage() {
                       {user?.primaryEmailAddress?.emailAddress}
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-2 justify-center">
+                  <div className="flex flex-wrap justify-center gap-2">
                     <Badge
                       variant="outline"
                       className="flex items-center gap-1"
                     >
-                      <Calendar className="h-3 w-3" />
+                      <Calendar className="w-3 h-3" />
                       Inscrit le{' '}
                       {new Date(user?.createdAt || '').toLocaleDateString()}
                     </Badge>
@@ -204,7 +204,7 @@ export default function ProfilePage() {
 
                 <form onSubmit={handleSubmit} className="space-y-6 md:w-2/3">
                   {success && (
-                    <Alert className="bg-green-50 text-green-800 border-green-200">
+                    <Alert className="text-green-800 border-green-200 bg-green-50">
                       <AlertDescription>
                         Profil mis à jour avec succès !
                       </AlertDescription>
@@ -221,7 +221,7 @@ export default function ProfilePage() {
                     </Alert>
                   )}
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="firstName">Prénom</Label>
                       <Input
@@ -272,12 +272,12 @@ export default function ProfilePage() {
               <Button onClick={handleSubmit} disabled={saving}>
                 {saving ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Enregistrement...
                   </>
                 ) : (
                   <>
-                    <Save className="mr-2 h-4 w-4" />
+                    <Save className="w-4 h-4 mr-2" />
                     Enregistrer
                   </>
                 )}
@@ -303,7 +303,7 @@ export default function ProfilePage() {
                     className="flex items-center justify-between"
                   >
                     <div className="flex items-center gap-2">
-                      <Avatar className="h-8 w-8">
+                      <Avatar className="w-8 h-8">
                         <AvatarImage
                           src={
                             account.provider === 'google'

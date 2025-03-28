@@ -1,0 +1,154 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { Button } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { Settings, ChevronLeft, ChevronRight, Plus, Trash2, Edit } from "lucide-react"
+import { RulesModal } from "@/components/regles/rules-modal"
+import { cn } from "@/lib/utils"
+import { RuleSet } from "@/types/rules"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { format } from "date-fns"
+
+interface RightSidebarProps {
+  children: React.ReactNode
+}
+
+export function RightSidebar({ children }: RightSidebarProps) {
+  const [isOpen, setIsOpen] = useState(false)
+  const [showRules, setShowRules] = useState(false)
+  const [ruleSets, setRuleSets] = useState<RuleSet[]>([])
+  const [selectedRuleSet, setSelectedRuleSet] = useState<RuleSet | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    fetchRuleSets()
+  }, [])
+
+  const fetchRuleSets = async () => {
+    try {
+      const response = await fetch('/api/rules/list')
+      if (!response.ok) throw new Error('Failed to fetch rule sets')
+      const data = await response.json()
+      setRuleSets(data)
+    } catch (error) {
+      console.error('Error fetching rule sets:', error)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleDeleteRuleSet = async (id: string) => {
+    try {
+      const response = await fetch(`/api/rules/${id}`, {
+        method: 'DELETE',
+      })
+      if (!response.ok) throw new Error('Failed to delete rule set')
+      setRuleSets(ruleSets.filter(set => set.id !== id))
+    } catch (error) {
+      console.error('Error deleting rule set:', error)
+    }
+  }
+
+  const handleEditRuleSet = (ruleSet: RuleSet) => {
+    setSelectedRuleSet(ruleSet)
+    setShowRules(true)
+    setIsOpen(false)
+  }
+
+  return (
+    <div className="relative flex w-full h-full">
+      <div className={cn("flex-1 transition-all duration-300", isOpen && "mr-64")}>
+        {children}
+      </div>
+
+      <Sheet open={isOpen} onOpenChange={setIsOpen}>
+        <SheetContent side="right" className="w-64 p-0">
+          <SheetHeader className="p-4 border-b">
+            <SheetTitle>Règles d&apos;Agenda</SheetTitle>
+          </SheetHeader>
+
+          <ScrollArea className="h-[calc(100vh-8rem)]">
+            <div className="p-4 space-y-4">
+              <Button
+                variant="outline"
+                className="justify-start w-full gap-2"
+                onClick={() => {
+                  setSelectedRuleSet(null)
+                  setShowRules(true)
+                  setIsOpen(false)
+                }}
+              >
+                <Plus className="w-4 h-4" />
+                Créer des règles
+              </Button>
+
+              {isLoading ? (
+                <div className="text-center text-muted-foreground">Chargement...</div>
+              ) : ruleSets.length === 0 ? (
+                <div className="text-center text-muted-foreground">Aucune règle définie</div>
+              ) : (
+                <div className="space-y-2">
+                  {ruleSets.map((ruleSet) => (
+                    <div
+                      key={ruleSet.id}
+                      className="flex items-center justify-between p-2 border rounded-md"
+                    >
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium">{ruleSet.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Créé le {format(new Date(ruleSet.createdAt), 'dd/MM/yyyy')}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="w-8 h-8"
+                          onClick={() => handleEditRuleSet(ruleSet)}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="w-8 h-8 text-destructive"
+                          onClick={() => handleDeleteRuleSet(ruleSet.id)}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+        </SheetContent>
+      </Sheet>
+
+      <Button
+        variant="outline"
+        size="icon"
+        className={cn(
+          "fixed right-0 top-1/2 z-50 h-8 w-8 -translate-y-1/2 rounded-l-md rounded-r-none border-r-0",
+          isOpen && "right-64"
+        )}
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        {isOpen ? (
+          <ChevronRight className="w-4 h-4" />
+        ) : (
+          <ChevronLeft className="w-4 h-4" />
+        )}
+      </Button>
+
+      <RulesModal 
+        isOpen={showRules} 
+        onClose={() => setShowRules(false)}
+        ruleSet={selectedRuleSet}
+        onSave={fetchRuleSets}
+      />
+    </div>
+  )
+}

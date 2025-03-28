@@ -1,127 +1,88 @@
-# calendus-2025
+# Calendus-2025
 
 ## 📝 Description
 
-Ce projet est une application web combinant un calendrier classique et un planificateur d’horaire intelligent. Contrairement aux calendriers traditionnels tels que Google Calendar, Outlook Calendar, etc.., Calendus ne se contente pas d’afficher des événements et des tâches, mais génère aussi automatiquement des horaires en fonction des contraintes de l’utilisateur développé dans le cadre du cours INM5151 à l'UQAM.
+Calendus est une application web combinant un calendrier classique et un planificateur d'horaire intelligent. Contrairement aux calendriers traditionnels (Google Calendar, Outlook, etc.), Calendus génère automatiquement des horaires personnalisés en fonction des contraintes de l'utilisateur. Projet développé dans le cadre du cours INM5151 à l'UQAM.
+
+## 🌟 Fonctionnalités principales
+
+### 1. Gestion de multiples calendriers
+- Système de "paires de calendriers" (calendrier manuel + calendrier généré)
+- Navigation entre différents calendriers personnels
+
+### 2. Affichage multi-vues
+- Vue mensuelle, hebdomadaire, journalière et vue des tâches
+- Interface adaptative et intuitive
+
+### 3. Gestion des événements et tâches
+- Création, modification et suppression d'événements et tâches
+- Système de tâches avec dates d'échéance et statut de complétion
+- Organisation visuelle par couleurs personnalisables
+
+### 4. Planification intelligente
+- Génération automatique d'horaires optimisés
+- Paramètres de génération personnalisables
+- Distinction claire entre éléments manuels et générés
+
+### 5. Calendriers globaux
+- Abonnement à des calendriers partagés
+- Support des fichiers ICS
+- Abonnements par défaut ou optionnels
 
 ## ℹ️ Prérequis
 
 - Node.js
 - npm
+- Fichier `.env` (disponible sur demande)
 
-Un fichier `.env` est nécessaire pour faire fonctionner le projet. Ce fichier doit être placé à la racine du projet et n'est pas fourni dans le dépôt pour des raisons de sécurité. Si vous voulez absolument lancé le projet, vous pouvez demander le fichier `.env` à l'un des auteurs.
-Ce ficher doit contenir les variables suivantes (les valeurs format aaaaaaaaaaaaa et bbbbbbbbbbb sont des exemples) :
-
-```env
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_aaaaaaaaaaaaaaaaaaa
-CLERK_SECRET_KEY=sk_test_bbbbbbbbbbbbbbbbbb
-CLERK_WEBHOOK_SECRET=your_webhook_secret_here
-
-NEXT_PUBLIC_CLERK_SIGN_IN_FORCE_REDIRECT_URL=/calendar
-NEXT_PUBLIC_CLERK_SIGN_UP_FORCE_REDIRECT_URL=/calendar
-NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL=/calendar
-NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL=/calendar
-NEXT_PUBLIC_SIGN_OUT_REDIRECT_URL=/
-
-DATABASE_URL=prisma+postgres://accelerate.prisma-data.net/?api_key=aaaaaaaaaaaaabbbbbbbbbbbbbbbbbbb
-```
-
-## 🚀 Fonctionnement
-
-> **Note:** Assurez-vous d'avoir un fichier `.env` correctement configuré.
-
-1. Clonez le dépôt :
-
-   ```sh
-   git clone https://gitlab.info.uqam.ca/equipe_1_inm5151/calendus-2025.git
-   cd calendus-2025
-   ```
-
-2. Installez les dépendances :
-
-   ```sh
-   npm install
-   ou
-   yarn install
-   ou
-   pnpm install
-   ou
-   bun install
-   ```
-
-3. Compilez le projet :
-
-   ```sh
-   npm run build
-   ```
-
-4. Exécutez le projet :
-   ```sh
-   npm start
-   ```
-
-Ou: lancer la commande suivante.
+## 🚀 Installation
 
 ```sh
-npm install ; npm run lint:fix ; npm run type-check ; npm run format ; npm run build ; npm run start
+git clone https://gitlab.info.uqam.ca/equipe_1_inm5151/calendus-2025.git
+cd calendus-2025
+npm install
+npm run build
+npm start
 ```
 
-Finalement, ouvrez votre navigateur et accédez à `http://localhost:3000`.
+Pour le développement: `npm run dev`
 
-Alternativement, vous pouvez lancer le projet en mode développement avec la commande suivante :
+## 🗃️ Structure de la base de données
 
-```sh
-npm run dev
-```
+### User (Utilisateur)
+- Informations utilisateur (email, nom, préférences)
+- Relations avec les calendriers et abonnements
+- Settings stockés en JSON pour la personnalisation
 
-## 🧪 Tests
+### CalendarPair (Paire de calendriers)
+- Concept central associant un calendrier manuel et un calendrier généré
+- Contient 4 types d'éléments: `CreatedEvent`, `CreatedTask`, `GeneratedEvent`, `GeneratedTask`
+- Paramètres spécifiques pour la génération d'horaires
 
-Les tests n'ont pas encore été créés en raison du dysfonctionnement du CI/CD sur GitLab de l'UQAM.
+### Événements et tâches
+- Structure similaire pour les éléments manuels et générés
+- Stockage des informations essentielles (titre, dates, description, etc.)
+- Système de couleurs pour l'organisation visuelle
+
+### GlobalCalendar (Calendrier global)
+- Calendriers partagés au format ICS
+- Relation many-to-many avec les utilisateurs via abonnements
+- Options de catégorisation et d'affichage
+
+## 🔄 Interactions fonctionnelles
+
+- L'utilisateur crée des événements/tâches dans son calendrier manuel
+- Le système génère un calendrier optimisé basé sur ces données et contraintes
+- Les vues d'affichage montrent le contenu du calendrier actif et des abonnements
+- L'utilisateur peut s'abonner à des calendriers globaux pour intégrer des événements externes
 
 ## ✍️ Auteurs
 
-Ce projet a été réalisé par les étudiants suivants dans le cadre du cours INM5151 à l'UQAM :
-
 - Lemire Lohan
-
 - Potvin Alexis
-
 - Delisle-Arnold Gwendal
-
 - Lambert Nathan
 
-## 📦 Dépendances
+## 📦 Dépendances principales
 
-- [React](https://reactjs.org/)
-- [Next.js](https://nextjs.org/)
-- [Clerk](https://clerk.dev/)
-- [Prisma](https://www.prisma.io/)
-- [Radix UI](https://www.radix-ui.com/)
-- [Class Variance Authority](https://cva.style/)
-- [clsx](https://github.com/lukeed/clsx)
-- [date-fns](https://date-fns.org/)
-- [Lucide React](https://lucide.dev/)
-- [Next Themes](https://github.com/pacocoursey/next-themes)
-- [React Day Picker](https://react-day-picker.js.org/)
-- [React Spinners](https://www.davidhu.io/react-spinners/)
-- [Tailwind Merge](https://github.com/dcastil/tailwind-merge)
-- [Tailwind CSS Animate](https://github.com/joe-bell/tailwindcss-animate)
-- [prettier](https://prettier.io/)
-
-## 📰 Références
-
-- [Documentation React](https://reactjs.org/docs/getting-started.html)
-- [Documentation Next.js](https://nextjs.org/docs)
-- [Clerk Documentation](https://docs.clerk.dev/)
-- [Prisma Documentation](https://www.prisma.io/docs)
-- [Radix UI Documentation](https://www.radix-ui.com/docs)
-- [Class Variance Authority Documentation](https://cva.style/docs)
-- [clsx Documentation](https://github.com/lukeed/clsx#readme)
-- [date-fns Documentation](https://date-fns.org/docs)
-- [Lucide React Documentation](https://lucide.dev/docs)
-- [Next Themes Documentation](https://github.com/pacocoursey/next-themes#readme)
-- [React Day Picker Documentation](https://react-day-picker.js.org/docs)
-- [React Spinners Documentation](https://www.davidhu.io/react-spinners/)
-- [Tailwind Merge Documentation](https://github.com/dcastil/tailwind-merge#readme)
-- [Tailwind CSS Animate Documentation](https://github.com/joe-bell/tailwindcss-animate#readme)
-- [prettier Documentation](https://prettier.io/docs/en/index.html)
+React, Next.js, Clerk, Prisma, Radix UI, Tailwind CSS, date-fns

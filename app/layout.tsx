@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import { GlobalHeader } from '@/components/global-header';
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
+import { RulesProvider } from '@/context/rules-context';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -37,8 +38,10 @@ export default function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
-            <GlobalHeader />
-            <main>{children}</main>
+            <RulesProvider>
+              <GlobalHeader />
+              <main>{children}</main>
+            </RulesProvider>
           </ThemeProvider>
         </body>
       </html>

@@ -1,7 +1,7 @@
 'use client';
 
 import { format } from 'date-fns';
-import { MapPin, Users, Edit, Plus, CheckCircle2, Circle } from 'lucide-react';
+import { MapPin, Users, Edit, Plus, CheckCircle2, Circle, Trash2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -25,6 +25,9 @@ interface DayDetailDialogProps {
   addTask: () => void;
   handleTaskClick: (task: FrontEndTask) => void;
   handleTaskCompletionToggle: (task: FrontEndTask) => void;
+  handleEventClick: (event: FrontEndEvent) => void;
+  handleEventDelete: (event: FrontEndEvent) => void;
+  handleTaskDelete: (task: FrontEndTask) => void;
 }
 
 export function DayDetailDialog({
@@ -37,8 +40,11 @@ export function DayDetailDialog({
   addTask,
   handleTaskClick,
   handleTaskCompletionToggle,
+  handleEventClick,
+  handleEventDelete,
+  handleTaskDelete,
 }: DayDetailDialogProps) {
-  // Enhance events with additional details for display
+
   const enhancedEvents = events.map((event) => ({
     ...event,
     location: event.location || 'No location specified',
@@ -49,19 +55,19 @@ export function DayDetailDialog({
     ],
   }));
 
-  // Sort tasks by due date and completion
+
   const sortedTasks = [...tasks].sort((a, b) => {
-    // Completed tasks go after incomplete tasks
+
     if (a.completed !== b.completed) {
       return a.completed ? 1 : -1;
     }
-    // Then sort by due date
+
     return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
   });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[425px] overflow-scroll">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold">
             {format(date, 'EEEE, MMMM d, yyyy')}
@@ -75,9 +81,9 @@ export function DayDetailDialog({
           </TabsList>
 
           <TabsContent value="events">
-            <ScrollArea className="max-h-[60vh] pr-4">
+            <ScrollArea className="max-h-[60vh] px-4">
               {enhancedEvents.length > 0 ? (
-                <div className="space-y-6 py-4">
+                <div className="py-4 space-y-6">
                   {enhancedEvents.map((event) => (
                     <div key={event.id} className="space-y-5">
                       <div className="flex items-start justify-between">
@@ -97,15 +103,15 @@ export function DayDetailDialog({
 
                       <div className="grid gap-2 text-sm">
                         <div className="flex items-center gap-2">
-                          <MapPin className="h-4 w-4 text-muted-foreground" />
+                          <MapPin className="w-4 h-4 text-muted-foreground" />
                           <span>{event.location}</span>
                         </div>
 
                         <div className="flex items-start gap-2">
-                          <Users className="h-4 w-4 text-muted-foreground" />
+                          <Users className="w-4 h-4 text-muted-foreground" />
                           <div className="flex flex-wrap gap-1">
                             {event.attendees.map((attendee, i) => (
-                              <Avatar key={i} className="h-6 w-6">
+                              <Avatar key={i} className="w-6 h-6">
                                 <AvatarImage
                                   src={attendee.avatar}
                                   alt={attendee.name}
@@ -124,9 +130,29 @@ export function DayDetailDialog({
                       </div>
 
                       <div className="flex gap-2">
-                        <Button variant="outline" size="sm" className="w-full">
-                          <Edit className="mr-2 h-3 w-3" />
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="flex-1"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleEventClick(event);
+                          }}
+                        >
+                          <Edit className="w-3 h-3 mr-2" />
                           Edit
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          className="flex-1 text-destructive hover:text-destructive"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleEventDelete(event);
+                          }}
+                        >
+                          <Trash2 className="w-3 h-3 mr-2" />
+                          Supprimer
                         </Button>
                       </div>
 
@@ -141,18 +167,18 @@ export function DayDetailDialog({
                       onClick={addEvent}
                       className="w-full"
                     >
-                      <Plus className="mr-2 h-4 w-4" />
+                      <Plus className="w-4 h-4 mr-2" />
                       Add Event
                     </Button>
                   </div>
                 </div>
               ) : (
-                <div className="flex h-32 flex-col items-center justify-center gap-2 py-8 text-center">
+                <div className="flex flex-col items-center justify-center h-32 gap-2 py-8 text-center">
                   <p className="text-muted-foreground">
                     No events scheduled for this day
                   </p>
                   <Button variant="default" size="sm" onClick={addEvent}>
-                    <Plus className="mr-2 h-4 w-4" />
+                    <Plus className="w-4 h-4 mr-2" />
                     Add Event
                   </Button>
                 </div>
@@ -161,14 +187,13 @@ export function DayDetailDialog({
           </TabsContent>
 
           <TabsContent value="tasks">
-            <ScrollArea className="max-h-[60vh] pr-4">
+            <ScrollArea className="max-h-[60vh] px-4">
               {sortedTasks.length > 0 ? (
-                <div className="space-y-6 py-4">
+                <div className="py-4 space-y-6">
                   {sortedTasks.map((task) => (
                     <div
                       key={task.id}
-                      className="space-y-3 cursor-pointer"
-                      onClick={() => handleTaskClick(task)}
+                      className="space-y-3"
                     >
                       <div className="flex items-start">
                         <div
@@ -179,9 +204,9 @@ export function DayDetailDialog({
                           }}
                         >
                           {task.completed ? (
-                            <CheckCircle2 className="h-5 w-5 text-green-500" />
+                            <CheckCircle2 className="w-5 h-5 text-green-500" />
                           ) : (
-                            <Circle className="h-5 w-5 text-muted-foreground" />
+                            <Circle className="w-5 h-5 text-muted-foreground" />
                           )}
                         </div>
                         <div className="flex-1">
@@ -195,7 +220,7 @@ export function DayDetailDialog({
                               className={`h-3 w-3 rounded-full ${task.color}`}
                             ></div>
                           </div>
-                          <p className="text-sm text-muted-foreground mt-1">
+                          <p className="mt-1 text-sm text-muted-foreground">
                             Due: {format(new Date(task.dueDate), 'MMM d, yyyy')}
                           </p>
                           {task.description && (
@@ -207,6 +232,34 @@ export function DayDetailDialog({
                           )}
                         </div>
                       </div>
+                      
+                      <div className="flex gap-2 mt-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="flex-1"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleTaskClick(task);
+                          }}
+                        >
+                          <Edit className="w-3 h-3 mr-2" />
+                          Edit
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          className="flex-1 text-destructive hover:text-destructive"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleTaskDelete(task);
+                          }}
+                        >
+                          <Trash2 className="w-3 h-3 mr-2" />
+                          Supprimer
+                        </Button>
+                      </div>
+                      
                       <Separator />
                     </div>
                   ))}
@@ -218,16 +271,16 @@ export function DayDetailDialog({
                       onClick={addTask}
                       className="w-full"
                     >
-                      <Plus className="mr-2 h-4 w-4" />
+                      <Plus className="w-4 h-4 mr-2" />
                       Add Task
                     </Button>
                   </div>
                 </div>
               ) : (
-                <div className="flex h-32 flex-col items-center justify-center gap-2 py-8 text-center">
+                <div className="flex flex-col items-center justify-center h-32 gap-2 py-8 text-center">
                   <p className="text-muted-foreground">No tasks for this day</p>
                   <Button variant="default" size="sm" onClick={addTask}>
-                    <Plus className="mr-2 h-4 w-4" />
+                    <Plus className="w-4 h-4 mr-2" />
                     Add Task
                   </Button>
                 </div>
