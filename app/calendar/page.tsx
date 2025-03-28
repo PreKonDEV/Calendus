@@ -36,6 +36,7 @@ import { RequestDeleteTaskPayload } from '../api/task-delete/route';
 import { RequestUpdateEventPayload } from '../api/event-update/route';
 import { RequestDeleteEventPayload } from '../api/event-delete/route';
 import { useRouter } from 'next/navigation';
+import { RightSidebar } from '@/components/right-sidebar';
 
 export default function CalendarPage() {
   const [events, setEvents] = useState([] as FrontEndEvent[]);
@@ -495,164 +496,165 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="flex h-full overflow-hidden bg-background">
+    <div className="flex h-[calc(100vh-57px)]">
       <Sidebar
         open={sidebarOpen}
+        setOpen={setSidebarOpen}
         currentView={currentView}
         onViewChange={setCurrentView}
-        setOpen={setSidebarOpen}
       />
 
-      <main className="flex flex-col flex-1 overflow-hidden ">
-        <div className="flex flex-col h-full">
-          {/* Calendar Header */}
-          <header className="flex items-center justify-between w-full p-4 border-b shrink-0">
-            <div className="flex items-center w-full gap-4">
-              <button
-                onClick={() => setSidebarOpen(true)}
-                className="p-2 rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground md:hidden"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="lucide lucide-menu"
+      <RightSidebar>
+        <main className="flex flex-col flex-1 overflow-hidden">
+          <div className="flex flex-col h-full">
+            {/* Calendar Header */}
+            <header className="flex items-center justify-between w-full p-4 border-b shrink-0">
+              <div className="flex items-center w-full gap-4">
+                <button
+                  onClick={() => setSidebarOpen(true)}
+                  className="p-2 rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground md:hidden"
                 >
-                  <line x1="4" x2="20" y1="12" y2="12" />
-                  <line x1="4" x2="20" y1="6" y2="6" />
-                  <line x1="4" x2="20" y1="18" y2="18" />
-                </svg>
-                <span className="sr-only">Open menu</span>
-              </button>
-              {currentView === 'month' && (
-                <div className="flex items-center justify-between w-full">
-                  <h1 className="text-xl font-bold">
-                    {format(currentMonth, 'MMMM yyyy')}
-                  </h1>
-                  <div className="flex items-center gap-1 mr-4">
-                    <Button variant="default" size="icon" onClick={prevMonth}>
-                      <ChevronLeft className="w-4 h-4" />
-                    </Button>
-                    <Button variant="default" size="icon" onClick={nextMonth}>
-                      <ChevronRight className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant="default"
-                      className="ml-2"
-                      onClick={() => setCurrentMonth(new Date())}
-                    >
-                      Today
-                    </Button>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="lucide lucide-menu"
+                  >
+                    <line x1="4" x2="20" y1="12" y2="12" />
+                    <line x1="4" x2="20" y1="6" y2="6" />
+                    <line x1="4" x2="20" y1="18" y2="18" />
+                  </svg>
+                  <span className="sr-only">Open menu</span>
+                </button>
+                {currentView === 'month' && (
+                  <div className="flex items-center justify-between w-full">
+                    <h1 className="text-xl font-bold">
+                      {format(currentMonth, 'MMMM yyyy')}
+                    </h1>
+                    <div className="flex items-center gap-1 mr-4">
+                      <Button variant="default" size="icon" onClick={prevMonth}>
+                        <ChevronLeft className="w-4 h-4" />
+                      </Button>
+                      <Button variant="default" size="icon" onClick={nextMonth}>
+                        <ChevronRight className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="default"
+                        className="ml-2"
+                        onClick={() => setCurrentMonth(new Date())}
+                      >
+                        Today
+                      </Button>
+                    </div>
                   </div>
-                </div>
+                )}
+                {currentView === 'week' && (
+                  <div className="flex items-center justify-between w-full">
+                    <h1 className="text-xl font-bold">
+                      {`${format(startOfWeek(currentWeek), 'MMM dd')} - ${format(endOfWeek(currentWeek), 'MMM dd, yyyy')}`}
+                    </h1>
+                    <div className="flex items-center gap-1 mr-4">
+                      <Button variant="default" size="icon" onClick={prevWeek}>
+                        <ChevronLeft className="w-4 h-4" />
+                      </Button>
+                      <Button variant="default" size="icon" onClick={nextWeek}>
+                        <ChevronRight className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="default"
+                        className="ml-2"
+                        onClick={() => setCurrentWeek(new Date())}
+                      >
+                        Today
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {currentView === 'day' && (
+                  <div className="flex items-center justify-between w-full">
+                    <h1 className="text-xl font-bold">
+                      {`${format(currentDay, 'MMM dd, yyyy')} - ${format(currentDay, 'EEEE')}`}
+                    </h1>
+                    <div className="flex items-center gap-1 mr-4">
+                      <Button variant="default" size="icon" onClick={prevDay}>
+                        <ChevronLeft className="w-4 h-4" />
+                      </Button>
+                      <Button variant="default" size="icon" onClick={nextDay}>
+                        <ChevronRight className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="default"
+                        className="ml-2"
+                        onClick={() => setCurrentDay(new Date())}
+                      >
+                        Today
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {currentView === 'tasks' && (
+                  <div className="flex items-center justify-between w-full">
+                    <h1 className="text-xl font-bold">Tasks</h1>
+                    <div className="flex items-center gap-1 mr-4">
+                      <Button variant="default" onClick={openTaskForm}>
+                        Add Task
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </header>
+            {/* Wrap calendar view in flex-1 container */}
+            <div className="flex-1 overflow-hidden">
+              {currentView === 'month' && (
+                <CalendarMonthGrid
+                  calendarDays={calendarDays}
+                  currentMonth={currentMonth}
+                  getEventsForDay={getEventsForDay}
+                  getTasksForDay={getTasksForDay}
+                  handleDateClick={handleDateClick}
+                  handleEventClick={handleEventClick}
+                />
               )}
               {currentView === 'week' && (
-                <div className="flex items-center justify-between w-full">
-                  <h1 className="text-xl font-bold">
-                    {`${format(startOfWeek(currentWeek), 'MMM dd')} - ${format(endOfWeek(currentWeek), 'MMM dd, yyyy')}`}
-                  </h1>
-                  <div className="flex items-center gap-1 mr-4">
-                    <Button variant="default" size="icon" onClick={prevWeek}>
-                      <ChevronLeft className="w-4 h-4" />
-                    </Button>
-                    <Button variant="default" size="icon" onClick={nextWeek}>
-                      <ChevronRight className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant="default"
-                      className="ml-2"
-                      onClick={() => setCurrentWeek(new Date())}
-                    >
-                      Today
-                    </Button>
-                  </div>
-                </div>
+                <CalendarWeekView
+                  calendarDays={calendarDays}
+                  currentWeek={currentWeek}
+                  getEventsForDay={getEventsForDay}
+                  getTasksForDay={getTasksForDay}
+                  handleDateClick={handleDateClick}
+                  handleEventClick={handleEventClick}
+                  handleTaskClick={handleTaskClick}
+                />
               )}
               {currentView === 'day' && (
-                <div className="flex items-center justify-between w-full">
-                  <h1 className="text-xl font-bold">
-                    {`${format(currentDay, 'MMM dd, yyyy')} - ${format(currentDay, 'EEEE')}`}
-                  </h1>
-                  <div className="flex items-center gap-1 mr-4">
-                    <Button variant="default" size="icon" onClick={prevDay}>
-                      <ChevronLeft className="w-4 h-4" />
-                    </Button>
-                    <Button variant="default" size="icon" onClick={nextDay}>
-                      <ChevronRight className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant="default"
-                      className="ml-2"
-                      onClick={() => setCurrentDay(new Date())}
-                    >
-                      Today
-                    </Button>
-                  </div>
-                </div>
+                <CalendarDayView
+                  selectedDate={currentDay}
+                  getEventsForDay={getEventsForDay}
+                  getTasksForDay={getTasksForDay}
+                  handleDateClick={handleDateClick}
+                  handleTaskClick={handleTaskClick}
+                />
               )}
               {currentView === 'tasks' && (
-                <div className="flex items-center justify-between w-full">
-                  <h1 className="text-xl font-bold">Tasks</h1>
-                  <div className="flex items-center gap-1 mr-4">
-                    <Button variant="default" onClick={openTaskForm}>
-                      Add Task
-                    </Button>
-                  </div>
-                </div>
+                <CalendarTaskView
+                  tasks={tasks}
+                  handleTaskClick={handleTaskClick}
+                  handleTaskCompletionToggle={handleTaskCompletionToggle}
+                />
               )}
             </div>
-          </header>
-          {/* Wrap calendar view in flex-1 container */}
-          <div className="flex-1 overflow-hidden">
-            {currentView === 'month' && (
-              <CalendarMonthGrid
-                calendarDays={calendarDays}
-                currentMonth={currentMonth}
-                getEventsForDay={getEventsForDay}
-                getTasksForDay={getTasksForDay}
-                handleDateClick={handleDateClick}
-                handleEventClick={handleEventClick}
-              />
-            )}
-            {currentView === 'week' && (
-              <CalendarWeekView
-                calendarDays={calendarDays}
-                currentWeek={currentWeek}
-                getEventsForDay={getEventsForDay}
-                getTasksForDay={getTasksForDay}
-                handleDateClick={handleDateClick}
-                handleEventClick={handleEventClick}
-                handleTaskClick={handleTaskClick}
-              />
-            )}
-            {currentView === 'day' && (
-              <CalendarDayView
-                selectedDate={currentDay}
-                getEventsForDay={getEventsForDay}
-                getTasksForDay={getTasksForDay}
-                handleDateClick={handleDateClick}
-                handleTaskClick={handleTaskClick}
-              />
-            )}
-            {currentView === 'tasks' && (
-              <CalendarTaskView
-                tasks={tasks}
-                handleTaskClick={handleTaskClick}
-                handleTaskCompletionToggle={handleTaskCompletionToggle}
-              />
-            )}
           </div>
-        </div>
-      </main>
+        </main>
+      </RightSidebar>
 
       <EventForm
-        selectedDate={selectedDate}
         open={eventFormOpen}
         onOpenChange={(open) => {
           setEventFormOpen(open);
@@ -660,13 +662,12 @@ export default function CalendarPage() {
             setSelectedEvent(null);
           }
         }}
+        selectedDate={selectedDate}
         onSubmit={handleEventFormSubmit}
         onDelete={handleEventDelete}
         initialEvent={selectedEvent}
       />
-
       <TaskForm
-        selectedDate={selectedDate}
         open={taskFormOpen}
         onOpenChange={(open) => {
           setTaskFormOpen(open);
@@ -677,7 +678,6 @@ export default function CalendarPage() {
         onSubmit={selectedTask ? handleTaskUpdate : handleTaskFormSubmit}
         initialTask={selectedTask}
       />
-
       <TaskDetailDialog
         task={selectedTask}
         open={taskDetailOpen}
@@ -690,7 +690,6 @@ export default function CalendarPage() {
           }
         }}
       />
-
       {/* Day Detail Dialog */}
       {selectedDate && (
         <DayDetailDialog

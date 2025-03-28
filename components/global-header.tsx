@@ -22,20 +22,19 @@ export function GlobalHeader() {
   const menuItems = [
     { name: 'Profil', href: '/profil', icon: User },
     { name: 'Calendrier', href: '/calendar', icon: Calendar },
-    { name: 'Règles', href: '/regles', icon: Ruler },
   ];
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex items-center justify-between max-w-full p-4 h-14">
-        <div className="flex items-center gap-2 mr-4">
+        <div className="flex items-center w-24 gap-2 mr-4">
           <Link href="/" className="flex items-center gap-2 font-semibold">
             <Calendar className="w-5 h-5" />
             <span className="hidden sm:inline-block">Calendus</span>
           </Link>
         </div>
 
-        <div>
+        <div className="flex items-center w-24 gap-2 mr-4">
           {/* Navigation sur ordinateur */}
           <nav className="items-center flex-1 hidden gap-5 md:flex">
             {menuItems.map((item) => {
@@ -60,9 +59,6 @@ export function GlobalHeader() {
         </div>
 
         <div className="flex items-center justify-end gap-4">
-          <Link href="/settings">
-            <Settings className="w-5 h-5" />
-          </Link>
           {/* Bouton du menu mobile */}
           <Button
             variant="ghost"
