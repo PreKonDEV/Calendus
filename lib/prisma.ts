@@ -65,6 +65,7 @@ async function helperGetCalendar(calendarId: string): Promise<BackendCalendar> {
       location: event.location || undefined,
       attendees: [],
       color: (event.color as BackendEventColor) || 'bg-blue-500',
+      type: event.type || 'OTHER',
     })),
     tasks: calendarPair.createdTasks.map((task) => ({
       id: task.id,
@@ -73,7 +74,8 @@ async function helperGetCalendar(calendarId: string): Promise<BackendCalendar> {
       dueDate: task.dueDate,
       completed: task.completed,
       color: (task.color as BackendEventColor) || 'bg-blue-500',
-      durationInHours: task.durationInHours || 0,
+      durationInHours: task.durationInHours || 0, 
+      type: task.type || 'OTHER',
     })),
     generatedEvents: calendarPair.generatedEvents.map((event) => ({
       id: event.id,
@@ -85,6 +87,7 @@ async function helperGetCalendar(calendarId: string): Promise<BackendCalendar> {
       location: event.location || undefined,
       attendees: [],
       color: (event.color as BackendEventColor) || 'bg-blue-500',
+      type: event.type || 'OTHER',
     })),
     generatedTasks: calendarPair.generatedTasks.map((task) => ({
       id: task.id,
@@ -94,6 +97,7 @@ async function helperGetCalendar(calendarId: string): Promise<BackendCalendar> {
       completed: task.completed,
       color: (task.color as BackendEventColor) || 'bg-blue-500',
       durationInHours: task.durationInHours || 0,
+      type: task.type || 'OTHER',
     })),
   };
 }
@@ -188,6 +192,7 @@ export async function uploadIcsCalendar(
               location: event.location || null,
               color: event.color || null,
               attendees: {},
+              type: event.type || 'OTHER',
             })),
           },
         },
@@ -243,6 +248,7 @@ export async function addEventToCalendar(
         attendees: event.attendees
           ? JSON.parse(JSON.stringify(event.attendees))
           : Prisma.JsonNull,
+        type: event.type || 'OTHER',
       },
     });
     return helperGetCalendar(calendarId);
@@ -290,6 +296,7 @@ export async function addTaskToCalendar(
         completed: task.completed,
         color: task.color || null,
         durationInHours: task.durationInHours || 0,
+        type: task.type || 'OTHER',
       } as CreatedTask,
     });
     return helperGetCalendar(calendarId);
@@ -339,6 +346,7 @@ export async function updateTaskInCalendar(
         completed: task.completed,
         color: task.color || null,
         durationInHours: task.durationInHours || 0,
+        type: task.type || 'OTHER',
       } as Partial<CreatedTask>,
     });
 
@@ -492,7 +500,71 @@ export async function updateEventInCalendar(
       logger.error(
         `Event with ID ${event.id} does not belong to user ${simplifiedUser.id}`,
       );
-      throw new Error('Unauthorized to update this event');
+      if (!simplifiedUser.id) {
+        logger.error('No clerkId provided');
+        throw new Error('No clerkId provided');
+      }
+      if (!event) {
+        logger.error('No event provided');
+        throw new Error('No event provided');
+      }
+      if (!event.id) {
+        logger.error('No event ID provided');
+        throw new Error('No event ID provided');
+      }
+  
+      const existingEvent = await prisma.createdEvent.findUnique({
+        where: { id: event.id },
+        include: { calendarPair: true },
+      });
+  
+      if (!existingEvent) {
+        logger.error(`Event with ID ${event.id} not found`);
+        throw new Error(`Event with ID ${event.id} not found`);
+      }
+  
+      const user = await prisma.user.findUnique({
+        where: { clerkId: simplifiedUser.id },
+        include: {
+          calendarPairs: {
+            select: { id: true },
+          },
+        },
+      });
+  
+      if (!user) {
+        logger.error(`User with Clerk ID ${simplifiedUser.id} not found`);
+        throw new Error(`User not found`);
+      }
+  
+      const userCalendarIds = user.calendarPairs.map((pair) => pair.id);
+      if (!userCalendarIds.includes(existingEvent.calendarPairId)) {
+        logger.error(
+          `Event with ID ${event.id} does not belong to user ${simplifiedUser.id}`
+        );
+        throw new Error('Unauthorized to update this event');
+      }
+  
+      await prisma.createdEvent.update({
+        where: { id: event.id },
+        data: {
+          summary: event.title,
+          start: event.start,
+          end: event.end,
+          description: event.description || null,
+          location: event.location || null,
+          color: event.color || null,
+          attendees: event.attendees
+            ? JSON.parse(JSON.stringify(event.attendees))
+            : Prisma.JsonNull,
+          type: event.type || 'OTHER',
+        },
+      });
+  
+      return helperGetCalendar(existingEvent.calendarPairId);
+    } catch (error) {
+      logger.error(`Error updating event in calendar: ${error}`);
+      throw new Error('Failed to update event in calendar');
     }
 
     await prisma.createdEvent.update({

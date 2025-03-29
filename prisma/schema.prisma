@@ -87,6 +87,14 @@ model CalendarPair {
   generatedCalendarSettings     Json      @default("{}") // Settings for the generated calendar, stored as JSON
 }
 
+enum EventTaskType {
+  WORK
+  ENTERTAINMENT
+  HEALTH
+  SCHOOL
+  OTHER
+}
+
 // Created calendar event model
 model CreatedEvent {
   id            String   @id @default(cuid())
@@ -97,6 +105,7 @@ model CreatedEvent {
   location      String?
   attendees     Json?    // Stored as JSON array of {email: string}
   color         String?
+  type    EventTaskType    @default(OTHER)
 
   // Relationship to CalendarPair
   calendarPairId String
@@ -116,6 +125,7 @@ model CreatedTask {
   completed     Boolean
   color         String?
   durationInHours  Int?
+  type    EventTaskType    @default(OTHER)
 
   // Relationship to CalendarPair
   calendarPairId String
@@ -136,6 +146,7 @@ model GeneratedEvent {
   location      String?
   attendees     Json?    // Stored as JSON array of {email: string}
   color         String?
+  type    EventTaskType    @default(OTHER)
 
   // Relationship to CalendarPair
   calendarPairId String
@@ -155,6 +166,7 @@ model GeneratedTask {
   completed     Boolean
   color         String?
   durationInHours  Int?
+  type    EventTaskType    @default(OTHER)
 
   // Relationship to CalendarPair
   calendarPairId String

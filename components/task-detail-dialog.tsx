@@ -84,6 +84,13 @@ export function TaskDetailDialog({
             )}
 
             <div className="space-y-1">
+              <h4 className="text-sm font-medium">Type</h4>
+              <p className="text-sm text-muted-foreground">
+                {task.type}
+              </p>
+            </div>
+
+            <div className="space-y-1">
               <h4 className="text-sm font-medium">Duration</h4>
               <p className="text-sm text-muted-foreground">
                 {task.durationInHours ?? 0} hours
