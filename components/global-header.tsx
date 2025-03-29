@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Calendar, User, LogOut, Menu, X, Settings, Ruler } from 'lucide-react';
+import { Calendar, User, LogOut, Menu, X } from 'lucide-react';
 import {
   SignInButton,
   SignUpButton,

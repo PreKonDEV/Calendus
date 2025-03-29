@@ -35,7 +35,6 @@ import {
   FrontEndEventColor,
   EventTaskType,
 } from '@/types/calendus-type';
-import { id } from 'date-fns/locale';
 
 const colorOptions = [
   { value: 'bg-blue-500', label: 'Blue' },

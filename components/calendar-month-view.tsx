@@ -6,13 +6,8 @@ import {
   isSameMonth,
   isSameDay,
   startOfDay,
-  endOfDay,
-  isWithinInterval,
   isBefore,
   isAfter,
-  getDay,
-  startOfWeek,
-  addDays,
 } from 'date-fns';
 import { FrontEndEvent, FrontEndTask } from '@/types/calendus-type';
 import { CheckCircle2 } from 'lucide-react';

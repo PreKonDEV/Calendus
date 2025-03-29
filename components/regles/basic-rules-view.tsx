@@ -5,11 +5,9 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
@@ -22,7 +20,7 @@ import {
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { useRules } from '@/context/rules-context';
-import { Save, Clock, Calendar, Gauge, Heart, Layers } from 'lucide-react';
+import { Clock, Calendar, Gauge, Heart, Layers } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { RuleSet } from '@/types/rules';
 
