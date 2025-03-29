@@ -390,6 +390,58 @@ export async function deleteTaskFromCalendar(
   }
 }
 
+export async function createCalendar(
+  clerkId: string,
+  calendarName: string,
+  calendarDescription: string,
+  calendarColor?: string,
+): Promise<BackendCalendar> {
+  if (!clerkId) {
+    logger.error('No clerkId provided');
+    throw new Error('No clerkId provided');
+  }
+  if (!calendarName) {
+    logger.error('No calendarName provided');
+    throw new Error('No calendarName provided');
+  }
+  if (!calendarDescription) {
+    logger.error('No calendarDescription provided');
+    throw new Error('No calendarDescription provided');
+  }
+  if (!calendarColor) {
+    calendarColor = 'bg-blue-500';
+  }
+  await prisma.calendarPair.create({
+    data : {
+      name: calendarName,
+      description: calendarDescription,
+      color: calendarColor,
+      hasGeneratedCalendar: false,
+      createdCalendarLastModified: new Date(),
+      generatedCalendarSettings: {},
+      user: {
+        connect: {
+          clerkId: clerkId,
+        },
+      },
+    },
+  })
+  const calendar = await prisma.calendarPair.findFirst({
+    where: {
+      name: calendarName,
+      user: {
+        clerkId: clerkId,
+      },
+    },
+  })
+  if (!calendar) {
+    logger.error('No calendar found');
+    throw new Error('No calendar found');
+  }
+  logger.info(`Created calendar ${calendar.id}`);
+  return helperGetCalendar(calendar.id);
+}
+
 export async function updateEventInCalendar(
   event: BackendEvent,
   simplifiedUser: SimplifiedClerkUser,
@@ -525,4 +577,56 @@ export async function deleteEventFromCalendar(
     logger.error(`Error deleting event from calendar: ${error}`);
     throw new Error('Failed to delete event from calendar');
   }
+}
+
+export async function createCalendar(
+  clerkId: string,
+  calendarName: string,
+  calendarDescription: string,
+  calendarColor?: string,
+): Promise<BackendCalendar> {
+  if (!clerkId) {
+    logger.error('No clerkId provided');
+    throw new Error('No clerkId provided');
+  }
+  if (!calendarName) {
+    logger.error('No calendarName provided');
+    throw new Error('No calendarName provided');
+  }
+  if (!calendarDescription) {
+    logger.error('No calendarDescription provided');
+    throw new Error('No calendarDescription provided');
+  }
+  if (!calendarColor) {
+    calendarColor = 'bg-blue-500';
+  }
+  await prisma.calendarPair.create({
+    data : {
+      name: calendarName,
+      description: calendarDescription,
+      color: calendarColor,
+      hasGeneratedCalendar: false,
+      createdCalendarLastModified: new Date(),
+      generatedCalendarSettings: {},
+      user: {
+        connect: {
+          clerkId: clerkId,
+        },
+      },
+    },
+  })
+  const calendar = await prisma.calendarPair.findFirst({
+    where: {
+      name: calendarName,
+      user: {
+        clerkId: clerkId,
+      },
+    },
+  })
+  if (!calendar) {
+    logger.error('No calendar found');
+    throw new Error('No calendar found');
+  }
+  logger.info(`Created calendar ${calendar.id}`);
+  return helperGetCalendar(calendar.id);
 }
