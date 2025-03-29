@@ -66,6 +66,7 @@ async function helperGetCalendar(calendarId: string): Promise<BackendCalendar> {
       location: event.location || undefined,
       attendees: [],
       color: (event.color as BackendEventColor) || 'bg-blue-500',
+      type: event.type || 'OTHER',
     })),
     tasks: calendarPair.createdTasks.map((task) => ({
       id: task.id,
@@ -75,6 +76,7 @@ async function helperGetCalendar(calendarId: string): Promise<BackendCalendar> {
       completed: task.completed,
       color: (task.color as BackendEventColor) || 'bg-blue-500',
       durationInHours: task.durationInHours || 0, 
+      type: task.type || 'OTHER',
     })),
     generatedEvents: calendarPair.generatedEvents.map((event) => ({
       id: event.id,
@@ -86,6 +88,7 @@ async function helperGetCalendar(calendarId: string): Promise<BackendCalendar> {
       location: event.location || undefined,
       attendees: [],
       color: (event.color as BackendEventColor) || 'bg-blue-500',
+      type: event.type || 'OTHER',
     })),
     generatedTasks: calendarPair.generatedTasks.map((task) => ({
       id: task.id,
@@ -94,7 +97,8 @@ async function helperGetCalendar(calendarId: string): Promise<BackendCalendar> {
       dueDate: task.dueDate,
       completed: task.completed,
       color: (task.color as BackendEventColor) || 'bg-blue-500',
-      durationInHours: task.durationInHours || 0, 
+      durationInHours: task.durationInHours || 0,
+      type: task.type || 'OTHER',
     })),
   };
 }
@@ -189,6 +193,7 @@ export async function uploadIcsCalendar(
               location: event.location || null,
               color: event.color || null,
               attendees: {},
+              type: event.type || 'OTHER',
             })),
           },
         },
@@ -244,6 +249,7 @@ export async function addEventToCalendar(
         attendees: event.attendees
           ? JSON.parse(JSON.stringify(event.attendees))
           : Prisma.JsonNull,
+        type: event.type || 'OTHER',
       },
     });
     return helperGetCalendar(calendarId);
@@ -291,6 +297,7 @@ export async function addTaskToCalendar(
         completed: task.completed,
         color: task.color || null,
         durationInHours: task.durationInHours || 0,
+        type: task.type || 'OTHER',
       } as CreatedTask,
     });
     return helperGetCalendar(calendarId);
@@ -340,6 +347,7 @@ export async function updateTaskInCalendar(
         completed: task.completed,
         color: task.color || null,
         durationInHours: task.durationInHours || 0,
+        type: task.type || 'OTHER',
       } as Partial<CreatedTask>,
     });
 
@@ -456,6 +464,7 @@ export async function updateEventInCalendar(
           attendees: event.attendees
             ? JSON.parse(JSON.stringify(event.attendees))
             : Prisma.JsonNull,
+          type: event.type || 'OTHER',
         },
       });
   

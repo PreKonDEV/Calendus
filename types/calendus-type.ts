@@ -1,6 +1,8 @@
 import { IcsCalendar, IcsEvent } from 'ts-ics';
 import { User, CalendarPair, GlobalCalendar, Prisma } from '@prisma/client';
 
+export type EventTaskType = 'WORK' | 'ENTERTAINMENT' | 'HEALTH' | 'SCHOOL' | 'OTHER';
+
 // Interface for front-end event
 export interface FrontEndEvent {
   id: string;
@@ -11,6 +13,7 @@ export interface FrontEndEvent {
   description: string;
   location?: string;
   attendees?: FrontEndAttendee[];
+  type: EventTaskType;
 }
 
 export type FrontEndTask = {
@@ -21,6 +24,7 @@ export type FrontEndTask = {
   completed: boolean;
   color: FrontEndEventColor;
   durationInHours: number | null;
+  type: EventTaskType;
 };
 
 export type FrontEndGeneratedEvent = FrontEndEvent;
@@ -62,6 +66,7 @@ export type BackendEvent = {
   location?: string;
   attendees?: BackEndAttendee[]; // Changed from { email: string }[] to BackEndAttendee[]
   color: BackendEventColor;
+  type: EventTaskType;
 };
 
 export type BackEndAttendee = FrontEndAttendee;
@@ -76,7 +81,9 @@ export type BackendTask = {
   dueDate: Date;
   completed: boolean;
   durationInHours: number | null;
+  type: EventTaskType;
 };
+
 export type BackendCalendar = {
   CalendarId: string;
   name: string;

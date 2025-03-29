@@ -7,6 +7,7 @@ import {
   BackendCalendar,
   FrontEndEventColor,
 } from '@/types/calendus-type';
+import { ta } from 'date-fns/locale';
 
 /**
  * Maps a FrontEndEvent to a BackendEvent
@@ -22,6 +23,7 @@ export function mapFrontendEventToBackend(event: FrontEndEvent): BackendEvent {
     color: event.color,
     title: event.title,
     attendees: event.attendees,
+    type: event.type || 'OTHER',
   };
 
   return backendEvent;
@@ -39,6 +41,7 @@ export function mapFrontendTaskToBackend(task: FrontEndTask): BackendTask {
     completed: task.completed,
     color: task.color,
     durationInHours: task.durationInHours || 0,
+    type: task.type || 'OTHER',
   };
   return backendTask;
 }
@@ -97,6 +100,7 @@ export function mapBackendEventToFrontend(event: BackendEvent): FrontEndEvent {
         name: att.name,
         avatar: att.avatar,
       })) || [],
+    type: event.type || 'OTHER',
   };
 }
 
@@ -118,6 +122,7 @@ export function mapBackendTaskToFrontend(task: BackendTask): FrontEndTask {
     dueDate: task.dueDate,
     completed: task.completed,
     durationInHours: task.durationInHours || 0,
+    type: task.type || 'OTHER',
   };
 }
 
@@ -144,6 +149,7 @@ export function mapBackendGeneratedTaskToFrontend(
     dueDate: task.dueDate,
     completed: task.completed,
     durationInHours: task.durationInHours || 0,
+    type: task.type || 'OTHER',
   };
 }
 /**

@@ -30,7 +30,8 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
-import { FrontEndTask, FrontEndEventColor } from '@/types/calendus-type';
+import { FrontEndTask, FrontEndEventColor, EventTaskType } from '@/types/calendus-type';
+import { id } from 'date-fns/locale';
 
 const colorOptions = [
   { value: 'bg-blue-500', label: 'Blue' },
@@ -40,6 +41,14 @@ const colorOptions = [
   { value: 'bg-indigo-500', label: 'Indigo' },
   { value: 'bg-purple-500', label: 'Purple' },
   { value: 'bg-pink-500', label: 'Pink' },
+];
+
+const taskTypeOptions = [
+  { value: 'WORK', label: 'Work' },
+  { value: 'ENTERTAINMENT', label: 'Entertainment' },
+  { value: 'HEALTH', label: 'Health' },
+  { value: 'SCHOOL', label: 'School' },
+  { value: 'OTHER', label: 'Other' },
 ];
 
 interface TaskFormProps {
@@ -79,6 +88,9 @@ export function TaskForm({
   const [durationInHours, setDurationInHours] = useState<number>(
     initialTask?.durationInHours ?? 0,
   );
+  const [type, setType] = useState<EventTaskType>(
+    initialTask?.type || 'OTHER',
+  );
 
   // Update internal state when selectedDate changes
   useEffect(() => {
@@ -102,6 +114,7 @@ export function TaskForm({
       completed,
       color,
       durationInHours: safeDuration,
+      type,
     };
 
     onSubmit(newTask);
@@ -196,6 +209,25 @@ export function TaskForm({
                       ></div>
                       {option.label}
                     </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="type">Task Type</Label>
+            <Select
+              value={type}
+              onValueChange={(value) => setType(value as EventTaskType)}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select a type" />
+              </SelectTrigger>
+              <SelectContent>
+                {taskTypeOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
                   </SelectItem>
                 ))}
               </SelectContent>

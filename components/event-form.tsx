@@ -29,7 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { FrontEndEvent, FrontEndEventColor } from '@/types/calendus-type';
+import { FrontEndEvent, FrontEndEventColor, EventTaskType } from '@/types/calendus-type';
 
 const colorOptions = [
   { value: 'bg-blue-500', label: 'Blue' },
@@ -39,6 +39,14 @@ const colorOptions = [
   { value: 'bg-indigo-500', label: 'Indigo' },
   { value: 'bg-purple-500', label: 'Purple' },
   { value: 'bg-pink-500', label: 'Pink' },
+];
+
+const eventTypeOptions = [
+  { value: 'WORK', label: 'Work' },
+  { value: 'ENTERTAINMENT', label: 'Entertainment' },
+  { value: 'HEALTH', label: 'Health' },
+  { value: 'SCHOOL', label: 'School' },
+  { value: 'OTHER', label: 'Other' },
 ];
 
 interface EventFormProps {
@@ -74,6 +82,7 @@ export function EventForm({
   const [color, setColor] = useState<FrontEndEventColor>(initialEvent?.color || 'bg-blue-500');
   const [location, setLocation] = useState(initialEvent?.location || '');
   const [description, setDescription] = useState(initialEvent?.description || '');
+  const [type, setType] = useState<EventTaskType>(initialEvent?.type || 'OTHER');
 
   useEffect(() => {
     if (initialEvent) {
@@ -85,6 +94,7 @@ export function EventForm({
       setColor(initialEvent.color);
       setLocation(initialEvent.location || '');
       setDescription(initialEvent.description || '');
+      setType(initialEvent.type || 'OTHER');
     }
   }, [initialEvent]);
 
@@ -115,6 +125,7 @@ export function EventForm({
       end: new Date(endDateTime),
       color,
       attendees: initialEvent?.attendees || [],
+      type,
     };
     onSubmit(newEvent);
     resetForm();
@@ -132,6 +143,7 @@ export function EventForm({
       setColor('bg-blue-500');
       setLocation('');
       setDescription('');
+      setType('OTHER');
     }
   };
 
@@ -291,6 +303,25 @@ export function EventForm({
                       ></div>
                       {option.label}
                     </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="type">Event Type</Label>
+            <Select
+              value={type}
+              onValueChange={(value) => setType(value as EventTaskType)}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select a type" />
+              </SelectTrigger>
+              <SelectContent>
+                {eventTypeOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
                   </SelectItem>
                 ))}
               </SelectContent>
