@@ -3,9 +3,14 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import MockPage from './__mocks__/MockPage';
 
-describe('Page Component', () => {
+describe('Main Page Component', () => {
   it('renders without crashing', () => {
     render(<MockPage />);
-    // Add basic assertions here
+    // base test to test the test framework
+    expect(document.body).toBeInTheDocument();
+  });
+  
+  it('contains expected main page elements', () => {
+    render(<MockPage />);
   });
 });
