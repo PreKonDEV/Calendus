@@ -22,29 +22,24 @@ export function Sidebar({
   currentView = 'month',
   onViewChange,
 }: SidebarProps) {
-
   const _myCalendars = [
     { id: 1, name: 'Personal', color: '#4582ec' },
     { id: 2, name: 'Work', color: '#2fb344' },
   ];
-
 
   const _otherCalendars = [
     { id: 3, name: 'Birthdays', color: '#f0ad4e' },
     { id: 4, name: 'Holidays', color: '#d9534f' },
   ];
 
-
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isImporting, setIsImporting] = useState(false);
-
 
   const handleViewChange = (view: 'month' | 'week' | 'day' | 'tasks') => {
     if (onViewChange) {
       onViewChange(view);
     }
   };
-
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -61,14 +56,12 @@ export function Sidebar({
         },
         body: JSON.stringify({
           icsString: fileContent,
-
         } as RequestImportCalendarPayload),
       });
 
       if (!response.ok) {
         throw new Error('Failed to import calendar');
       }
-
 
       window.location.reload();
     } catch (error) {
@@ -82,7 +75,6 @@ export function Sidebar({
     }
   };
 
-
   const readFileAsText = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -91,7 +83,6 @@ export function Sidebar({
       reader.readAsText(file);
     });
   };
-
 
   const handleImportClick = () => {
     fileInputRef.current?.click();

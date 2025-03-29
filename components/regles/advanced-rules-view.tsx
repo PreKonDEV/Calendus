@@ -1,68 +1,106 @@
-"use client"
+'use client';
 
-import { useState, useEffect } from "react"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Save, Settings } from "lucide-react"
-import { Separator } from "@/components/ui/separator"
-import { useRules } from "@/context/rules-context"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
-import { RuleSet } from "@/types/rules"
+import { useState, useEffect } from 'react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Save, Settings } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
+import { useRules } from '@/context/rules-context';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { RuleSet } from '@/types/rules';
 
 interface AdvancedRulesViewProps {
-  ruleSet?: RuleSet | null
-  onSave?: () => void
+  ruleSet?: RuleSet | null;
+  onSave?: () => void;
 }
 
 export function AdvancedRulesView({ ruleSet, onSave }: AdvancedRulesViewProps) {
-  const { activeRuleSet } = useRules()
-  const [maxEventsPerDay, setMaxEventsPerDay] = useState(ruleSet?.maxEventsPerDay || 0)
-  const [minGapBetweenEvents, setMinGapBetweenEvents] = useState(ruleSet?.minGapBetweenEvents || 0)
-  const [maxConsecutiveHours, setMaxConsecutiveHours] = useState(ruleSet?.maxConsecutiveHours || 0)
-  const [maxHoursPerWeek, setMaxHoursPerWeek] = useState(ruleSet?.maxHoursPerWeek || 0)
-  const [stressLevel, setStressLevel] = useState(ruleSet?.stressLevel || 0)
-  const [preferredTimeOfDay, setPreferredTimeOfDay] = useState(ruleSet?.preferredTimeOfDay || "no-preference")
-  const [lunchBreakEnabled, setLunchBreakEnabled] = useState(ruleSet?.lunchBreakEnabled || false)
-  const [lunchBreakStart, setLunchBreakStart] = useState(ruleSet?.lunchBreakStart || "12:00")
-  const [lunchBreakEnd, setLunchBreakEnd] = useState(ruleSet?.lunchBreakEnd || "13:00")
-  const [focusTimeEnabled, setFocusTimeEnabled] = useState(ruleSet?.focusTimeEnabled || false)
-  const [focusTimeStart, setFocusTimeStart] = useState(ruleSet?.focusTimeStart || "09:00")
-  const [focusTimeEnd, setFocusTimeEnd] = useState(ruleSet?.focusTimeEnd || "11:00")
-  const [allowOverlapping, setAllowOverlapping] = useState(ruleSet?.allowOverlapping || false)
-  const [overlapStrategy, setOverlapStrategy] = useState(ruleSet?.overlapStrategy || "priority")
-  const [maxRecurrences, setMaxRecurrences] = useState(ruleSet?.maxRecurrences || "unlimited")
-  const [limitConsecutiveRecurrences, setLimitConsecutiveRecurrences] = useState(ruleSet?.limitConsecutiveRecurrences || false)
-  const [maxConsecutiveRecurrences, setMaxConsecutiveRecurrences] = useState(ruleSet?.maxConsecutiveRecurrences || "3")
+  const { activeRuleSet } = useRules();
+  const [maxEventsPerDay, setMaxEventsPerDay] = useState(
+    ruleSet?.maxEventsPerDay || 0,
+  );
+  const [minGapBetweenEvents, setMinGapBetweenEvents] = useState(
+    ruleSet?.minGapBetweenEvents || 0,
+  );
+  const [maxConsecutiveHours, setMaxConsecutiveHours] = useState(
+    ruleSet?.maxConsecutiveHours || 0,
+  );
+  const [maxHoursPerWeek, setMaxHoursPerWeek] = useState(
+    ruleSet?.maxHoursPerWeek || 0,
+  );
+  const [stressLevel, setStressLevel] = useState(ruleSet?.stressLevel || 0);
+  const [preferredTimeOfDay, setPreferredTimeOfDay] = useState(
+    ruleSet?.preferredTimeOfDay || 'no-preference',
+  );
+  const [lunchBreakEnabled, setLunchBreakEnabled] = useState(
+    ruleSet?.lunchBreakEnabled || false,
+  );
+  const [lunchBreakStart, setLunchBreakStart] = useState(
+    ruleSet?.lunchBreakStart || '12:00',
+  );
+  const [lunchBreakEnd, setLunchBreakEnd] = useState(
+    ruleSet?.lunchBreakEnd || '13:00',
+  );
+  const [focusTimeEnabled, setFocusTimeEnabled] = useState(
+    ruleSet?.focusTimeEnabled || false,
+  );
+  const [focusTimeStart, setFocusTimeStart] = useState(
+    ruleSet?.focusTimeStart || '09:00',
+  );
+  const [focusTimeEnd, setFocusTimeEnd] = useState(
+    ruleSet?.focusTimeEnd || '11:00',
+  );
+  const [allowOverlapping, setAllowOverlapping] = useState(
+    ruleSet?.allowOverlapping || false,
+  );
+  const [overlapStrategy, setOverlapStrategy] = useState(
+    ruleSet?.overlapStrategy || 'priority',
+  );
+  const [maxRecurrences, setMaxRecurrences] = useState(
+    ruleSet?.maxRecurrences || 'unlimited',
+  );
+  const [limitConsecutiveRecurrences, setLimitConsecutiveRecurrences] =
+    useState(ruleSet?.limitConsecutiveRecurrences || false);
+  const [maxConsecutiveRecurrences, setMaxConsecutiveRecurrences] = useState(
+    ruleSet?.maxConsecutiveRecurrences || '3',
+  );
 
   useEffect(() => {
     if (ruleSet) {
-      setMaxEventsPerDay(ruleSet.maxEventsPerDay)
-      setMinGapBetweenEvents(ruleSet.minGapBetweenEvents)
-      setMaxConsecutiveHours(ruleSet.maxConsecutiveHours)
-      setMaxHoursPerWeek(ruleSet.maxHoursPerWeek)
-      setStressLevel(ruleSet.stressLevel)
-      setPreferredTimeOfDay(ruleSet.preferredTimeOfDay)
-      setLunchBreakEnabled(ruleSet.lunchBreakEnabled)
-      setLunchBreakStart(ruleSet.lunchBreakStart || "12:00")
-      setLunchBreakEnd(ruleSet.lunchBreakEnd || "13:00")
-      setFocusTimeEnabled(ruleSet.focusTimeEnabled)
-      setFocusTimeStart(ruleSet.focusTimeStart || "09:00")
-      setFocusTimeEnd(ruleSet.focusTimeEnd || "11:00")
-      setAllowOverlapping(ruleSet.allowOverlapping)
-      setOverlapStrategy(ruleSet.overlapStrategy)
-      setMaxRecurrences(ruleSet.maxRecurrences)
-      setLimitConsecutiveRecurrences(ruleSet.limitConsecutiveRecurrences)
-      setMaxConsecutiveRecurrences(ruleSet.maxConsecutiveRecurrences)
+      setMaxEventsPerDay(ruleSet.maxEventsPerDay);
+      setMinGapBetweenEvents(ruleSet.minGapBetweenEvents);
+      setMaxConsecutiveHours(ruleSet.maxConsecutiveHours);
+      setMaxHoursPerWeek(ruleSet.maxHoursPerWeek);
+      setStressLevel(ruleSet.stressLevel);
+      setPreferredTimeOfDay(ruleSet.preferredTimeOfDay);
+      setLunchBreakEnabled(ruleSet.lunchBreakEnabled);
+      setLunchBreakStart(ruleSet.lunchBreakStart || '12:00');
+      setLunchBreakEnd(ruleSet.lunchBreakEnd || '13:00');
+      setFocusTimeEnabled(ruleSet.focusTimeEnabled);
+      setFocusTimeStart(ruleSet.focusTimeStart || '09:00');
+      setFocusTimeEnd(ruleSet.focusTimeEnd || '11:00');
+      setAllowOverlapping(ruleSet.allowOverlapping);
+      setOverlapStrategy(ruleSet.overlapStrategy);
+      setMaxRecurrences(ruleSet.maxRecurrences);
+      setLimitConsecutiveRecurrences(ruleSet.limitConsecutiveRecurrences);
+      setMaxConsecutiveRecurrences(ruleSet.maxConsecutiveRecurrences);
     }
-  }, [ruleSet])
+  }, [ruleSet]);
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
     try {
       const data = {
-        name: ruleSet?.name || "",
+        name: ruleSet?.name || '',
         allowOverrides: ruleSet?.allowOverrides || false,
         respectHolidays: ruleSet?.respectHolidays || false,
         autoAdjustWorkload: ruleSet?.autoAdjustWorkload || false,
@@ -86,34 +124,36 @@ export function AdvancedRulesView({ ruleSet, onSave }: AdvancedRulesViewProps) {
         maxConsecutiveRecurrences,
         preferredDays: [],
         timeBlocks: [],
-      }
+      };
 
-      const url = ruleSet ? `/api/rules/${ruleSet.id}` : "/api/rules/create"
-      const method = ruleSet ? "PUT" : "POST"
+      const url = ruleSet ? `/api/rules/${ruleSet.id}` : '/api/rules/create';
+      const method = ruleSet ? 'PUT' : 'POST';
 
       const response = await fetch(url, {
         method,
         headers: {
-          "Content-Type": "application/json",
+          'Content-Type': 'application/json',
         },
         body: JSON.stringify(data),
-      })
+      });
 
-      if (!response.ok) throw new Error("Failed to save rule set")
+      if (!response.ok) throw new Error('Failed to save rule set');
 
       if (onSave) {
-        await onSave()
+        await onSave();
       }
     } catch (error) {
-      console.error("Error saving rule set:", error)
+      console.error('Error saving rule set:', error);
     }
-  }
+  };
 
   return (
     <Card className="w-full">
       <CardHeader>
         <CardTitle>Paramètres Avancés</CardTitle>
-        <CardDescription>Configuration détaillée pour les utilisateurs expérimentés</CardDescription>
+        <CardDescription>
+          Configuration détaillée pour les utilisateurs expérimentés
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-8">
         <div className="space-y-4">
@@ -122,55 +162,75 @@ export function AdvancedRulesView({ ruleSet, onSave }: AdvancedRulesViewProps) {
             <h3 className="text-lg font-medium">Paramètres Avancés</h3>
           </div>
           <Separator />
-          
+
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-6">
               {/* Workload Limits */}
               <div className="space-y-4">
-                <h3 className="text-lg font-medium">Limites de charge de travail</h3>
+                <h3 className="text-lg font-medium">
+                  Limites de charge de travail
+                </h3>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="maxEventsPerDay">Événements max par jour</Label>
+                    <Label htmlFor="maxEventsPerDay">
+                      Événements max par jour
+                    </Label>
                     <Input
                       id="maxEventsPerDay"
                       type="number"
                       value={maxEventsPerDay}
-                      onChange={(e) => setMaxEventsPerDay(parseInt(e.target.value))}
+                      onChange={(e) =>
+                        setMaxEventsPerDay(parseInt(e.target.value))
+                      }
                       min={0}
                     />
                   </div>
                   <div>
-                    <Label htmlFor="minGapBetweenEvents">Intervalle min entre événements (min)</Label>
+                    <Label htmlFor="minGapBetweenEvents">
+                      Intervalle min entre événements (min)
+                    </Label>
                     <Input
                       id="minGapBetweenEvents"
                       type="number"
                       value={minGapBetweenEvents}
-                      onChange={(e) => setMinGapBetweenEvents(parseInt(e.target.value))}
+                      onChange={(e) =>
+                        setMinGapBetweenEvents(parseInt(e.target.value))
+                      }
                       min={0}
                     />
                   </div>
                   <div>
-                    <Label htmlFor="maxConsecutiveHours">Heures consécutives max</Label>
+                    <Label htmlFor="maxConsecutiveHours">
+                      Heures consécutives max
+                    </Label>
                     <Input
                       id="maxConsecutiveHours"
                       type="number"
                       value={maxConsecutiveHours}
-                      onChange={(e) => setMaxConsecutiveHours(parseInt(e.target.value))}
+                      onChange={(e) =>
+                        setMaxConsecutiveHours(parseInt(e.target.value))
+                      }
                       min={0}
                     />
                   </div>
                   <div>
-                    <Label htmlFor="maxHoursPerWeek">Heures max par semaine</Label>
+                    <Label htmlFor="maxHoursPerWeek">
+                      Heures max par semaine
+                    </Label>
                     <Input
                       id="maxHoursPerWeek"
                       type="number"
                       value={maxHoursPerWeek}
-                      onChange={(e) => setMaxHoursPerWeek(parseInt(e.target.value))}
+                      onChange={(e) =>
+                        setMaxHoursPerWeek(parseInt(e.target.value))
+                      }
                       min={0}
                     />
                   </div>
                   <div>
-                    <Label htmlFor="stressLevel">Niveau de stress (0-100)</Label>
+                    <Label htmlFor="stressLevel">
+                      Niveau de stress (0-100)
+                    </Label>
                     <Input
                       id="stressLevel"
                       type="number"
@@ -206,7 +266,9 @@ export function AdvancedRulesView({ ruleSet, onSave }: AdvancedRulesViewProps) {
               <div className="space-y-4">
                 <h3 className="text-lg font-medium">Pause déjeuner</h3>
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="lunchBreakEnabled">Activer la pause déjeuner</Label>
+                  <Label htmlFor="lunchBreakEnabled">
+                    Activer la pause déjeuner
+                  </Label>
                   <Switch
                     id="lunchBreakEnabled"
                     checked={lunchBreakEnabled}
@@ -241,7 +303,9 @@ export function AdvancedRulesView({ ruleSet, onSave }: AdvancedRulesViewProps) {
               <div className="space-y-4">
                 <h3 className="text-lg font-medium">Temps de concentration</h3>
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="focusTimeEnabled">Activer le temps de concentration</Label>
+                  <Label htmlFor="focusTimeEnabled">
+                    Activer le temps de concentration
+                  </Label>
                   <Switch
                     id="focusTimeEnabled"
                     checked={focusTimeEnabled}
@@ -274,9 +338,13 @@ export function AdvancedRulesView({ ruleSet, onSave }: AdvancedRulesViewProps) {
 
               {/* Overlapping & Recurrence */}
               <div className="space-y-4">
-                <h3 className="text-lg font-medium">Chevauchement et récurrence</h3>
+                <h3 className="text-lg font-medium">
+                  Chevauchement et récurrence
+                </h3>
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="allowOverlapping">Autoriser le chevauchement</Label>
+                  <Label htmlFor="allowOverlapping">
+                    Autoriser le chevauchement
+                  </Label>
                   <Switch
                     id="allowOverlapping"
                     checked={allowOverlapping}
@@ -285,7 +353,9 @@ export function AdvancedRulesView({ ruleSet, onSave }: AdvancedRulesViewProps) {
                 </div>
                 {!allowOverlapping && (
                   <div>
-                    <Label htmlFor="overlapStrategy">Stratégie de résolution</Label>
+                    <Label htmlFor="overlapStrategy">
+                      Stratégie de résolution
+                    </Label>
                     <select
                       id="overlapStrategy"
                       value={overlapStrategy}
@@ -313,7 +383,9 @@ export function AdvancedRulesView({ ruleSet, onSave }: AdvancedRulesViewProps) {
                   </select>
                 </div>
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="limitConsecutiveRecurrences">Limiter les récurrences consécutives</Label>
+                  <Label htmlFor="limitConsecutiveRecurrences">
+                    Limiter les récurrences consécutives
+                  </Label>
                   <Switch
                     id="limitConsecutiveRecurrences"
                     checked={limitConsecutiveRecurrences}
@@ -322,11 +394,15 @@ export function AdvancedRulesView({ ruleSet, onSave }: AdvancedRulesViewProps) {
                 </div>
                 {limitConsecutiveRecurrences && (
                   <div>
-                    <Label htmlFor="maxConsecutiveRecurrences">Récurrences consécutives max</Label>
+                    <Label htmlFor="maxConsecutiveRecurrences">
+                      Récurrences consécutives max
+                    </Label>
                     <select
                       id="maxConsecutiveRecurrences"
                       value={maxConsecutiveRecurrences}
-                      onChange={(e) => setMaxConsecutiveRecurrences(e.target.value)}
+                      onChange={(e) =>
+                        setMaxConsecutiveRecurrences(e.target.value)
+                      }
                       className="w-full p-2 border rounded-md"
                     >
                       <option value="2">2</option>
@@ -341,7 +417,7 @@ export function AdvancedRulesView({ ruleSet, onSave }: AdvancedRulesViewProps) {
 
             <div className="flex justify-end">
               <Button type="submit">
-                {ruleSet ? "Mettre à jour" : "Créer"}
+                {ruleSet ? 'Mettre à jour' : 'Créer'}
               </Button>
             </div>
           </form>
@@ -354,5 +430,5 @@ export function AdvancedRulesView({ ruleSet, onSave }: AdvancedRulesViewProps) {
         </Button>
       </CardFooter>
     </Card>
-  )
-} 
+  );
+}

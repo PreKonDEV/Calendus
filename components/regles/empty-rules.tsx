@@ -1,8 +1,15 @@
-"use client"
+'use client';
 
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Book, Plus } from "lucide-react"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Book, Plus } from 'lucide-react';
 
 export function EmptyRules({ onCreate }: { onCreate: () => void }) {
   return (
@@ -20,7 +27,8 @@ export function EmptyRules({ onCreate }: { onCreate: () => void }) {
           </div>
           <h3 className="text-lg font-medium">Commencez avec vos Règles</h3>
           <p className="max-w-md mt-2 text-center text-muted-foreground">
-            Les règles d&apos;agenda vous aident à automatiser votre planification en définissant vos préférences et contraintes.
+            Les règles d&apos;agenda vous aident à automatiser votre
+            planification en définissant vos préférences et contraintes.
           </p>
         </div>
       </CardContent>
@@ -31,6 +39,5 @@ export function EmptyRules({ onCreate }: { onCreate: () => void }) {
         </Button>
       </CardFooter>
     </Card>
-  )
+  );
 }
-

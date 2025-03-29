@@ -12,7 +12,6 @@ import { parseICS } from './icsParser';
 
 export const prisma = new PrismaClient().$extends(withAccelerate());
 
-
 export async function getCalendar(
   clerkUser: SimplifiedClerkUser,
   calendarId?: string,
@@ -74,7 +73,7 @@ async function helperGetCalendar(calendarId: string): Promise<BackendCalendar> {
       dueDate: task.dueDate,
       completed: task.completed,
       color: (task.color as BackendEventColor) || 'bg-blue-500',
-      durationInHours: task.durationInHours || 0, 
+      durationInHours: task.durationInHours || 0,
     })),
     generatedEvents: calendarPair.generatedEvents.map((event) => ({
       id: event.id,
@@ -94,7 +93,7 @@ async function helperGetCalendar(calendarId: string): Promise<BackendCalendar> {
       dueDate: task.dueDate,
       completed: task.completed,
       color: (task.color as BackendEventColor) || 'bg-blue-500',
-      durationInHours: task.durationInHours || 0, 
+      durationInHours: task.durationInHours || 0,
     })),
   };
 }
@@ -392,137 +391,138 @@ export async function deleteTaskFromCalendar(
 }
 
 export async function updateEventInCalendar(
-    event: BackendEvent,
-    simplifiedUser: SimplifiedClerkUser,
-  ): Promise<BackendCalendar> {
-    try {
-      logger.info(
-        `Updating event with id ${event.id} in calendar at date: ${event.start} to ${event.end} with summary: ${event.summary} for user ${simplifiedUser.fullName}`,
+  event: BackendEvent,
+  simplifiedUser: SimplifiedClerkUser,
+): Promise<BackendCalendar> {
+  try {
+    logger.info(
+      `Updating event with id ${event.id} in calendar at date: ${event.start} to ${event.end} with summary: ${event.summary} for user ${simplifiedUser.fullName}`,
+    );
+    if (!simplifiedUser.id) {
+      logger.error('No clerkId provided');
+      throw new Error('No clerkId provided');
+    }
+    if (!event) {
+      logger.error('No event provided');
+      throw new Error('No event provided');
+    }
+    if (!event.id) {
+      logger.error('No event ID provided');
+      throw new Error('No event ID provided');
+    }
+
+    const existingEvent = await prisma.createdEvent.findUnique({
+      where: { id: event.id },
+      include: { calendarPair: true },
+    });
+
+    if (!existingEvent) {
+      logger.error(`Event with ID ${event.id} not found`);
+      throw new Error(`Event with ID ${event.id} not found`);
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { clerkId: simplifiedUser.id },
+      include: {
+        calendarPairs: {
+          select: { id: true },
+        },
+      },
+    });
+
+    if (!user) {
+      logger.error(`User with Clerk ID ${simplifiedUser.id} not found`);
+      throw new Error(`User not found`);
+    }
+
+    const userCalendarIds = user.calendarPairs.map((pair) => pair.id);
+    if (!userCalendarIds.includes(existingEvent.calendarPairId)) {
+      logger.error(
+        `Event with ID ${event.id} does not belong to user ${simplifiedUser.id}`,
       );
-      if (!simplifiedUser.id) {
-        logger.error('No clerkId provided');
-        throw new Error('No clerkId provided');
-      }
-      if (!event) {
-        logger.error('No event provided');
-        throw new Error('No event provided');
-      }
-      if (!event.id) {
-        logger.error('No event ID provided');
-        throw new Error('No event ID provided');
-      }
-  
-      const existingEvent = await prisma.createdEvent.findUnique({
-        where: { id: event.id },
-        include: { calendarPair: true },
-      });
-  
-      if (!existingEvent) {
-        logger.error(`Event with ID ${event.id} not found`);
-        throw new Error(`Event with ID ${event.id} not found`);
-      }
-  
-      const user = await prisma.user.findUnique({
-        where: { clerkId: simplifiedUser.id },
-        include: {
-          calendarPairs: {
-            select: { id: true },
-          },
-        },
-      });
-  
-      if (!user) {
-        logger.error(`User with Clerk ID ${simplifiedUser.id} not found`);
-        throw new Error(`User not found`);
-      }
-  
-      const userCalendarIds = user.calendarPairs.map((pair) => pair.id);
-      if (!userCalendarIds.includes(existingEvent.calendarPairId)) {
-        logger.error(
-          `Event with ID ${event.id} does not belong to user ${simplifiedUser.id}`
-        );
-        throw new Error('Unauthorized to update this event');
-      }
-  
-      await prisma.createdEvent.update({
-        where: { id: event.id },
-        data: {
-          summary: event.title,
-          start: event.start,
-          end: event.end,
-          description: event.description || null,
-          location: event.location || null,
-          color: event.color || null,
-          attendees: event.attendees
-            ? JSON.parse(JSON.stringify(event.attendees))
-            : Prisma.JsonNull,
-        },
-      });
-  
-      return helperGetCalendar(existingEvent.calendarPairId);
-    } catch (error) {
-      logger.error(`Error updating event in calendar: ${error}`);
-      throw new Error('Failed to update event in calendar');
+      throw new Error('Unauthorized to update this event');
     }
+
+    await prisma.createdEvent.update({
+      where: { id: event.id },
+      data: {
+        summary: event.title,
+        start: event.start,
+        end: event.end,
+        description: event.description || null,
+        location: event.location || null,
+        color: event.color || null,
+        attendees: event.attendees
+          ? JSON.parse(JSON.stringify(event.attendees))
+          : Prisma.JsonNull,
+      },
+    });
+
+    return helperGetCalendar(existingEvent.calendarPairId);
+  } catch (error) {
+    logger.error(`Error updating event in calendar: ${error}`);
+    throw new Error('Failed to update event in calendar');
   }
-  
-  export async function deleteEventFromCalendar(
-    eventId: string,
-    simplifiedUser: SimplifiedClerkUser
-  ): Promise<BackendCalendar> {
-    try {
-      logger.info(`Deleting event with id ${eventId} for user ${simplifiedUser.fullName}`);
-      
-      if (!simplifiedUser.id) {
-        logger.error('No clerkId provided');
-        throw new Error('No clerkId provided');
-      }
-      
-      if (!eventId) {
-        logger.error('No event ID provided');
-        throw new Error('No event ID provided');
-      }
-  
-      const existingEvent = await prisma.createdEvent.findUnique({
-        where: { id: eventId },
-        include: { calendarPair: true },
-      });
-  
-      if (!existingEvent) {
-        logger.error(`Event with ID ${eventId} not found`);
-        throw new Error(`Event with ID ${eventId} not found`);
-      }
-  
-      const user = await prisma.user.findUnique({
-        where: { clerkId: simplifiedUser.id },
-        include: {
-          calendarPairs: {
-            select: { id: true },
-          },
-        },
-      });
-  
-      if (!user) {
-        logger.error(`User with Clerk ID ${simplifiedUser.id} not found`);
-        throw new Error(`User not found`);
-      }
-  
-      const userCalendarIds = user.calendarPairs.map((pair) => pair.id);
-      if (!userCalendarIds.includes(existingEvent.calendarPairId)) {
-        logger.error(
-          `Event with ID ${eventId} does not belong to user ${simplifiedUser.id}`
-        );
-        throw new Error('Unauthorized to delete this event');
-      }
-  
-      await prisma.createdEvent.delete({
-        where: { id: eventId },
-      });
-  
-      return helperGetCalendar(existingEvent.calendarPairId);
-    } catch (error) {
-      logger.error(`Error deleting event from calendar: ${error}`);
-      throw new Error('Failed to delete event from calendar');
+}
+
+export async function deleteEventFromCalendar(
+  eventId: string,
+  simplifiedUser: SimplifiedClerkUser,
+): Promise<BackendCalendar> {
+  try {
+    logger.info(
+      `Deleting event with id ${eventId} for user ${simplifiedUser.fullName}`,
+    );
+
+    if (!simplifiedUser.id) {
+      logger.error('No clerkId provided');
+      throw new Error('No clerkId provided');
     }
+
+    if (!eventId) {
+      logger.error('No event ID provided');
+      throw new Error('No event ID provided');
+    }
+
+    const existingEvent = await prisma.createdEvent.findUnique({
+      where: { id: eventId },
+      include: { calendarPair: true },
+    });
+
+    if (!existingEvent) {
+      logger.error(`Event with ID ${eventId} not found`);
+      throw new Error(`Event with ID ${eventId} not found`);
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { clerkId: simplifiedUser.id },
+      include: {
+        calendarPairs: {
+          select: { id: true },
+        },
+      },
+    });
+
+    if (!user) {
+      logger.error(`User with Clerk ID ${simplifiedUser.id} not found`);
+      throw new Error(`User not found`);
+    }
+
+    const userCalendarIds = user.calendarPairs.map((pair) => pair.id);
+    if (!userCalendarIds.includes(existingEvent.calendarPairId)) {
+      logger.error(
+        `Event with ID ${eventId} does not belong to user ${simplifiedUser.id}`,
+      );
+      throw new Error('Unauthorized to delete this event');
+    }
+
+    await prisma.createdEvent.delete({
+      where: { id: eventId },
+    });
+
+    return helperGetCalendar(existingEvent.calendarPairId);
+  } catch (error) {
+    logger.error(`Error deleting event from calendar: ${error}`);
+    throw new Error('Failed to delete event from calendar');
   }
-  
+}

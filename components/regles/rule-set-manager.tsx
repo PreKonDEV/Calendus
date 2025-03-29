@@ -1,9 +1,9 @@
-"use client"
+'use client';
 
-import { useState } from "react"
-import { useRules } from "../context/rules-context"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { useState } from 'react';
+import { useRules } from '../context/rules-context';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
   Dialog,
   DialogContent,
@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog"
+} from '@/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,9 +20,18 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { toast } from "@/hooks/use-toast"
-import { Plus, Save, ChevronDown, Trash2, Edit, FileText, RotateCcw, ArrowLeft } from "lucide-react"
+} from '@/components/ui/dropdown-menu';
+import { toast } from '@/hooks/use-toast';
+import {
+  Plus,
+  Save,
+  ChevronDown,
+  Trash2,
+  Edit,
+  FileText,
+  RotateCcw,
+  ArrowLeft,
+} from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,8 +41,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { format } from "date-fns"
+} from '@/components/ui/alert-dialog';
+import { format } from 'date-fns';
 
 export function RuleSetManager() {
   const {
@@ -46,107 +55,107 @@ export function RuleSetManager() {
     saveActiveRuleSet,
     resetActiveRuleSet,
     hasUnsavedChanges,
-  } = useRules()
+  } = useRules();
 
-  const [newRuleSetName, setNewRuleSetName] = useState("")
-  const [editRuleSetName, setEditRuleSetName] = useState("")
-  const [isNewDialogOpen, setIsNewDialogOpen] = useState(false)
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
-  const [isUnsavedDialogOpen, setIsUnsavedDialogOpen] = useState(false)
-  const [pendingRuleSetId, setPendingRuleSetId] = useState<string | null>(null)
+  const [newRuleSetName, setNewRuleSetName] = useState('');
+  const [editRuleSetName, setEditRuleSetName] = useState('');
+  const [isNewDialogOpen, setIsNewDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isUnsavedDialogOpen, setIsUnsavedDialogOpen] = useState(false);
+  const [pendingRuleSetId, setPendingRuleSetId] = useState<string | null>(null);
 
   const handleCreateNew = () => {
     if (!newRuleSetName.trim()) {
       toast({
-        title: "Name required",
-        description: "Please enter a name for your rule set.",
-        variant: "destructive",
-      })
-      return
+        title: 'Name required',
+        description: 'Please enter a name for your rule set.',
+        variant: 'destructive',
+      });
+      return;
     }
 
-    createNewRuleSet(newRuleSetName)
-    setNewRuleSetName("")
-    setIsNewDialogOpen(false)
+    createNewRuleSet(newRuleSetName);
+    setNewRuleSetName('');
+    setIsNewDialogOpen(false);
 
     toast({
-      title: "Rule set created",
+      title: 'Rule set created',
       description: `"${newRuleSetName}" has been created.`,
-    })
-  }
+    });
+  };
 
   const handleSaveChanges = () => {
-    saveActiveRuleSet()
+    saveActiveRuleSet();
     toast({
-      title: "Rule set saved",
+      title: 'Rule set saved',
       description: `"${activeRuleSet?.name}" has been saved.`,
-    })
-  }
+    });
+  };
 
   const handleUpdateName = () => {
-    if (!activeRuleSet) return
+    if (!activeRuleSet) return;
 
     if (!editRuleSetName.trim()) {
       toast({
-        title: "Name required",
-        description: "Please enter a name for your rule set.",
-        variant: "destructive",
-      })
-      return
+        title: 'Name required',
+        description: 'Please enter a name for your rule set.',
+        variant: 'destructive',
+      });
+      return;
     }
 
-    updateRuleSetName(activeRuleSet.id, editRuleSetName)
-    setIsEditDialogOpen(false)
+    updateRuleSetName(activeRuleSet.id, editRuleSetName);
+    setIsEditDialogOpen(false);
 
     toast({
-      title: "Name updated",
+      title: 'Name updated',
       description: `Rule set name has been updated to "${editRuleSetName}".`,
-    })
-  }
+    });
+  };
 
   const handleDelete = () => {
-    if (!activeRuleSet) return
+    if (!activeRuleSet) return;
 
-    const name = activeRuleSet.name
-    deleteRuleSet(activeRuleSet.id)
-    setIsDeleteDialogOpen(false)
+    const name = activeRuleSet.name;
+    deleteRuleSet(activeRuleSet.id);
+    setIsDeleteDialogOpen(false);
 
     toast({
-      title: "Rule set deleted",
+      title: 'Rule set deleted',
       description: `"${name}" has been deleted.`,
-    })
-  }
+    });
+  };
 
   const handleReset = () => {
-    resetActiveRuleSet()
+    resetActiveRuleSet();
     toast({
-      title: "Changes discarded",
-      description: "All unsaved changes have been discarded.",
-    })
-  }
+      title: 'Changes discarded',
+      description: 'All unsaved changes have been discarded.',
+    });
+  };
 
   const handleSelectRuleSet = (id: string) => {
     if (hasUnsavedChanges) {
-      setPendingRuleSetId(id)
-      setIsUnsavedDialogOpen(true)
+      setPendingRuleSetId(id);
+      setIsUnsavedDialogOpen(true);
     } else {
-      setActiveRuleSet(id)
+      setActiveRuleSet(id);
     }
-  }
+  };
 
   const confirmSwitchRuleSet = (save: boolean) => {
     if (save && activeRuleSet) {
-      saveActiveRuleSet()
+      saveActiveRuleSet();
     }
 
     if (pendingRuleSetId) {
-      setActiveRuleSet(pendingRuleSetId)
-      setPendingRuleSetId(null)
+      setActiveRuleSet(pendingRuleSetId);
+      setPendingRuleSetId(null);
     }
 
-    setIsUnsavedDialogOpen(false)
-  }
+    setIsUnsavedDialogOpen(false);
+  };
 
   return (
     <div className="flex items-center gap-2">
@@ -167,11 +176,11 @@ export function RuleSetManager() {
                 <DropdownMenuItem
                   key={ruleSet.id}
                   onClick={() => handleSelectRuleSet(ruleSet.id)}
-                  className={activeRuleSet.id === ruleSet.id ? "bg-muted" : ""}
+                  className={activeRuleSet.id === ruleSet.id ? 'bg-muted' : ''}
                 >
                   {ruleSet.name}
                   <span className="ml-2 text-xs text-muted-foreground">
-                    {format(new Date(ruleSet.updatedAt), "MMM d, yyyy")}
+                    {format(new Date(ruleSet.updatedAt), 'MMM d, yyyy')}
                   </span>
                 </DropdownMenuItem>
               ))}
@@ -186,7 +195,9 @@ export function RuleSetManager() {
                 <DialogContent>
                   <DialogHeader>
                     <DialogTitle>Create New Rule Set</DialogTitle>
-                    <DialogDescription>Enter a name for your new rule set.</DialogDescription>
+                    <DialogDescription>
+                      Enter a name for your new rule set.
+                    </DialogDescription>
                   </DialogHeader>
                   <Input
                     value={newRuleSetName}
@@ -195,7 +206,10 @@ export function RuleSetManager() {
                     className="mt-4"
                   />
                   <DialogFooter className="mt-4">
-                    <Button variant="outline" onClick={() => setIsNewDialogOpen(false)}>
+                    <Button
+                      variant="outline"
+                      onClick={() => setIsNewDialogOpen(false)}
+                    >
                       Cancel
                     </Button>
                     <Button onClick={handleCreateNew}>Create</Button>
@@ -218,7 +232,9 @@ export function RuleSetManager() {
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Rename Rule Set</DialogTitle>
-                <DialogDescription>Enter a new name for "{activeRuleSet.name}".</DialogDescription>
+                <DialogDescription>
+                  Enter a new name for "{activeRuleSet.name}".
+                </DialogDescription>
               </DialogHeader>
               <Input
                 value={editRuleSetName}
@@ -228,7 +244,10 @@ export function RuleSetManager() {
                 onFocus={() => setEditRuleSetName(activeRuleSet.name)}
               />
               <DialogFooter className="mt-4">
-                <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+                <Button
+                  variant="outline"
+                  onClick={() => setIsEditDialogOpen(false)}
+                >
                   Cancel
                 </Button>
                 <Button onClick={handleUpdateName}>Update</Button>
@@ -236,20 +255,32 @@ export function RuleSetManager() {
             </DialogContent>
           </Dialog>
 
-          <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-            <Button variant="ghost" size="icon" onClick={() => setIsDeleteDialogOpen(true)} title="Delete Rule Set">
+          <AlertDialog
+            open={isDeleteDialogOpen}
+            onOpenChange={setIsDeleteDialogOpen}
+          >
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsDeleteDialogOpen(true)}
+              title="Delete Rule Set"
+            >
               <Trash2 className="h-4 w-4" />
             </Button>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete Rule Set</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Are you sure you want to delete "{activeRuleSet.name}"? This action cannot be undone.
+                  Are you sure you want to delete "{activeRuleSet.name}"? This
+                  action cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground">
+                <AlertDialogAction
+                  onClick={handleDelete}
+                  className="bg-destructive text-destructive-foreground"
+                >
                   Delete
                 </AlertDialogAction>
               </AlertDialogFooter>
@@ -258,11 +289,20 @@ export function RuleSetManager() {
 
           {hasUnsavedChanges && (
             <>
-              <Button variant="outline" size="icon" onClick={handleReset} title="Discard Changes">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={handleReset}
+                title="Discard Changes"
+              >
                 <RotateCcw className="h-4 w-4" />
               </Button>
 
-              <Button onClick={handleSaveChanges} className="flex items-center gap-2" title="Save Changes">
+              <Button
+                onClick={handleSaveChanges}
+                className="flex items-center gap-2"
+                title="Save Changes"
+              >
                 <Save className="h-4 w-4" />
                 Save Changes
               </Button>
@@ -280,7 +320,9 @@ export function RuleSetManager() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Create New Rule Set</DialogTitle>
-              <DialogDescription>Enter a name for your new rule set.</DialogDescription>
+              <DialogDescription>
+                Enter a name for your new rule set.
+              </DialogDescription>
             </DialogHeader>
             <Input
               value={newRuleSetName}
@@ -289,7 +331,10 @@ export function RuleSetManager() {
               className="mt-4"
             />
             <DialogFooter className="mt-4">
-              <Button variant="outline" onClick={() => setIsNewDialogOpen(false)}>
+              <Button
+                variant="outline"
+                onClick={() => setIsNewDialogOpen(false)}
+              >
                 Cancel
               </Button>
               <Button onClick={handleCreateNew}>Create</Button>
@@ -298,21 +343,28 @@ export function RuleSetManager() {
         </Dialog>
       )}
 
-      <AlertDialog open={isUnsavedDialogOpen} onOpenChange={setIsUnsavedDialogOpen}>
+      <AlertDialog
+        open={isUnsavedDialogOpen}
+        onOpenChange={setIsUnsavedDialogOpen}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Unsaved Changes</AlertDialogTitle>
             <AlertDialogDescription>
-              You have unsaved changes in the current rule set. Would you like to save them before switching?
+              You have unsaved changes in the current rule set. Would you like
+              to save them before switching?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => confirmSwitchRuleSet(false)}>Discard Changes</AlertDialogCancel>
-            <AlertDialogAction onClick={() => confirmSwitchRuleSet(true)}>Save Changes</AlertDialogAction>
+            <AlertDialogCancel onClick={() => confirmSwitchRuleSet(false)}>
+              Discard Changes
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={() => confirmSwitchRuleSet(true)}>
+              Save Changes
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  )
+  );
 }
-

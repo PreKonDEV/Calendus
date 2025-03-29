@@ -36,18 +36,12 @@ export async function POST(
 
   if (!FrontEndEvent) {
     logger.error('Missing event data');
-    return NextResponse.json(
-      { error: 'Missing event data' },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: 'Missing event data' }, { status: 400 });
   }
 
   if (!FrontEndEvent.id) {
     logger.error('Missing event ID');
-    return NextResponse.json(
-      { error: 'Missing event ID' },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: 'Missing event ID' }, { status: 400 });
   }
 
   try {
@@ -71,4 +65,4 @@ export async function POST(
       { status: 500 },
     );
   }
-} 
+}

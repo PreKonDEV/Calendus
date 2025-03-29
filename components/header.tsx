@@ -1,14 +1,14 @@
-"use client"
+'use client';
 
-import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
-import { SignInButton, SignOutButton, useUser } from "@clerk/nextjs"
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { SignInButton, SignOutButton, useUser } from '@clerk/nextjs';
 
 export function Header() {
-  const pathname = usePathname()
-  const { isSignedIn } = useUser()
+  const pathname = usePathname();
+  const { isSignedIn } = useUser();
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -22,8 +22,10 @@ export function Header() {
               <Link
                 href="/calendrier"
                 className={cn(
-                  "transition-colors hover:text-foreground/80",
-                  pathname === "/calendrier" ? "text-foreground" : "text-foreground/60"
+                  'transition-colors hover:text-foreground/80',
+                  pathname === '/calendrier'
+                    ? 'text-foreground'
+                    : 'text-foreground/60',
                 )}
               >
                 Calendrier
@@ -31,8 +33,10 @@ export function Header() {
               <Link
                 href="/regles"
                 className={cn(
-                  "transition-colors hover:text-foreground/80",
-                  pathname === "/regles" ? "text-foreground" : "text-foreground/60"
+                  'transition-colors hover:text-foreground/80',
+                  pathname === '/regles'
+                    ? 'text-foreground'
+                    : 'text-foreground/60',
                 )}
               >
                 Règles
@@ -53,5 +57,5 @@ export function Header() {
         </div>
       </div>
     </header>
-  )
-} 
+  );
+}

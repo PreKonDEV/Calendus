@@ -53,7 +53,9 @@ export default function CalendarPage() {
   const [eventFormOpen, setEventFormOpen] = useState(false);
   const [taskFormOpen, setTaskFormOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<FrontEndTask | null>(null);
-  const [selectedEvent, setSelectedEvent] = useState<FrontEndEvent | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<FrontEndEvent | null>(
+    null,
+  );
   const [taskDetailOpen, setTaskDetailOpen] = useState(false);
   const { isSignedIn } = useUser();
   const router = useRouter();
@@ -291,7 +293,6 @@ export default function CalendarPage() {
     console.log('Task deleted successfully:', response);
     setTasks(response.tasks);
     setLoading(false);
-    
 
     setTaskDetailOpen(false);
     if (dayDetailOpen && !taskToDelete) {
@@ -318,12 +319,9 @@ export default function CalendarPage() {
     await handleTaskUpdate(updatedTask);
   };
 
-
   const openTaskForm = () => {
     setTaskFormOpen(true);
   };
-
-
 
   const openTaskEditForm = () => {
     if (selectedTask) {
@@ -331,7 +329,6 @@ export default function CalendarPage() {
       setTaskDetailOpen(false);
     }
   };
-
 
   const prevMonth = () => {
     setCurrentMonth(
@@ -344,7 +341,6 @@ export default function CalendarPage() {
       (prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1),
     );
   };
-
 
   const prevWeek = () => {
     setCurrentWeek(
@@ -359,7 +355,6 @@ export default function CalendarPage() {
         new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + 7),
     );
   };
-
 
   const prevDay = () => {
     setCurrentDay(
@@ -380,7 +375,6 @@ export default function CalendarPage() {
     setDayDetailOpen(true);
   };
 
-
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(monthStart);
   const calendarStart = startOfWeek(monthStart);
@@ -391,23 +385,18 @@ export default function CalendarPage() {
     end: calendarEnd,
   });
 
-
   const getEventsForDay = (day: Date): FrontEndEvent[] => {
     return events.filter((event) => {
       const eventStart = new Date(event.start);
       const eventEnd = new Date(event.end);
-      
-
-
 
       return (
-        isSameDay(eventStart, day) || 
-        isSameDay(eventEnd, day) || 
+        isSameDay(eventStart, day) ||
+        isSameDay(eventEnd, day) ||
         (day > eventStart && day < eventEnd)
       );
     });
   };
-
 
   const getTasksForDay = (day: Date): FrontEndTask[] => {
     return tasks.filter((task) => {
@@ -417,9 +406,6 @@ export default function CalendarPage() {
   };
 
   useEffect(() => {
-
-
-
     if (dayDetailOpen || taskDetailOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -475,7 +461,6 @@ export default function CalendarPage() {
     console.log('Event deleted successfully:', response);
     setEvents(response.events);
     setLoading(false);
-    
 
     setEventFormOpen(false);
     if (dayDetailOpen && eventToDelete) {

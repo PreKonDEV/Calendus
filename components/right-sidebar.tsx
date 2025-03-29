@@ -1,64 +1,78 @@
-"use client"
+'use client';
 
-import { useState, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
-import { Settings, ChevronLeft, ChevronRight, Plus, Trash2, Edit } from "lucide-react"
-import { RulesModal } from "@/components/regles/rules-modal"
-import { cn } from "@/lib/utils"
-import { RuleSet } from "@/types/rules"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { format } from "date-fns"
+import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
+import {
+  Settings,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Trash2,
+  Edit,
+} from 'lucide-react';
+import { RulesModal } from '@/components/regles/rules-modal';
+import { cn } from '@/lib/utils';
+import { RuleSet } from '@/types/rules';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { format } from 'date-fns';
 
 interface RightSidebarProps {
-  children: React.ReactNode
+  children: React.ReactNode;
 }
 
 export function RightSidebar({ children }: RightSidebarProps) {
-  const [isOpen, setIsOpen] = useState(false)
-  const [showRules, setShowRules] = useState(false)
-  const [ruleSets, setRuleSets] = useState<RuleSet[]>([])
-  const [selectedRuleSet, setSelectedRuleSet] = useState<RuleSet | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [isOpen, setIsOpen] = useState(false);
+  const [showRules, setShowRules] = useState(false);
+  const [ruleSets, setRuleSets] = useState<RuleSet[]>([]);
+  const [selectedRuleSet, setSelectedRuleSet] = useState<RuleSet | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    fetchRuleSets()
-  }, [])
+    fetchRuleSets();
+  }, []);
 
   const fetchRuleSets = async () => {
     try {
-      const response = await fetch('/api/rules/list')
-      if (!response.ok) throw new Error('Failed to fetch rule sets')
-      const data = await response.json()
-      setRuleSets(data)
+      const response = await fetch('/api/rules/list');
+      if (!response.ok) throw new Error('Failed to fetch rule sets');
+      const data = await response.json();
+      setRuleSets(data);
     } catch (error) {
-      console.error('Error fetching rule sets:', error)
+      console.error('Error fetching rule sets:', error);
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   const handleDeleteRuleSet = async (id: string) => {
     try {
       const response = await fetch(`/api/rules/${id}`, {
         method: 'DELETE',
-      })
-      if (!response.ok) throw new Error('Failed to delete rule set')
-      setRuleSets(ruleSets.filter(set => set.id !== id))
+      });
+      if (!response.ok) throw new Error('Failed to delete rule set');
+      setRuleSets(ruleSets.filter((set) => set.id !== id));
     } catch (error) {
-      console.error('Error deleting rule set:', error)
+      console.error('Error deleting rule set:', error);
     }
-  }
+  };
 
   const handleEditRuleSet = (ruleSet: RuleSet) => {
-    setSelectedRuleSet(ruleSet)
-    setShowRules(true)
-    setIsOpen(false)
-  }
+    setSelectedRuleSet(ruleSet);
+    setShowRules(true);
+    setIsOpen(false);
+  };
 
   return (
     <div className="relative flex w-full h-full">
-      <div className={cn("flex-1 transition-all duration-300", isOpen && "mr-64")}>
+      <div
+        className={cn('flex-1 transition-all duration-300', isOpen && 'mr-64')}
+      >
         {children}
       </div>
 
@@ -74,9 +88,9 @@ export function RightSidebar({ children }: RightSidebarProps) {
                 variant="outline"
                 className="justify-start w-full gap-2"
                 onClick={() => {
-                  setSelectedRuleSet(null)
-                  setShowRules(true)
-                  setIsOpen(false)
+                  setSelectedRuleSet(null);
+                  setShowRules(true);
+                  setIsOpen(false);
                 }}
               >
                 <Plus className="w-4 h-4" />
@@ -84,9 +98,13 @@ export function RightSidebar({ children }: RightSidebarProps) {
               </Button>
 
               {isLoading ? (
-                <div className="text-center text-muted-foreground">Chargement...</div>
+                <div className="text-center text-muted-foreground">
+                  Chargement...
+                </div>
               ) : ruleSets.length === 0 ? (
-                <div className="text-center text-muted-foreground">Aucune règle définie</div>
+                <div className="text-center text-muted-foreground">
+                  Aucune règle définie
+                </div>
               ) : (
                 <div className="space-y-2">
                   {ruleSets.map((ruleSet) => (
@@ -97,7 +115,8 @@ export function RightSidebar({ children }: RightSidebarProps) {
                       <div className="space-y-1">
                         <p className="text-sm font-medium">{ruleSet.name}</p>
                         <p className="text-xs text-muted-foreground">
-                          Créé le {format(new Date(ruleSet.createdAt), 'dd/MM/yyyy')}
+                          Créé le{' '}
+                          {format(new Date(ruleSet.createdAt), 'dd/MM/yyyy')}
                         </p>
                       </div>
                       <div className="flex items-center gap-1">
@@ -131,8 +150,8 @@ export function RightSidebar({ children }: RightSidebarProps) {
         variant="outline"
         size="icon"
         className={cn(
-          "fixed right-0 top-1/2 z-50 h-8 w-8 -translate-y-1/2 rounded-l-md rounded-r-none border-r-0",
-          isOpen && "right-64"
+          'fixed right-0 top-1/2 z-50 h-8 w-8 -translate-y-1/2 rounded-l-md rounded-r-none border-r-0',
+          isOpen && 'right-64',
         )}
         onClick={() => setIsOpen(!isOpen)}
       >
@@ -143,12 +162,12 @@ export function RightSidebar({ children }: RightSidebarProps) {
         )}
       </Button>
 
-      <RulesModal 
-        isOpen={showRules} 
+      <RulesModal
+        isOpen={showRules}
         onClose={() => setShowRules(false)}
         ruleSet={selectedRuleSet}
         onSave={fetchRuleSets}
       />
     </div>
-  )
+  );
 }

@@ -5,7 +5,7 @@ import { CreateRuleSetInput } from '@/types/rules';
 
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
     const clerk = await currentUser();
@@ -15,7 +15,7 @@ export async function PUT(
 
     // Récupérer l'utilisateur de notre base de données basé sur le clerkId
     let user = await prisma.user.findUnique({
-      where: { clerkId: clerk.id }
+      where: { clerkId: clerk.id },
     });
 
     // Si l'utilisateur n'existe pas, retourner une erreur
@@ -70,22 +70,24 @@ export async function PUT(
         maxConsecutiveRecurrences: body.maxConsecutiveRecurrences,
         // Create new related records
         preferredDays: {
-          create: body.preferredDays && Array.isArray(body.preferredDays) 
-            ? body.preferredDays.map(day => ({
-                day: day.day,
-                preferred: day.preferred,
-              }))
-            : [],
+          create:
+            body.preferredDays && Array.isArray(body.preferredDays)
+              ? body.preferredDays.map((day) => ({
+                  day: day.day,
+                  preferred: day.preferred,
+                }))
+              : [],
         },
         timeBlocks: {
-          create: body.timeBlocks && Array.isArray(body.timeBlocks)
-            ? body.timeBlocks.map(block => ({
-                day: block.day,
-                startTime: block.startTime,
-                endTime: block.endTime,
-                available: block.available,
-              }))
-            : [],
+          create:
+            body.timeBlocks && Array.isArray(body.timeBlocks)
+              ? body.timeBlocks.map((block) => ({
+                  day: block.day,
+                  startTime: block.startTime,
+                  endTime: block.endTime,
+                  available: block.available,
+                }))
+              : [],
         },
       },
       include: {
@@ -97,13 +99,15 @@ export async function PUT(
     return NextResponse.json(ruleSet);
   } catch (error: any) {
     console.error('Error updating rule set:', error);
-    return new NextResponse(`Internal Server Error: ${error.message}`, { status: 500 });
+    return new NextResponse(`Internal Server Error: ${error.message}`, {
+      status: 500,
+    });
   }
 }
 
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
     const clerk = await currentUser();
@@ -113,7 +117,7 @@ export async function DELETE(
 
     // Récupérer l'utilisateur de notre base de données basé sur le clerkId
     let user = await prisma.user.findUnique({
-      where: { clerkId: clerk.id }
+      where: { clerkId: clerk.id },
     });
 
     // Si l'utilisateur n'existe pas, retourner une erreur
@@ -132,6 +136,8 @@ export async function DELETE(
     return new NextResponse(null, { status: 204 });
   } catch (error: any) {
     console.error('Error deleting rule set:', error);
-    return new NextResponse(`Internal Server Error: ${error.message}`, { status: 500 });
+    return new NextResponse(`Internal Server Error: ${error.message}`, {
+      status: 500,
+    });
   }
-} 
+}
