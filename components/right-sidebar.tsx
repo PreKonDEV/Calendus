@@ -8,14 +8,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import {
-  Settings,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Trash2,
-  Edit,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Trash2, Edit } from 'lucide-react';
 import { RulesModal } from '@/components/regles/rules-modal';
 import { cn } from '@/lib/utils';
 import { RuleSet } from '@/types/rules';

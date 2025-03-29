@@ -7,7 +7,6 @@ import {
   BackendCalendar,
   FrontEndEventColor,
 } from '@/types/calendus-type';
-import { ta } from 'date-fns/locale';
 
 /**
  * Maps a FrontEndEvent to a BackendEvent
