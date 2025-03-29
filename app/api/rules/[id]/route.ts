@@ -14,7 +14,7 @@ export async function PUT(
     }
 
     // Récupérer l'utilisateur de notre base de données basé sur le clerkId
-    let user = await prisma.user.findUnique({
+    const user = await prisma.user.findUnique({
       where: { clerkId: clerk.id },
     });
 
@@ -116,7 +116,7 @@ export async function DELETE(
     }
 
     // Récupérer l'utilisateur de notre base de données basé sur le clerkId
-    let user = await prisma.user.findUnique({
+    const user = await prisma.user.findUnique({
       where: { clerkId: clerk.id },
     });
 
