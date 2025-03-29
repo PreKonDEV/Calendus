@@ -1,7 +1,15 @@
 'use client';
 
 import { format } from 'date-fns';
-import { MapPin, Users, Edit, Plus, CheckCircle2, Circle, Trash2 } from 'lucide-react';
+import {
+  MapPin,
+  Users,
+  Edit,
+  Plus,
+  CheckCircle2,
+  Circle,
+  Trash2,
+} from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -44,7 +52,6 @@ export function DayDetailDialog({
   handleEventDelete,
   handleTaskDelete,
 }: DayDetailDialogProps) {
-
   const enhancedEvents = events.map((event) => ({
     ...event,
     location: event.location || 'No location specified',
@@ -55,9 +62,7 @@ export function DayDetailDialog({
     ],
   }));
 
-
   const sortedTasks = [...tasks].sort((a, b) => {
-
     if (a.completed !== b.completed) {
       return a.completed ? 1 : -1;
     }
@@ -130,9 +135,9 @@ export function DayDetailDialog({
                       </div>
 
                       <div className="flex gap-2">
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
+                        <Button
+                          variant="outline"
+                          size="sm"
                           className="flex-1"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -142,8 +147,8 @@ export function DayDetailDialog({
                           <Edit className="w-3 h-3 mr-2" />
                           Edit
                         </Button>
-                        <Button 
-                          variant="outline" 
+                        <Button
+                          variant="outline"
                           size="sm"
                           className="flex-1 text-destructive hover:text-destructive"
                           onClick={(e) => {
@@ -191,10 +196,7 @@ export function DayDetailDialog({
               {sortedTasks.length > 0 ? (
                 <div className="py-4 space-y-6">
                   {sortedTasks.map((task) => (
-                    <div
-                      key={task.id}
-                      className="space-y-3"
-                    >
+                    <div key={task.id} className="space-y-3">
                       <div className="flex items-start">
                         <div
                           className="mt-1 mr-2 cursor-pointer"
@@ -232,11 +234,11 @@ export function DayDetailDialog({
                           )}
                         </div>
                       </div>
-                      
+
                       <div className="flex gap-2 mt-2">
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
+                        <Button
+                          variant="outline"
+                          size="sm"
                           className="flex-1"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -246,8 +248,8 @@ export function DayDetailDialog({
                           <Edit className="w-3 h-3 mr-2" />
                           Edit
                         </Button>
-                        <Button 
-                          variant="outline" 
+                        <Button
+                          variant="outline"
                           size="sm"
                           className="flex-1 text-destructive hover:text-destructive"
                           onClick={(e) => {
@@ -259,7 +261,7 @@ export function DayDetailDialog({
                           Supprimer
                         </Button>
                       </div>
-                      
+
                       <Separator />
                     </div>
                   ))}

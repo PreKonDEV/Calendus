@@ -11,7 +11,7 @@ export async function GET() {
 
     // Récupérer l'utilisateur de notre base de données basé sur le clerkId
     let user = await prisma.user.findUnique({
-      where: { clerkId: clerk.id }
+      where: { clerkId: clerk.id },
     });
 
     // Si l'utilisateur n'existe pas encore, le créer
@@ -20,8 +20,9 @@ export async function GET() {
         data: {
           clerkId: clerk.id,
           email: clerk.emailAddresses[0]?.emailAddress || '',
-          name: `${clerk.firstName || ''} ${clerk.lastName || ''}`.trim() || null,
-        }
+          name:
+            `${clerk.firstName || ''} ${clerk.lastName || ''}`.trim() || null,
+        },
       });
     }
 
@@ -41,6 +42,8 @@ export async function GET() {
     return NextResponse.json(ruleSets);
   } catch (error: any) {
     console.error('Error fetching rule sets:', error);
-    return new NextResponse(`Internal Server Error: ${error.message}`, { status: 500 });
+    return new NextResponse(`Internal Server Error: ${error.message}`, {
+      status: 500,
+    });
   }
-} 
+}

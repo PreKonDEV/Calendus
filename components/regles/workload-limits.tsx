@@ -1,17 +1,24 @@
-"use client"
+'use client';
 
-import { useState, useEffect } from "react"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
-import { Slider } from "@/components/ui/slider"
-import { Input } from "@/components/ui/input"
-import { toast } from "@/hooks/use-toast"
-import { useRules } from "../context/rules-context"
-import { Save } from "lucide-react"
+import { useState, useEffect } from 'react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Slider } from '@/components/ui/slider';
+import { Input } from '@/components/ui/input';
+import { toast } from '@/hooks/use-toast';
+import { useRules } from '../context/rules-context';
+import { Save } from 'lucide-react';
 
 export function WorkloadLimits() {
-  const { activeRuleSet, updateWorkload } = useRules()
+  const { activeRuleSet, updateWorkload } = useRules();
 
   // Default workload settings
   const defaultWorkload = {
@@ -20,44 +27,53 @@ export function WorkloadLimits() {
     maxConsecutiveHours: 0,
     maxHoursPerWeek: 0,
     stressLevel: 0,
-  }
+  };
 
-  const [localWorkload, setLocalWorkload] = useState(activeRuleSet?.rules.workload || defaultWorkload)
+  const [localWorkload, setLocalWorkload] = useState(
+    activeRuleSet?.rules.workload || defaultWorkload,
+  );
 
   // Update local state when active rule set changes
   useEffect(() => {
     if (activeRuleSet) {
-      setLocalWorkload(activeRuleSet.rules.workload)
+      setLocalWorkload(activeRuleSet.rules.workload);
     } else {
-      setLocalWorkload(defaultWorkload)
+      setLocalWorkload(defaultWorkload);
     }
-  }, [activeRuleSet])
+  }, [activeRuleSet]);
 
-  const handleNumberChange = (key: keyof typeof localWorkload, value: number) => {
+  const handleNumberChange = (
+    key: keyof typeof localWorkload,
+    value: number,
+  ) => {
     setLocalWorkload((prev) => ({
       ...prev,
       [key]: value,
-    }))
-  }
+    }));
+  };
 
   const handleSave = () => {
-    if (!activeRuleSet) return
+    if (!activeRuleSet) return;
 
-    updateWorkload(localWorkload)
+    updateWorkload(localWorkload);
     toast({
-      title: "Workload limits saved",
-      description: "Your workload limit settings have been updated.",
-    })
-  }
+      title: 'Workload limits saved',
+      description: 'Your workload limit settings have been updated.',
+    });
+  };
 
-  const hasChanges = activeRuleSet && JSON.stringify(localWorkload) !== JSON.stringify(activeRuleSet.rules.workload)
+  const hasChanges =
+    activeRuleSet &&
+    JSON.stringify(localWorkload) !==
+      JSON.stringify(activeRuleSet.rules.workload);
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Workload Limits</CardTitle>
         <CardDescription>
-          Set limits on your daily and weekly workload to prevent burnout and maintain productivity.
+          Set limits on your daily and weekly workload to prevent burnout and
+          maintain productivity.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-8">
@@ -70,7 +86,12 @@ export function WorkloadLimits() {
               min={1}
               max={20}
               value={localWorkload.maxEventsPerDay}
-              onChange={(e) => handleNumberChange("maxEventsPerDay", Number.parseInt(e.target.value))}
+              onChange={(e) =>
+                handleNumberChange(
+                  'maxEventsPerDay',
+                  Number.parseInt(e.target.value),
+                )
+              }
               className="w-20"
             />
             <Slider
@@ -78,7 +99,9 @@ export function WorkloadLimits() {
               min={1}
               max={20}
               step={1}
-              onValueChange={(value) => handleNumberChange("maxEventsPerDay", value[0])}
+              onValueChange={(value) =>
+                handleNumberChange('maxEventsPerDay', value[0])
+              }
               className="flex-1"
             />
           </div>
@@ -97,7 +120,12 @@ export function WorkloadLimits() {
               max={120}
               step={5}
               value={localWorkload.minGapBetweenEvents}
-              onChange={(e) => handleNumberChange("minGapBetweenEvents", Number.parseInt(e.target.value))}
+              onChange={(e) =>
+                handleNumberChange(
+                  'minGapBetweenEvents',
+                  Number.parseInt(e.target.value),
+                )
+              }
               className="w-20"
             />
             <Slider
@@ -105,11 +133,15 @@ export function WorkloadLimits() {
               min={0}
               max={120}
               step={5}
-              onValueChange={(value) => handleNumberChange("minGapBetweenEvents", value[0])}
+              onValueChange={(value) =>
+                handleNumberChange('minGapBetweenEvents', value[0])
+              }
               className="flex-1"
             />
           </div>
-          <p className="text-sm text-muted-foreground">Set a buffer time between consecutive events.</p>
+          <p className="text-sm text-muted-foreground">
+            Set a buffer time between consecutive events.
+          </p>
         </div>
 
         <div className="space-y-2">
@@ -121,7 +153,12 @@ export function WorkloadLimits() {
               min={1}
               max={12}
               value={localWorkload.maxConsecutiveHours}
-              onChange={(e) => handleNumberChange("maxConsecutiveHours", Number.parseInt(e.target.value))}
+              onChange={(e) =>
+                handleNumberChange(
+                  'maxConsecutiveHours',
+                  Number.parseInt(e.target.value),
+                )
+              }
               className="w-20"
             />
             <Slider
@@ -129,7 +166,9 @@ export function WorkloadLimits() {
               min={1}
               max={12}
               step={1}
-              onValueChange={(value) => handleNumberChange("maxConsecutiveHours", value[0])}
+              onValueChange={(value) =>
+                handleNumberChange('maxConsecutiveHours', value[0])
+              }
               className="flex-1"
             />
           </div>
@@ -147,7 +186,12 @@ export function WorkloadLimits() {
               min={1}
               max={80}
               value={localWorkload.maxHoursPerWeek}
-              onChange={(e) => handleNumberChange("maxHoursPerWeek", Number.parseInt(e.target.value))}
+              onChange={(e) =>
+                handleNumberChange(
+                  'maxHoursPerWeek',
+                  Number.parseInt(e.target.value),
+                )
+              }
               className="w-20"
             />
             <Slider
@@ -155,11 +199,15 @@ export function WorkloadLimits() {
               min={1}
               max={80}
               step={1}
-              onValueChange={(value) => handleNumberChange("maxHoursPerWeek", value[0])}
+              onValueChange={(value) =>
+                handleNumberChange('maxHoursPerWeek', value[0])
+              }
               className="flex-1"
             />
           </div>
-          <p className="text-sm text-muted-foreground">Set a weekly limit for total scheduled event hours.</p>
+          <p className="text-sm text-muted-foreground">
+            Set a weekly limit for total scheduled event hours.
+          </p>
         </div>
 
         <div className="space-y-2">
@@ -171,7 +219,9 @@ export function WorkloadLimits() {
               min={0}
               max={100}
               step={10}
-              onValueChange={(value) => handleNumberChange("stressLevel", value[0])}
+              onValueChange={(value) =>
+                handleNumberChange('stressLevel', value[0])
+              }
             />
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>Low Stress</span>
@@ -185,12 +235,15 @@ export function WorkloadLimits() {
         </div>
       </CardContent>
       <CardFooter>
-        <Button onClick={handleSave} disabled={!hasChanges} className="flex items-center gap-2">
+        <Button
+          onClick={handleSave}
+          disabled={!hasChanges}
+          className="flex items-center gap-2"
+        >
           <Save className="h-4 w-4" />
           Save Changes
         </Button>
       </CardFooter>
     </Card>
-  )
+  );
 }
-

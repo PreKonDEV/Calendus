@@ -8,12 +8,14 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useRef, useState } from 'react';
 import { RequestImportCalendarPayload } from '@/app/api/import-calendar/route';
+import { CreateCalendarModal } from '@/components/create-calendar-modal';
 
 interface SidebarProps {
   open: boolean;
   setOpen: (open: boolean) => void;
   currentView?: 'month' | 'week' | 'day' | 'tasks';
   onViewChange?: (view: 'month' | 'week' | 'day' | 'tasks') => void;
+  onCalendarChange?: (calendarId: number) => void;
 }
 
 export function Sidebar({
@@ -21,23 +23,48 @@ export function Sidebar({
   setOpen,
   currentView = 'month',
   onViewChange,
+  onCalendarChange,
 }: SidebarProps) {
+  const [isCreateCalendarOpen, setIsCreateCalendarOpen] = useState(false);
+  const handleCreateCalendar = async (calendarName: string, calendarDescription: string, calendarColor: string) => {
+    fetch('/api/create_calendar', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        calendarName,
+        calendarDescription,
+        calendarColor
+      }),
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Failed to create calendar');
+        }
+        return response.json();
+      }
+      )
+      .then((data) => {
+        console.log('Calendar created:', data);
+        onCalendarChange?.(data.calendarId); // Call the onCalendarChange callback with the new calendar ID
+      }
+      )
+  }
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const _myCalendars = [
     { id: 1, name: 'Personal', color: '#4582ec' },
     { id: 2, name: 'Work', color: '#2fb344' },
   ];
-
 
   const _otherCalendars = [
     { id: 3, name: 'Birthdays', color: '#f0ad4e' },
     { id: 4, name: 'Holidays', color: '#d9534f' },
   ];
 
-
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isImporting, setIsImporting] = useState(false);
-
 
   const handleViewChange = (view: 'month' | 'week' | 'day' | 'tasks') => {
     if (onViewChange) {
@@ -45,7 +72,12 @@ export function Sidebar({
     }
   };
 
+  // Function to handle calendar creation
+  const handleCreateCalendarClick = () => {
+    setIsCreateCalendarOpen(true);
+  };
 
+  // Function to handle file selection and import
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -61,14 +93,12 @@ export function Sidebar({
         },
         body: JSON.stringify({
           icsString: fileContent,
-
         } as RequestImportCalendarPayload),
       });
 
       if (!response.ok) {
         throw new Error('Failed to import calendar');
       }
-
 
       window.location.reload();
     } catch (error) {
@@ -82,7 +112,6 @@ export function Sidebar({
     }
   };
 
-
   const readFileAsText = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -91,7 +120,6 @@ export function Sidebar({
       reader.readAsText(file);
     });
   };
-
 
   const handleImportClick = () => {
     fileInputRef.current?.click();
@@ -107,6 +135,16 @@ export function Sidebar({
         accept=".ics"
         className="hidden"
       />
+
+      {/* Render the CreateCalendarModal */}
+      {isCreateCalendarOpen && (
+      <CreateCalendarModal
+        isOpen={isCreateCalendarOpen}
+        onClose={() => setIsCreateCalendarOpen(false)}
+        onCreate={handleCreateCalendar}
+        onError={(error) => console.error('Error creating calendar:', error)}
+      />
+    )}
 
       {/* Bouton de fermeture sur mobile*/}
       {open && (
@@ -139,10 +177,13 @@ export function Sidebar({
         </div>
 
         <div className="mt-6 space-y-2">
-          <Button className="justify-start w-full gap-2">
-            <PlusCircle className="w-4 h-4" />
+            <Button
+            className="w-full justify-start gap-2"
+            onClick={handleCreateCalendarClick}
+            >
+            <PlusCircle className="h-4 w-4" />
             Create
-          </Button>
+            </Button>
           <Button
             className="justify-start w-full gap-2"
             onClick={handleImportClick}

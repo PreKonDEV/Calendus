@@ -12,7 +12,7 @@ export async function POST(request: Request) {
 
     // Récupérer l'utilisateur de notre base de données basé sur le clerkId
     let user = await prisma.user.findUnique({
-      where: { clerkId: clerk.id }
+      where: { clerkId: clerk.id },
     });
 
     // Si l'utilisateur n'existe pas encore, le créer
@@ -21,16 +21,17 @@ export async function POST(request: Request) {
         data: {
           clerkId: clerk.id,
           email: clerk.emailAddresses[0]?.emailAddress || '',
-          name: `${clerk.firstName || ''} ${clerk.lastName || ''}`.trim() || null,
-        }
+          name:
+            `${clerk.firstName || ''} ${clerk.lastName || ''}`.trim() || null,
+        },
       });
     }
 
     const body: CreateRuleSetInput = await request.json();
 
-    console.log("User ID from DB:", user.id);
-    console.log("Clerk ID:", clerk.id);
-    console.log("Request body:", body);
+    console.log('User ID from DB:', user.id);
+    console.log('Clerk ID:', clerk.id);
+    console.log('Request body:', body);
 
     // Create the rule set with all its related data
     const ruleSet = await prisma.ruleSet.create({
@@ -66,22 +67,24 @@ export async function POST(request: Request) {
         maxConsecutiveRecurrences: body.maxConsecutiveRecurrences,
         // Create related records
         preferredDays: {
-          create: body.preferredDays && Array.isArray(body.preferredDays) 
-            ? body.preferredDays.map(day => ({
-                day: day.day,
-                preferred: day.preferred,
-              }))
-            : [],
+          create:
+            body.preferredDays && Array.isArray(body.preferredDays)
+              ? body.preferredDays.map((day) => ({
+                  day: day.day,
+                  preferred: day.preferred,
+                }))
+              : [],
         },
         timeBlocks: {
-          create: body.timeBlocks && Array.isArray(body.timeBlocks)
-            ? body.timeBlocks.map(block => ({
-                day: block.day,
-                startTime: block.startTime,
-                endTime: block.endTime,
-                available: block.available,
-              }))
-            : [],
+          create:
+            body.timeBlocks && Array.isArray(body.timeBlocks)
+              ? body.timeBlocks.map((block) => ({
+                  day: block.day,
+                  startTime: block.startTime,
+                  endTime: block.endTime,
+                  available: block.available,
+                }))
+              : [],
         },
       },
       include: {
@@ -93,6 +96,8 @@ export async function POST(request: Request) {
     return NextResponse.json(ruleSet);
   } catch (error: any) {
     console.error('Error creating rule set:', error);
-    return new NextResponse(`Internal Server Error: ${error.message}`, { status: 500 });
+    return new NextResponse(`Internal Server Error: ${error.message}`, {
+      status: 500,
+    });
   }
-} 
+}

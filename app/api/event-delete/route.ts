@@ -1,10 +1,7 @@
 import { NextResponse } from 'next/server';
 import { deleteEventFromCalendar } from '@/lib/prisma';
 import { currentUser } from '@clerk/nextjs/server';
-import {
-  FrontEndCalendar,
-  SimplifiedClerkUser,
-} from '@/types/calendus-type';
+import { FrontEndCalendar, SimplifiedClerkUser } from '@/types/calendus-type';
 import logger from '@/lib/logger';
 import { mapBackendCalendarToFrontend } from '@/lib/mapper-frontend-to-backend';
 
@@ -32,19 +29,13 @@ export async function POST(
 
   if (!eventId) {
     logger.error('Missing event ID');
-    return NextResponse.json(
-      { error: 'Missing event ID' },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: 'Missing event ID' }, { status: 400 });
   }
 
   try {
     logger.info(`Deleting event with id: ${eventId}`);
     const ret: FrontEndCalendar = mapBackendCalendarToFrontend(
-      await deleteEventFromCalendar(
-        eventId,
-        simplifiedUser,
-      ),
+      await deleteEventFromCalendar(eventId, simplifiedUser),
     );
     logger.info(
       `Deleted event with id: ${eventId} for user ${simplifiedUser.id} with email ${simplifiedUser.emailAddresses[0].emailAddress}`,
@@ -59,4 +50,4 @@ export async function POST(
       { status: 500 },
     );
   }
-} 
+}

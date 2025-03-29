@@ -68,18 +68,22 @@ export function EventForm({
 }: EventFormProps) {
   const [title, setTitle] = useState(initialEvent?.title || '');
   const [startDate, setStartDate] = useState<Date>(
-    initialEvent?.start ? new Date(initialEvent.start) : selectedDate || new Date()
+    initialEvent?.start
+      ? new Date(initialEvent.start)
+      : selectedDate || new Date(),
   );
   const [endDate, setEndDate] = useState<Date>(
-    initialEvent?.end ? new Date(initialEvent.end) : selectedDate || new Date()
+    initialEvent?.end ? new Date(initialEvent.end) : selectedDate || new Date(),
   );
   const [startTime, setStartTime] = useState(
-    initialEvent ? format(new Date(initialEvent.start), 'HH:mm') : '09:00'
+    initialEvent ? format(new Date(initialEvent.start), 'HH:mm') : '09:00',
   );
   const [endTime, setEndTime] = useState(
-    initialEvent ? format(new Date(initialEvent.end), 'HH:mm') : '10:00'
+    initialEvent ? format(new Date(initialEvent.end), 'HH:mm') : '10:00',
   );
-  const [color, setColor] = useState<FrontEndEventColor>(initialEvent?.color || 'bg-blue-500');
+  const [color, setColor] = useState<FrontEndEventColor>(
+    initialEvent?.color || 'bg-blue-500',
+  );
   const [location, setLocation] = useState(initialEvent?.location || '');
   const [description, setDescription] = useState(initialEvent?.description || '');
   const [type, setType] = useState<EventTaskType>(initialEvent?.type || 'OTHER');
@@ -161,9 +165,13 @@ export function EventForm({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[550px]">
         <DialogHeader>
-          <DialogTitle>{initialEvent ? 'Edit Event' : 'Create New Event'}</DialogTitle>
+          <DialogTitle>
+            {initialEvent ? 'Edit Event' : 'Create New Event'}
+          </DialogTitle>
           <DialogDescription>
-            {initialEvent ? 'Modify your event details' : 'Add details for your new calendar event'}
+            {initialEvent
+              ? 'Modify your event details'
+              : 'Add details for your new calendar event'}
           </DialogDescription>
         </DialogHeader>
 
@@ -372,7 +380,9 @@ export function EventForm({
               >
                 Annuler
               </Button>
-              <Button type="submit">{initialEvent ? 'Enregistrer' : 'Créer'}</Button>
+              <Button type="submit">
+                {initialEvent ? 'Enregistrer' : 'Créer'}
+              </Button>
             </div>
           </DialogFooter>
         </form>
