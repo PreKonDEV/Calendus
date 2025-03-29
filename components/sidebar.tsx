@@ -26,7 +26,11 @@ export function Sidebar({
   onCalendarChange,
 }: SidebarProps) {
   const [isCreateCalendarOpen, setIsCreateCalendarOpen] = useState(false);
-  const handleCreateCalendar = async (calendarName: string, calendarDescription: string, calendarColor: string) => {
+  const handleCreateCalendar = async (
+    calendarName: string,
+    calendarDescription: string,
+    calendarColor: string,
+  ) => {
     fetch('/api/create_calendar', {
       method: 'POST',
       headers: {
@@ -35,7 +39,7 @@ export function Sidebar({
       body: JSON.stringify({
         calendarName,
         calendarDescription,
-        calendarColor
+        calendarColor,
       }),
     })
       .then((response) => {
@@ -43,14 +47,12 @@ export function Sidebar({
           throw new Error('Failed to create calendar');
         }
         return response.json();
-      }
-      )
+      })
       .then((data) => {
         console.log('Calendar created:', data);
         onCalendarChange?.(data.calendarId); // Call the onCalendarChange callback with the new calendar ID
-      }
-      )
-  }
+      });
+  };
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const _myCalendars = [
@@ -138,13 +140,13 @@ export function Sidebar({
 
       {/* Render the CreateCalendarModal */}
       {isCreateCalendarOpen && (
-      <CreateCalendarModal
-        isOpen={isCreateCalendarOpen}
-        onClose={() => setIsCreateCalendarOpen(false)}
-        onCreate={handleCreateCalendar}
-        onError={(error) => console.error('Error creating calendar:', error)}
-      />
-    )}
+        <CreateCalendarModal
+          isOpen={isCreateCalendarOpen}
+          onClose={() => setIsCreateCalendarOpen(false)}
+          onCreate={handleCreateCalendar}
+          onError={(error) => console.error('Error creating calendar:', error)}
+        />
+      )}
 
       {/* Bouton de fermeture sur mobile*/}
       {open && (
@@ -177,13 +179,13 @@ export function Sidebar({
         </div>
 
         <div className="mt-6 space-y-2">
-            <Button
+          <Button
             className="w-full justify-start gap-2"
             onClick={handleCreateCalendarClick}
-            >
+          >
             <PlusCircle className="h-4 w-4" />
             Create
-            </Button>
+          </Button>
           <Button
             className="justify-start w-full gap-2"
             onClick={handleImportClick}

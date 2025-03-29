@@ -1,7 +1,12 @@
 import { IcsCalendar, IcsEvent } from 'ts-ics';
 import { User, CalendarPair, GlobalCalendar, Prisma } from '@prisma/client';
 
-export type EventTaskType = 'WORK' | 'ENTERTAINMENT' | 'HEALTH' | 'SCHOOL' | 'OTHER';
+export type EventTaskType =
+  | 'WORK'
+  | 'ENTERTAINMENT'
+  | 'HEALTH'
+  | 'SCHOOL'
+  | 'OTHER';
 
 // Interface for front-end event
 export interface FrontEndEvent {

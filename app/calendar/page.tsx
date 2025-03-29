@@ -206,7 +206,7 @@ export default function CalendarPage() {
     if (!isSignedIn) {
       router.push('/landing');
     }
-  }, [isSignedIn, router])
+  }, [isSignedIn, router]);
 
   useEffect(() => {
     const fetchCalendar = async () => {

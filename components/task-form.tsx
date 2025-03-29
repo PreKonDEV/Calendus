@@ -30,7 +30,11 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
-import { FrontEndTask, FrontEndEventColor, EventTaskType } from '@/types/calendus-type';
+import {
+  FrontEndTask,
+  FrontEndEventColor,
+  EventTaskType,
+} from '@/types/calendus-type';
 import { id } from 'date-fns/locale';
 
 const colorOptions = [
@@ -88,9 +92,7 @@ export function TaskForm({
   const [durationInHours, setDurationInHours] = useState<number>(
     initialTask?.durationInHours ?? 0,
   );
-  const [type, setType] = useState<EventTaskType>(
-    initialTask?.type || 'OTHER',
-  );
+  const [type, setType] = useState<EventTaskType>(initialTask?.type || 'OTHER');
 
   // Update internal state when selectedDate changes
   useEffect(() => {

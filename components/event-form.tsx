@@ -29,7 +29,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { FrontEndEvent, FrontEndEventColor, EventTaskType } from '@/types/calendus-type';
+import {
+  FrontEndEvent,
+  FrontEndEventColor,
+  EventTaskType,
+} from '@/types/calendus-type';
 
 const colorOptions = [
   { value: 'bg-blue-500', label: 'Blue' },
@@ -85,8 +89,12 @@ export function EventForm({
     initialEvent?.color || 'bg-blue-500',
   );
   const [location, setLocation] = useState(initialEvent?.location || '');
-  const [description, setDescription] = useState(initialEvent?.description || '');
-  const [type, setType] = useState<EventTaskType>(initialEvent?.type || 'OTHER');
+  const [description, setDescription] = useState(
+    initialEvent?.description || '',
+  );
+  const [type, setType] = useState<EventTaskType>(
+    initialEvent?.type || 'OTHER',
+  );
 
   useEffect(() => {
     if (initialEvent) {
