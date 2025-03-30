@@ -124,7 +124,7 @@ model CreatedTask {
   dueDate       DateTime
   completed     Boolean
   color         String?
-  durationInHours  Int?
+  durationInHours  Int @default(1)
   type    EventTaskType    @default(OTHER)
 
   // Relationship to CalendarPair

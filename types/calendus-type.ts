@@ -109,3 +109,60 @@ export interface SimplifiedClerkUser {
   emailAddresses: { emailAddress: string }[];
   fullName?: string;
 }
+
+export type TimeBlock = {
+  day: string;
+  startTime: string;
+  endTime: string;
+}
+
+export type PreferredDay = {
+  id: string;
+  day: string;
+  preferred: boolean;
+}
+
+export type RuleSet = {
+  id: string;
+  name: string;
+  createdAt: Date;
+  updatedAt: Date;
+  userId: string;
+
+  // General Constraints
+  allowOverrides: boolean;
+  respectHolidays: boolean;
+  autoAdjustWorkload: boolean;
+  prioritizeDeadlines: boolean;
+
+  // Workload Limits
+  maxEventsPerDay: number;
+  minGapBetweenEvents: number;
+  maxConsecutiveHours: number;
+  maxHoursPerWeek: number;
+  stressLevel: number;
+
+  // Preferences
+  preferredTimeOfDay: string;
+
+  // Lunch Break Settings
+  lunchBreakEnabled: boolean;
+  lunchBreakStart?: string | null;
+  lunchBreakEnd?: string | null;
+
+  // Focus Time Settings
+  focusTimeEnabled: boolean;
+  focusTimeStart?: string | null;
+  focusTimeEnd?: string | null;
+
+  // Overlapping & Recurrence Settings
+  allowOverlapping: boolean;
+  overlapStrategy: string;
+  maxRecurrences: string;
+  limitConsecutiveRecurrences: boolean;
+  maxConsecutiveRecurrences: string;
+
+  // Relationships
+  preferredDays: PreferredDay[];
+  timeBlocks: TimeBlock[];
+}

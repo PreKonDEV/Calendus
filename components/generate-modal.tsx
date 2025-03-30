@@ -5,10 +5,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Label } from '@/components/ui/label';
 import { Select, SelectTrigger, SelectItem, SelectValue, SelectContent } from '@/components/ui/select';
 import { FrontEndTask } from '@/types/calendus-type';
+import { useState } from 'react';
 
 interface GenerateModalProps {
   onOpenChange: (open: boolean) => void;
   onSubmit: () => void;
+  onGenerate: (taskId:string, ruleSetId:string) =>void;
   tasks : FrontEndTask[];
   ruleSets: { id: string; name: string }[];
 }
@@ -26,7 +28,9 @@ interface GenerateModalProps {
     * 
  */
 export function GenerateModal(props: GenerateModalProps) {
-    const { onOpenChange, onSubmit, tasks, ruleSets} = props;
+    const { onOpenChange, onSubmit, tasks, ruleSets, onGenerate} = props;
+    const [selectedTask, setSelectedTask] = useState<string | null>(null);
+    const [selectedRuleSet, setSelectedRuleSet] = useState<string | null>(null);
     return (
         <Dialog open={true} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-[550px]">
@@ -41,13 +45,9 @@ export function GenerateModal(props: GenerateModalProps) {
 
             <form onSubmit={onSubmit} className="py-4 space-y-4">
                 <Label>Select Task </Label>
-                <Select>
+                <Select onValueChange={(value) => setSelectedTask(value)}>
                 <SelectTrigger>
-                    {tasks.map((task) => (
-                        <SelectValue key={task.id} >
-                            {task.title}
-                        </SelectValue>
-                    ))}
+                    <SelectValue placeholder="Select a task" />
                 </SelectTrigger>
                 <SelectContent>
                     {tasks.map((task) => (
@@ -57,14 +57,12 @@ export function GenerateModal(props: GenerateModalProps) {
                     ))}
                 </SelectContent>
                 </Select>
-                <Label> Select Rulsets to apply </Label>
-                <Select>
+                {!selectedTask && <p className="text-red-500 text-sm">Task is required.</p>}
+
+                <Label> Select Rulesets to apply </Label>
+                <Select onValueChange={(value) => setSelectedRuleSet(value)}>
                 <SelectTrigger>
-                    {ruleSets.map((ruleSet) => (
-                        <SelectValue key={ruleSet.id}>
-                            {ruleSet.name}
-                        </SelectValue>
-                    ))}
+                    <SelectValue placeholder="Select a ruleset" />
                 </SelectTrigger>
                 <SelectContent>
                     {ruleSets.map((ruleSet) => (
@@ -74,7 +72,7 @@ export function GenerateModal(props: GenerateModalProps) {
                     ))}
                 </SelectContent>
                 </Select>
-            </form>     
+                {!selectedRuleSet && <p className="text-red-500 text-sm">Ruleset is required.</p>}
             <DialogFooter>
                 <Button
                 type="button"
@@ -83,11 +81,11 @@ export function GenerateModal(props: GenerateModalProps) {
                 >
                 Cancel
                 </Button>
-                <Button type="submit">
+                <Button type="submit" onClick={() => onGenerate(selectedTask!, selectedRuleSet!)}>
                     Submit
                 </Button>
             </DialogFooter>
-            
+            </form>   
         </DialogContent>
         </Dialog>
     );

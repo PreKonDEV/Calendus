@@ -10,7 +10,6 @@ import { GenerateModal } from '@/components/generate-modal';
 import {
   Sheet,
   SheetContent,
-  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
@@ -85,6 +84,22 @@ export function RightSidebar({ children, tasks }: RightSidebarProps) {
 
   // Generate logic
   const [showGenerateModal, setShowGenerateModal] = useState(false);
+  const handleGenerate = async (taskId:string, ruleSetId:string) => {
+    try {
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({taskId: taskId, ruleSetId: ruleSetId}),
+      });
+      if (!response.ok) throw new Error('Failed to generate');
+      const data = await response.json();
+      console.log('Generated data:', data);
+    } catch (error) {
+      console.error('Error generating:', error);
+    }
+  };
 
   return (
     <div className="relative flex w-full h-full">
@@ -205,6 +220,7 @@ export function RightSidebar({ children, tasks }: RightSidebarProps) {
               tasks={tasks}
               ruleSets ={ruleSets}
               onOpenChange={setShowGenerateModal}
+              onGenerate={handleGenerate}
               onSubmit={() => setShowGenerateModal(false)}
             />
           )}
