@@ -94,9 +94,9 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(ruleSet);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error creating rule set:', error);
-    return new NextResponse(`Internal Server Error: ${error.message}`, {
+    return new NextResponse(`Internal Server Error: ${error}`, {
       status: 500,
     });
   }

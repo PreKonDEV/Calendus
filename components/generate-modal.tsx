@@ -5,7 +5,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Label } from '@/components/ui/label';
 import { Select, SelectTrigger, SelectItem, SelectValue, SelectContent } from '@/components/ui/select';
 import { FrontEndTask } from '@/types/calendus-type';
-import { useState } from 'react';
 
 interface GenerateModalProps {
   onOpenChange: (open: boolean) => void;
@@ -28,12 +27,6 @@ interface GenerateModalProps {
  */
 export function GenerateModal(props: GenerateModalProps) {
     const { onOpenChange, onSubmit, tasks, ruleSets} = props;
-    const [selectedTask, setSelectedTask] = useState<FrontEndTask | null>(null);
-    const [selectedRuleSet, setSelectedRuleSet] = useState<string | null>(null);
-    console.log(tasks);
-    console.log(ruleSets);
-    console.log(tasks.map((task) => task.title));
-    console.log(ruleSets.map((ruleSet) => ruleSet.name));
     return (
         <Dialog open={true} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-[550px]">
@@ -67,14 +60,14 @@ export function GenerateModal(props: GenerateModalProps) {
                 <Label> Select Rulsets to apply </Label>
                 <Select>
                 <SelectTrigger>
-                    {props.ruleSets.map((ruleSet) => (
+                    {ruleSets.map((ruleSet) => (
                         <SelectValue key={ruleSet.id}>
                             {ruleSet.name}
                         </SelectValue>
                     ))}
                 </SelectTrigger>
                 <SelectContent>
-                    {props.ruleSets.map((ruleSet) => (
+                    {ruleSets.map((ruleSet) => (
                         <SelectItem key={ruleSet.id} value={ruleSet.id}>
                             {ruleSet.name}
                         </SelectItem>

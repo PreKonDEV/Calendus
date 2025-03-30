@@ -97,9 +97,9 @@ export async function PUT(
     });
 
     return NextResponse.json(ruleSet);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error updating rule set:', error);
-    return new NextResponse(`Internal Server Error: ${error.message}`, {
+    return new NextResponse(`Internal Server Error: ${error}`, {
       status: 500,
     });
   }
@@ -134,9 +134,9 @@ export async function DELETE(
     });
 
     return new NextResponse(null, { status: 204 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error deleting rule set:', error);
-    return new NextResponse(`Internal Server Error: ${error.message}`, {
+    return new NextResponse(`Internal Server Error: ${error}`, {
       status: 500,
     });
   }
