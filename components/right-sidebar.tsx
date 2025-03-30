@@ -5,14 +5,23 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { useChat } from '@ai-sdk/react';
 import { Input } from '@/components/ui/input';
+import { GenerateModal } from '@/components/generate-modal';
 
 import {
   Sheet,
   SheetContent,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { ChevronLeft, ChevronRight, Plus, Trash2, Edit } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Trash2,
+  Edit,
+} from 'lucide-react';
+import { FrontEndTask } from '@/types/calendus-type';
 import { RulesModal } from '@/components/regles/rules-modal';
 import { cn } from '@/lib/utils';
 import { RuleSet } from '@/types/rules';
@@ -21,9 +30,10 @@ import { format } from 'date-fns';
 
 interface RightSidebarProps {
   children: React.ReactNode;
+  tasks: FrontEndTask[];
 }
 
-export function RightSidebar({ children }: RightSidebarProps) {
+export function RightSidebar({ children, tasks }: RightSidebarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [showRulesModal, setShowRulesModal] = useState(false);
   const [showRules, setShowRules] = useState(true);
@@ -73,6 +83,8 @@ export function RightSidebar({ children }: RightSidebarProps) {
     key: process.env.OPENAI_API_KEY || ''
   });
 
+  // Generate logic
+  const [showGenerateModal, setShowGenerateModal] = useState(false);
 
   return (
     <div className="relative flex w-full h-full">
@@ -186,7 +198,29 @@ export function RightSidebar({ children }: RightSidebarProps) {
               </form>
             </ScrollArea>
           )}
+          
+
+          {showGenerateModal && (
+            <GenerateModal
+              tasks={tasks}
+              ruleSets ={ruleSets}
+              onOpenChange={setShowGenerateModal}
+              onSubmit={() => setShowGenerateModal(false)}
+            />
+          )}
+          <Button
+              variant="outline"
+              className="justify-start w-full gap-2 mt-4"
+              onClick={() => {
+                setShowGenerateModal(true);
+              }}
+            >
+              <Plus className="w-4 h-4" />
+              Générer
+            </Button>
         </SheetContent>
+          
+
       </Sheet>
 
       <Button

@@ -398,10 +398,13 @@ export default function CalendarPage() {
   };
 
   const getTasksForDay = (day: Date): FrontEndTask[] => {
-    return tasks.filter((task) => {
-      const taskDate = new Date(task.dueDate);
-      return isSameDay(taskDate, day);
-    });
+    if (tasks) {
+      return tasks.filter((task) => {
+        const taskDate = new Date(task.dueDate);
+        return isSameDay(taskDate, day);
+      });
+    }
+    return [];
   };
 
   useEffect(() => {
@@ -488,7 +491,9 @@ export default function CalendarPage() {
         onViewChange={setCurrentView}
       />
 
-      <RightSidebar>
+      <RightSidebar
+      tasks={tasks}
+      >
         <main className="flex flex-col flex-1 overflow-hidden">
           <div className="flex flex-col h-full">
             {/* Calendar Header */}

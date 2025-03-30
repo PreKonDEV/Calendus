@@ -1,5 +1,4 @@
-import { IcsCalendar, IcsEvent } from 'ts-ics';
-import { User, CalendarPair, GlobalCalendar, Prisma } from '@prisma/client';
+import { User, CalendarPair, GlobalCalendar } from '@prisma/client';
 
 export type EventTaskType =
   | 'WORK'
