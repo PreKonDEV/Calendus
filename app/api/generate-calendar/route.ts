@@ -43,6 +43,25 @@ export async function POST(request: Request) {
       );
     }
 
+    try {
+      // First, delete all existing generated events for this calendar pair
+      console.log(
+        `Deleting existing generated events for calendar pair: ${calendarId}`,
+      );
+      const deletetedResult = await prisma.generatedEvent.deleteMany({
+        where: {
+          calendarPairId: calendarId,
+        },
+      });
+      console.log(`Deleted ${deletetedResult.count} generated events`);
+    } catch (error) {
+      console.error('Error deleting existing generated events:', error);
+      return NextResponse.json(
+        { error: 'Failed to delete existing generated events' },
+        { status: 500 },
+      );
+    }
+
     // Parse dates
     const parsedStartDate = new Date(startDate);
     const parsedEndDate = new Date(endDate);

@@ -23,7 +23,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   // Assuming you have a function to generate the task schedule
-  const generatedEvents = await generateTaskSchedule(taskId, ruleSetId);
   const calendarPairId = await prisma.createdTask.findFirst({
     where: {
       id: taskId,
@@ -38,6 +37,25 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       { status: 404 },
     );
   }
+  try {
+    // First, delete all existing generated events for this calendar pair
+    console.log(
+      `Deleting existing generated events for calendar pair: ${calendarPairId.calendarPairId}`,
+    );
+    const deletetedResult = await prisma.generatedEvent.deleteMany({
+      where: {
+        calendarPairId: calendarPairId.calendarPairId,
+      },
+    });
+    console.log(`Deleted ${deletetedResult.count} generated events`);
+  } catch (error) {
+    console.error('Error deleting existing generated events:', error);
+    return NextResponse.json(
+      { error: 'Failed to delete existing generated events' },
+      { status: 500 },
+    );
+  }
+  const generatedEvents = await generateTaskSchedule(taskId, ruleSetId);
 
   try {
     for (const event of generatedEvents) {

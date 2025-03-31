@@ -319,27 +319,27 @@ export default function CalendarPage() {
     }
   };
 
-  // Add effect to check for active calendar changes
-  useEffect(() => {
-    const checkActiveCalendar = async () => {
-      if (isLoaded && user) {
-        try {
-          // This API call will use the current active calendar
-          await refreshCalendarData();
-        } catch (error) {
-          console.error('Error checking active calendar:', error);
-        }
-      }
-    };
+  // // Add effect to check for active calendar changes
+  // useEffect(() => {
+  //   const checkActiveCalendar = async () => {
+  //     if (isLoaded && user) {
+  //       try {
+  //         // This API call will use the current active calendar
+  //         await refreshCalendarData();
+  //       } catch (error) {
+  //         console.error('Error checking active calendar:', error);
+  //       }
+  //     }
+  //   };
 
-    // Initial check
-    checkActiveCalendar();
+  //   // Initial check
+  //   checkActiveCalendar();
 
-    // Set up polling to check for active calendar changes
-    const intervalId = setInterval(checkActiveCalendar, 60000); // Check every 10 seconds
+  //   // Set up polling to check for active calendar changes
+  //   const intervalId = setInterval(checkActiveCalendar, 60000); // Check every 10 seconds
 
-    return () => clearInterval(intervalId);
-  }, [isLoaded, user]);
+  //   return () => clearInterval(intervalId);
+  // }, [isLoaded, user]);
 
   // Replace the fetch calendar function with the new refresh function
   useEffect(() => {
