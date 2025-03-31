@@ -153,6 +153,7 @@ async function helperGetCalendar(calendarId: string): Promise<BackendCalendar> {
       color: (task.color as BackendEventColor) || 'bg-blue-500',
       durationInHours: task.durationInHours || 0,
       type: task.type || 'OTHER',
+      startBeforeDeadline: task.startBeforeDeadline || 0,
     })),
     generatedEvents: calendarPair.generatedEvents.map((event) => ({
       id: event.id,
@@ -175,6 +176,7 @@ async function helperGetCalendar(calendarId: string): Promise<BackendCalendar> {
       color: (task.color as BackendEventColor) || 'bg-blue-500',
       durationInHours: task.durationInHours || 0,
       type: task.type || 'OTHER',
+      startBeforeDeadline: 0,
     })),
   };
 }
@@ -374,6 +376,7 @@ export async function addTaskToCalendar(
         color: task.color || null,
         durationInHours: task.durationInHours || 0,
         type: task.type || 'OTHER',
+        startBeforeDeadline: task.startBeforeDeadline || 0,
       } as CreatedTask,
     });
     return helperGetCalendar(calendarId);
@@ -392,6 +395,16 @@ export async function updateTaskInCalendar(
     logger.info(
       `Updating task with id: ${task.id} for user ${simplifiedUser.fullName}`,
     );
+
+    // Log the task data for debugging
+    console.log('Task data for update:', task);
+    console.log(
+      'startBeforeDeadline value:',
+      task.startBeforeDeadline,
+      'type:',
+      typeof task.startBeforeDeadline,
+    );
+
     if (!simplifiedUser.id) {
       logger.error('No clerkId provided');
       throw new Error('No clerkId provided');
@@ -424,6 +437,7 @@ export async function updateTaskInCalendar(
         color: task.color || null,
         durationInHours: task.durationInHours || 0,
         type: task.type || 'OTHER',
+        startBeforeDeadline: task.startBeforeDeadline || 0,
       } as Partial<CreatedTask>,
     });
 
@@ -653,5 +667,46 @@ export async function getUserCalendars(
   } catch (error) {
     logger.error(`Error getting calendars for user ${clerkUser.id}: ${error}`);
     throw new Error('Error getting user calendars');
+  }
+}
+
+export async function deleteGeneratedTaskFromCalendar(
+  taskId: string,
+  simplifiedUser: SimplifiedClerkUser,
+  calendarId?: string,
+): Promise<BackendCalendar> {
+  try {
+    logger.info(
+      `Deleting generated task with id: ${taskId} for user ${simplifiedUser.fullName}`,
+    );
+    if (!simplifiedUser.id) {
+      logger.error('No clerkId provided');
+      throw new Error('No clerkId provided');
+    }
+    if (!taskId) {
+      logger.error('No task id provided');
+      throw new Error('No task id provided');
+    }
+
+    if (!calendarId) {
+      const user = await prisma.user.findUnique({
+        where: { clerkId: simplifiedUser.id },
+        select: { calendarPairs: { take: 1, select: { id: true } } },
+      });
+      if (!user || user.calendarPairs.length === 0) {
+        logger.error('No calendar found');
+        throw new Error('No calendarId provided');
+      }
+      calendarId = user.calendarPairs[0].id;
+    }
+
+    await prisma.generatedTask.delete({
+      where: { id: taskId },
+    });
+
+    return helperGetCalendar(calendarId);
+  } catch (error) {
+    logger.error(`Error deleting generated task from calendar: ${error}`);
+    throw new Error('Failed to delete generated task from calendar');
   }
 }

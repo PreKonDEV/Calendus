@@ -29,6 +29,7 @@ export type FrontEndTask = {
   color: FrontEndEventColor;
   durationInHours: number | null;
   type: EventTaskType;
+  startBeforeDeadline: number; // Number of weeks before deadline to start the task
 };
 
 export type FrontEndGeneratedEvent = FrontEndEvent;
@@ -86,6 +87,7 @@ export type BackendTask = {
   completed: boolean;
   durationInHours: number | null;
   type: EventTaskType;
+  startBeforeDeadline: number; // Number of weeks before deadline to start the task
 };
 
 export type BackendCalendar = {
