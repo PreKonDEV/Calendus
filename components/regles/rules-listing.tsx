@@ -17,7 +17,13 @@ import {
 } from '@/components/ui/collapsible';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { toast } from '@/components/ui/use-toast';
 import { RulesModal } from './rules-modal';
 import {
@@ -41,8 +47,11 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 export function RulesListing() {
-  const { ruleSets, createNewRuleSet, deleteRuleSet, setActiveRuleSet } = useRules();
-  const [expandedSections, setExpandedSections] = useState<Record<string, Set<string>>>({});
+  const { ruleSets, createNewRuleSet, deleteRuleSet, setActiveRuleSet } =
+    useRules();
+  const [expandedSections, setExpandedSections] = useState<
+    Record<string, Set<string>>
+  >({});
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -208,16 +217,22 @@ export function RulesListing() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => openViewModal(ruleSet)}>
+                        <DropdownMenuItem
+                          onClick={() => openViewModal(ruleSet)}
+                        >
                           View Details
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => openEditModal(ruleSet)}>
+                        <DropdownMenuItem
+                          onClick={() => openEditModal(ruleSet)}
+                        >
                           Edit Rule Set
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           className="text-destructive"
-                          onClick={() => handleDeleteRuleSet(ruleSet.id, ruleSet.name)}
+                          onClick={() =>
+                            handleDeleteRuleSet(ruleSet.id, ruleSet.name)
+                          }
                         >
                           Delete Rule Set
                         </DropdownMenuItem>
@@ -226,12 +241,14 @@ export function RulesListing() {
                   </div>
                 </div>
                 <CardDescription className="text-xs">
-                  Last updated {new Date(ruleSet.updatedAt).toLocaleDateString()}
+                  Last updated{' '}
+                  {new Date(ruleSet.updatedAt).toLocaleDateString()}
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-0">
                 <Collapsible className="border-t">
-                  <CollapsibleTrigger className="flex items-center justify-between w-full p-4 text-left"
+                  <CollapsibleTrigger
+                    className="flex items-center justify-between w-full p-4 text-left"
                     onClick={() => toggleSection(ruleSet.id, 'summary')}
                   >
                     <div className="flex items-center gap-2">
@@ -250,25 +267,35 @@ export function RulesListing() {
                         <dt className="text-sm font-medium text-muted-foreground">
                           Max Events Per Day
                         </dt>
-                        <dd className="text-sm font-semibold">{ruleSet.maxEventsPerDay || 'Not set'}</dd>
+                        <dd className="text-sm font-semibold">
+                          {ruleSet.maxEventsPerDay || 'Not set'}
+                        </dd>
                       </div>
                       <div>
                         <dt className="text-sm font-medium text-muted-foreground">
                           Min Gap Between Events
                         </dt>
-                        <dd className="text-sm font-semibold">{ruleSet.minGapBetweenEvents ? `${ruleSet.minGapBetweenEvents} minutes` : 'Not set'}</dd>
+                        <dd className="text-sm font-semibold">
+                          {ruleSet.minGapBetweenEvents
+                            ? `${ruleSet.minGapBetweenEvents} minutes`
+                            : 'Not set'}
+                        </dd>
                       </div>
                       <div>
                         <dt className="text-sm font-medium text-muted-foreground">
                           Max Consecutive Hours
                         </dt>
-                        <dd className="text-sm font-semibold">{ruleSet.maxConsecutiveHours || 'Not set'}</dd>
+                        <dd className="text-sm font-semibold">
+                          {ruleSet.maxConsecutiveHours || 'Not set'}
+                        </dd>
                       </div>
                       <div>
                         <dt className="text-sm font-medium text-muted-foreground">
                           Max Hours Per Week
                         </dt>
-                        <dd className="text-sm font-semibold">{ruleSet.maxHoursPerWeek || 'Not set'}</dd>
+                        <dd className="text-sm font-semibold">
+                          {ruleSet.maxHoursPerWeek || 'Not set'}
+                        </dd>
                       </div>
                     </dl>
                   </CollapsibleContent>
@@ -295,12 +322,17 @@ export function RulesListing() {
                         {ruleSet.timeBlocks.map((block: any, index: number) => (
                           <div key={index} className="flex justify-between">
                             <span className="capitalize">{block.day}</span>
-                            <span>{formatTime(block.startTime)} - {formatTime(block.endTime)}</span>
+                            <span>
+                              {formatTime(block.startTime)} -{' '}
+                              {formatTime(block.endTime)}
+                            </span>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-sm text-muted-foreground">Aucune plage horaire définie</p>
+                      <p className="text-sm text-muted-foreground">
+                        Aucune plage horaire définie
+                      </p>
                     )}
                   </CollapsibleContent>
                 </Collapsible>

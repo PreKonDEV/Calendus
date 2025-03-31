@@ -29,7 +29,9 @@ export async function GET() {
         data: {
           clerkId,
           email: clerk?.emailAddresses[0]?.emailAddress || '',
-          name: clerk?.firstName ? `${clerk.firstName} ${clerk.lastName || ''}`.trim() : null,
+          name: clerk?.firstName
+            ? `${clerk.firstName} ${clerk.lastName || ''}`.trim()
+            : null,
         },
       });
     }
@@ -49,9 +51,12 @@ export async function GET() {
     });
   } catch (error) {
     console.error('Error fetching rule sets:', error);
-    return new NextResponse(JSON.stringify({ error: 'Internal server error' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return new NextResponse(
+      JSON.stringify({ error: 'Internal server error' }),
+      {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      },
+    );
   }
 }

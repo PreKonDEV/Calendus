@@ -31,7 +31,9 @@ export async function POST(request: Request) {
         data: {
           clerkId,
           email: clerk?.emailAddresses[0]?.emailAddress || '',
-          name: clerk?.firstName ? `${clerk.firstName} ${clerk.lastName || ''}`.trim() : null,
+          name: clerk?.firstName
+            ? `${clerk.firstName} ${clerk.lastName || ''}`.trim()
+            : null,
         },
       });
     }
@@ -53,21 +55,23 @@ export async function POST(request: Request) {
       data: {
         name: data.name,
         userId: user.id, // Utiliser l'ID interne, pas l'ID Clerk
-        
+
         // Workload Limits
         maxEventsPerDay: data.maxEventsPerDay || 0,
         minGapBetweenEvents: data.minGapBetweenEvents || 0,
         maxConsecutiveHours: data.maxConsecutiveHours || 0,
         maxHoursPerWeek: data.maxHoursPerWeek || 0,
-        
+
         // Time blocks
         timeBlocks: {
-          create: Array.isArray(data.timeBlocks) ? data.timeBlocks.map((block: any) => ({
-            day: block.day,
-            startTime: block.startTime,
-            endTime: block.endTime,
-            available: block.available,
-          })) : [],
+          create: Array.isArray(data.timeBlocks)
+            ? data.timeBlocks.map((block: any) => ({
+                day: block.day,
+                startTime: block.startTime,
+                endTime: block.endTime,
+                available: block.available,
+              }))
+            : [],
         },
       },
       include: {
@@ -83,11 +87,14 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error('Error creating rule set:', error);
-    return new NextResponse(JSON.stringify({ error: 'Internal server error' }), {
-      status: 500,
-      headers: {
-        'Content-Type': 'application/json',
+    return new NextResponse(
+      JSON.stringify({ error: 'Internal server error' }),
+      {
+        status: 500,
+        headers: {
+          'Content-Type': 'application/json',
+        },
       },
-    });
+    );
   }
 }

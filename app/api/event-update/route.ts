@@ -46,12 +46,14 @@ export async function POST(
   }
 
   try {
-    logger.info(`Updating event with id: ${FrontEndEvent.id}${calendarId ? ` for calendar: ${calendarId}` : ''}`);
+    logger.info(
+      `Updating event with id: ${FrontEndEvent.id}${calendarId ? ` for calendar: ${calendarId}` : ''}`,
+    );
     const ret: FrontEndCalendar = mapBackendCalendarToFrontend(
       await updateEventInCalendar(
         mapFrontendEventToBackend(FrontEndEvent),
         simplifiedUser,
-        calendarId
+        calendarId,
       ),
     );
     logger.info(

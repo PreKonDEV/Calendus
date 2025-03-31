@@ -55,17 +55,13 @@ interface BasicRulesViewProps {
   initialFormData?: any;
 }
 
-export function BasicRulesView({ 
-  ruleSet, 
-  onSave, 
+export function BasicRulesView({
+  ruleSet,
+  onSave,
   readOnly = false,
-  initialFormData 
+  initialFormData,
 }: BasicRulesViewProps) {
-  const {
-    activeRuleSet,
-    updateWorkload,
-    updateAvailability,
-  } = useRules();
+  const { activeRuleSet, updateWorkload, updateAvailability } = useRules();
 
   const defaultAvailability = {
     Monday: {
@@ -117,18 +113,18 @@ export function BasicRulesView({
   // Use the name from ruleSet (which now comes from the modal)
   const [name, setName] = useState(ruleSet?.name || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
+
   // refs to track initialization
   const initialDataSent = useRef(false);
   const prevRuleSetId = useRef<string | null>(null);
-  
+
   // console.log("BasicRulesView - Received props:", { ruleSet, readOnly, initialFormDataExists: !!initialFormData });
 
   // Initialize from received initialFormData if available
   useEffect(() => {
     if (initialFormData) {
       console.log('BasicRulesView - Initializing from initialFormData');
-      
+
       // Workload
       setWorkload({
         maxEventsPerDay: initialFormData.maxEventsPerDay || 0,
@@ -136,32 +132,56 @@ export function BasicRulesView({
         maxConsecutiveHours: initialFormData.maxConsecutiveHours || 0,
         maxHoursPerWeek: initialFormData.maxHoursPerWeek || 0,
       });
-      
+
       // Initialize time blocks/availability
       const availabilityMap: Record<string, any> = {
-        Monday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
-        Tuesday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
-        Wednesday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
-        Thursday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
-        Friday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
-        Saturday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
-        Sunday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] }
+        Monday: {
+          available: false,
+          timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }],
+        },
+        Tuesday: {
+          available: false,
+          timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }],
+        },
+        Wednesday: {
+          available: false,
+          timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }],
+        },
+        Thursday: {
+          available: false,
+          timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }],
+        },
+        Friday: {
+          available: false,
+          timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }],
+        },
+        Saturday: {
+          available: false,
+          timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }],
+        },
+        Sunday: {
+          available: false,
+          timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }],
+        },
       };
-      
+
       const dayMap: Record<string, string> = {
-        'monday': 'Monday',
-        'tuesday': 'Tuesday',
-        'wednesday': 'Wednesday',
-        'thursday': 'Thursday',
-        'friday': 'Friday',
-        'saturday': 'Saturday',
-        'sunday': 'Sunday',
+        monday: 'Monday',
+        tuesday: 'Tuesday',
+        wednesday: 'Wednesday',
+        thursday: 'Thursday',
+        friday: 'Friday',
+        saturday: 'Saturday',
+        sunday: 'Sunday',
       };
-      
-      if (initialFormData.timeBlocks && Array.isArray(initialFormData.timeBlocks)) {
+
+      if (
+        initialFormData.timeBlocks &&
+        Array.isArray(initialFormData.timeBlocks)
+      ) {
         // Group timeBlocks by day
         const timeBlocksByDay: Record<string, any[]> = {};
-        
+
         initialFormData.timeBlocks.forEach((block: any) => {
           const day = dayMap[block.day.toLowerCase()] || block.day;
           if (!timeBlocksByDay[day]) {
@@ -170,23 +190,23 @@ export function BasicRulesView({
           timeBlocksByDay[day].push({
             id: block.id || crypto.randomUUID(),
             startTime: block.startTime,
-            endTime: block.endTime
+            endTime: block.endTime,
           });
         });
-        
+
         // Update availability with the time blocks
         Object.entries(timeBlocksByDay).forEach(([day, blocks]) => {
           if (blocks.length > 0 && availabilityMap[day]) {
             availabilityMap[day] = {
               available: true,
-              timeBlocks: blocks
+              timeBlocks: blocks,
             };
           }
         });
       }
-      
+
       setAvailability(availabilityMap);
-      
+
       // Mark initialization as complete
       initialDataSent.current = true;
     }
@@ -206,21 +226,27 @@ export function BasicRulesView({
   // Update component state when ruleSet prop changes (for editing mode)
   useEffect(() => {
     console.log('BasicRulesView - ruleSet changed:', ruleSet?.id);
-    
+
     // Reset the ref when ruleSet ID changes
-    if (!ruleSet || (initialDataSent.current && ruleSet.id !== prevRuleSetId.current)) {
+    if (
+      !ruleSet ||
+      (initialDataSent.current && ruleSet.id !== prevRuleSetId.current)
+    ) {
       initialDataSent.current = false;
     }
-    
+
     // Update prevRuleSetId
     prevRuleSetId.current = ruleSet?.id || null;
-    
+
     if (ruleSet) {
-      console.log('BasicRulesView - Initializing form with ruleSet data:', ruleSet);
-      
+      console.log(
+        'BasicRulesView - Initializing form with ruleSet data:',
+        ruleSet,
+      );
+
       // When editing an existing ruleset, update all fields
       setName(ruleSet.name || '');
-      
+
       // Also update the workload, preferences, etc. from the ruleSet
       const updatedWorkload = {
         maxEventsPerDay: ruleSet.maxEventsPerDay || 0,
@@ -230,33 +256,54 @@ export function BasicRulesView({
       };
       console.log('Setting workload to:', updatedWorkload);
       setWorkload(updatedWorkload);
-      
+
       // Initialize time blocks/availability
       const availabilityMap: Record<string, any> = {
-        Monday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
-        Tuesday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
-        Wednesday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
-        Thursday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
-        Friday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
-        Saturday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
-        Sunday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] }
+        Monday: {
+          available: false,
+          timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }],
+        },
+        Tuesday: {
+          available: false,
+          timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }],
+        },
+        Wednesday: {
+          available: false,
+          timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }],
+        },
+        Thursday: {
+          available: false,
+          timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }],
+        },
+        Friday: {
+          available: false,
+          timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }],
+        },
+        Saturday: {
+          available: false,
+          timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }],
+        },
+        Sunday: {
+          available: false,
+          timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }],
+        },
       };
-      
+
       const dayMap: Record<string, string> = {
-        'monday': 'Monday',
-        'tuesday': 'Tuesday',
-        'wednesday': 'Wednesday',
-        'thursday': 'Thursday',
-        'friday': 'Friday',
-        'saturday': 'Saturday',
-        'sunday': 'Sunday',
+        monday: 'Monday',
+        tuesday: 'Tuesday',
+        wednesday: 'Wednesday',
+        thursday: 'Thursday',
+        friday: 'Friday',
+        saturday: 'Saturday',
+        sunday: 'Sunday',
       };
-      
+
       if (ruleSet.timeBlocks && Array.isArray(ruleSet.timeBlocks)) {
         console.log('Processing timeBlocks:', ruleSet.timeBlocks);
         // Group timeBlocks by day
         const timeBlocksByDay: Record<string, any[]> = {};
-        
+
         ruleSet.timeBlocks.forEach((block: any) => {
           const dayLower = block.day.toLowerCase();
           const day = dayMap[dayLower] || block.day;
@@ -266,24 +313,24 @@ export function BasicRulesView({
           timeBlocksByDay[day].push({
             id: block.id || crypto.randomUUID(),
             startTime: block.startTime,
-            endTime: block.endTime
+            endTime: block.endTime,
           });
         });
-        
+
         // Update availability with the time blocks
         Object.entries(timeBlocksByDay).forEach(([day, blocks]) => {
           if (blocks.length > 0 && availabilityMap[day]) {
             availabilityMap[day] = {
               available: true,
-              timeBlocks: blocks
+              timeBlocks: blocks,
             };
           }
         });
       }
-      
+
       console.log('Setting availability to:', availabilityMap);
       setAvailability(availabilityMap);
-      
+
       // After initializing all state, submit form data to parent
       setTimeout(() => {
         if (!initialDataSent.current && onSave) {
@@ -302,10 +349,10 @@ export function BasicRulesView({
         ...prev,
         [key]: value,
       };
-      
+
       // Trigger form submission after state update
       setTimeout(() => submitFormData(), 0);
-      
+
       return updated;
     });
   };
@@ -320,10 +367,10 @@ export function BasicRulesView({
         available: !availability[day].available,
       },
     };
-    
+
     // Update state
     setAvailability(updated);
-    
+
     // Submit form data directly without setTimeout
     // This ensures the form data is submitted with the latest state
     const formData = {
@@ -332,21 +379,21 @@ export function BasicRulesView({
       minGapBetweenEvents: workload.minGapBetweenEvents,
       maxConsecutiveHours: workload.maxConsecutiveHours,
       maxHoursPerWeek: workload.maxHoursPerWeek,
-      
+
       // Convert time blocks to the format expected by the API
       // Using the updated availability state directly
       timeBlocks: Object.entries(updated)
         .filter(([_, dayData]) => dayData.available)
-        .flatMap(([d, dayData]) => 
-          dayData.timeBlocks.map(block => ({
+        .flatMap(([d, dayData]) =>
+          dayData.timeBlocks.map((block) => ({
             day: d.toLowerCase(),
             startTime: block.startTime,
             endTime: block.endTime,
             available: true,
-          }))
+          })),
         ),
     };
-    
+
     if (onSave) {
       onSave(formData);
     }
@@ -356,9 +403,9 @@ export function BasicRulesView({
   const updateStartTime = (newTime: string) => {
     setAvailability((prev) => {
       const updated = { ...prev };
-      
+
       // Apply the new start time to all available days
-      Object.keys(updated).forEach(day => {
+      Object.keys(updated).forEach((day) => {
         if (updated[day].available) {
           if (updated[day]?.timeBlocks.length > 0) {
             updated[day].timeBlocks[0].startTime = newTime;
@@ -370,10 +417,10 @@ export function BasicRulesView({
           }
         }
       });
-      
+
       // Trigger form submission after state update
       setTimeout(() => submitFormData(), 0);
-      
+
       return updated;
     });
   };
@@ -382,9 +429,9 @@ export function BasicRulesView({
   const updateEndTime = (newTime: string) => {
     setAvailability((prev) => {
       const updated = { ...prev };
-      
+
       // Apply the new end time to all available days
-      Object.keys(updated).forEach(day => {
+      Object.keys(updated).forEach((day) => {
         if (updated[day].available) {
           if (updated[day]?.timeBlocks.length > 0) {
             updated[day].timeBlocks[0].endTime = newTime;
@@ -396,10 +443,10 @@ export function BasicRulesView({
           }
         }
       });
-      
+
       // Trigger form submission after state update
       setTimeout(() => submitFormData(), 0);
-      
+
       return updated;
     });
   };
@@ -417,8 +464,8 @@ export function BasicRulesView({
     activeRuleSet &&
     (JSON.stringify(availability) !==
       JSON.stringify(activeRuleSet.rules.availability) ||
-    JSON.stringify(workload) !==
-      JSON.stringify(activeRuleSet.rules.workload));
+      JSON.stringify(workload) !==
+        JSON.stringify(activeRuleSet.rules.workload));
 
   // Traduire les jours de la semaine
   const dayTranslations = {
@@ -448,9 +495,9 @@ export function BasicRulesView({
   // Disable all interactive elements when in read-only mode
   const getFieldProps = () => {
     return {
-      disabled: readOnly
+      disabled: readOnly,
     };
-  }
+  };
 
   // Function to collect and submit all form data to parent
   const submitFormData = () => {
@@ -461,29 +508,29 @@ export function BasicRulesView({
       minGapBetweenEvents: workload.minGapBetweenEvents,
       maxConsecutiveHours: workload.maxConsecutiveHours,
       maxHoursPerWeek: workload.maxHoursPerWeek,
-      
+
       // Convert time blocks to the format expected by the API
       timeBlocks: Object.entries(availability)
         .filter(([_, dayData]) => dayData.available)
-        .flatMap(([day, dayData]) => 
-          dayData.timeBlocks.map(block => ({
+        .flatMap(([day, dayData]) =>
+          dayData.timeBlocks.map((block) => ({
             day: day.toLowerCase(),
             startTime: block.startTime,
             endTime: block.endTime,
             available: true,
-          }))
+          })),
         ),
     };
-    
+
     console.log('BasicRulesView - Submitting form data to parent:', {
       maxEventsPerDay: formData.maxEventsPerDay,
       minGapBetweenEvents: formData.minGapBetweenEvents,
       timeBlocksCount: formData.timeBlocks.length,
       availableDays: Object.entries(availability)
         .filter(([_, dayData]) => dayData.available)
-        .map(([day]) => day)
+        .map(([day]) => day),
     });
-    
+
     if (onSave) {
       onSave(formData);
     }
@@ -498,10 +545,7 @@ export function BasicRulesView({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-10">
-        <form
-          onSubmit={handleSubmit}
-          style={{ margin: 0, padding: 0 }}
-        >
+        <form onSubmit={handleSubmit} style={{ margin: 0, padding: 0 }}>
           <div className="grid grid-rows-1 gap-8">
             {/* Left Column */}
             <div className="space-y-8">
@@ -559,7 +603,7 @@ export function BasicRulesView({
                       {...getFieldProps()}
                     />
                   </div>
-                  
+
                   <div className="space-y-2">
                     <div className="flex justify-between">
                       <Label htmlFor="max-consecutive">
@@ -581,7 +625,7 @@ export function BasicRulesView({
                       {...getFieldProps()}
                     />
                   </div>
-                  
+
                   <div className="space-y-2">
                     <div className="flex justify-between">
                       <Label htmlFor="max-hours">
@@ -640,9 +684,13 @@ export function BasicRulesView({
                 </div>
 
                 {/* Une seule plage horaire pour tous les jours sélectionnés */}
-                {Object.values(availability).some(dayData => dayData.available) && (
+                {Object.values(availability).some(
+                  (dayData) => dayData.available,
+                ) && (
                   <div className="p-4 mt-4 border rounded-md">
-                    <p className="mb-3 font-medium">Horaires pour tous les jours sélectionnés</p>
+                    <p className="mb-3 font-medium">
+                      Horaires pour tous les jours sélectionnés
+                    </p>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
                         <Label htmlFor="global-start">Début</Label>
@@ -651,8 +699,9 @@ export function BasicRulesView({
                           type="time"
                           value={
                             // Prendre l'heure de début du premier jour disponible comme référence
-                            Object.values(availability)
-                              .find(dayData => dayData.available)?.timeBlocks[0]?.startTime || "09:00"
+                            Object.values(availability).find(
+                              (dayData) => dayData.available,
+                            )?.timeBlocks[0]?.startTime || '09:00'
                           }
                           onChange={(e) => updateStartTime(e.target.value)}
                           {...getFieldProps()}
@@ -665,8 +714,9 @@ export function BasicRulesView({
                           type="time"
                           value={
                             // Prendre l'heure de fin du premier jour disponible comme référence
-                            Object.values(availability)
-                              .find(dayData => dayData.available)?.timeBlocks[0]?.endTime || "17:00"
+                            Object.values(availability).find(
+                              (dayData) => dayData.available,
+                            )?.timeBlocks[0]?.endTime || '17:00'
                           }
                           onChange={(e) => updateEndTime(e.target.value)}
                           {...getFieldProps()}

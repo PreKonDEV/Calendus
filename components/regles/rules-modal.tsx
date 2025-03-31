@@ -47,34 +47,38 @@ export function RulesModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState<any>(null);
   const formDataRef = useRef<any>(null);
-  
+
   // Reset form data when the modal is opened with a different ruleset
   useEffect(() => {
     console.log('RulesModal - ruleSet changed:', ruleSet?.id);
-    
+
     if (ruleSet) {
       // Only update the name if it has changed
       if (name !== ruleSet.name) {
         setName(ruleSet.name || '');
       }
-      
+
       // When editing an existing ruleset, create initial form data to match database
       const initialData = {
         maxEventsPerDay: ruleSet.maxEventsPerDay || 0,
         minGapBetweenEvents: ruleSet.minGapBetweenEvents || 0,
         maxConsecutiveHours: ruleSet.maxConsecutiveHours || 0,
         maxHoursPerWeek: ruleSet.maxHoursPerWeek || 0,
-        timeBlocks: ruleSet.timeBlocks?.map(block => ({
-          day: block.day,
-          startTime: block.startTime,
-          endTime: block.endTime,
-          available: block.available
-        })) || [],
+        timeBlocks:
+          ruleSet.timeBlocks?.map((block) => ({
+            day: block.day,
+            startTime: block.startTime,
+            endTime: block.endTime,
+            available: block.available,
+          })) || [],
       };
-      
+
       setFormData(initialData);
       formDataRef.current = initialData;
-      console.log('RulesModal - Initialized form data from ruleset:', initialData);
+      console.log(
+        'RulesModal - Initialized form data from ruleset:',
+        initialData,
+      );
     } else {
       // For new ruleset, reset the form
       setName('');
@@ -109,24 +113,29 @@ export function RulesModal({
 
     // Si nous n'avons pas encore de données du formulaire et que nous éditons un ensemble de règles existant,
     // utiliser les données du jeu de règles fourni
-    const dataToSave = latestFormData || (ruleSet ? {
-      maxEventsPerDay: ruleSet.maxEventsPerDay || 0,
-      minGapBetweenEvents: ruleSet.minGapBetweenEvents || 0,
-      maxConsecutiveHours: ruleSet.maxConsecutiveHours || 0,
-      maxHoursPerWeek: ruleSet.maxHoursPerWeek || 0,
-      timeBlocks: ruleSet.timeBlocks?.map(block => ({
-        day: block.day,
-        startTime: block.startTime,
-        endTime: block.endTime,
-        available: block.available
-      })) || []
-    } : {
-      maxEventsPerDay: 5,
-      minGapBetweenEvents: 15,
-      maxConsecutiveHours: 4,
-      maxHoursPerWeek: 40,
-      timeBlocks: []
-    });
+    const dataToSave =
+      latestFormData ||
+      (ruleSet
+        ? {
+            maxEventsPerDay: ruleSet.maxEventsPerDay || 0,
+            minGapBetweenEvents: ruleSet.minGapBetweenEvents || 0,
+            maxConsecutiveHours: ruleSet.maxConsecutiveHours || 0,
+            maxHoursPerWeek: ruleSet.maxHoursPerWeek || 0,
+            timeBlocks:
+              ruleSet.timeBlocks?.map((block) => ({
+                day: block.day,
+                startTime: block.startTime,
+                endTime: block.endTime,
+                available: block.available,
+              })) || [],
+          }
+        : {
+            maxEventsPerDay: 5,
+            minGapBetweenEvents: 15,
+            maxConsecutiveHours: 4,
+            maxHoursPerWeek: 40,
+            timeBlocks: [],
+          });
 
     console.log('RulesModal - dataToSave after defaults:', dataToSave);
 
@@ -230,21 +239,38 @@ export function RulesModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => {
-      if (!open) {
-        // Clear the form data when closing
-        formDataRef.current = null;
-        onClose();
-      }
-    }}>
-      <DialogContent className={cn(
-        "fixed z-50 grid w-full gap-4 bg-background p-6 shadow-lg transition ease-in-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
-        "top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] max-w-5xl md:min-w-[800px] max-h-[90vh] overflow-y-auto",
-        className
-      )}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) {
+          // Clear the form data when closing
+          formDataRef.current = null;
+          onClose();
+        }
+      }}
+    >
+      <DialogContent
+        className={cn(
+          'fixed z-50 grid w-full gap-4 bg-background p-6 shadow-lg transition ease-in-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg',
+          'top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] max-w-5xl md:min-w-[800px] max-h-[90vh] overflow-y-auto',
+          className,
+        )}
+      >
         <DialogHeader className="py-2">
-          <DialogTitle>{title || (readOnly ? `Règles: ${ruleSet?.name}` : ruleSet ? 'Modifier les règles' : 'Créer de nouvelles règles')}</DialogTitle>
-          <DialogDescription>{description || (readOnly ? 'Visualisez vos règles de planification.' : 'Configurez vos règles de planification pour optimiser votre emploi du temps.')}</DialogDescription>
+          <DialogTitle>
+            {title ||
+              (readOnly
+                ? `Règles: ${ruleSet?.name}`
+                : ruleSet
+                  ? 'Modifier les règles'
+                  : 'Créer de nouvelles règles')}
+          </DialogTitle>
+          <DialogDescription>
+            {description ||
+              (readOnly
+                ? 'Visualisez vos règles de planification.'
+                : 'Configurez vos règles de planification pour optimiser votre emploi du temps.')}
+          </DialogDescription>
         </DialogHeader>
         <div className="py-6 space-y-8">
           {isLoading ? (
@@ -256,7 +282,8 @@ export function RulesModal({
             <>
               <div className="space-y-2">
                 <Label htmlFor="rule-name" className="text-base font-medium">
-                  Nom de la règle {!readOnly && <span className="text-red-500">*</span>}
+                  Nom de la règle{' '}
+                  {!readOnly && <span className="text-red-500">*</span>}
                 </Label>
                 <Input
                   id="rule-name"

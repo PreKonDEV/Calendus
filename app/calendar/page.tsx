@@ -37,7 +37,7 @@ import { RequestUpdateEventPayload } from '../api/event-update/route';
 import { RequestDeleteEventPayload } from '../api/event-delete/route';
 import { useRouter } from 'next/navigation';
 import { RightSidebar } from '@/components/right-sidebar';
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from '@/components/ui/use-toast';
 
 export default function CalendarPage() {
   const [events, setEvents] = useState([] as FrontEndEvent[]);
@@ -62,8 +62,12 @@ export default function CalendarPage() {
   const router = useRouter();
   const { user, isLoaded } = useUser();
   const [loading, setLoading] = useState(true);
-  const [currentCalendarId, setCurrentCalendarId] = useState<string | undefined>(undefined);
-  const [userCalendars, setUserCalendars] = useState<{ id: string; name: string; description: string | null }[]>([]);
+  const [currentCalendarId, setCurrentCalendarId] = useState<
+    string | undefined
+  >(undefined);
+  const [userCalendars, setUserCalendars] = useState<
+    { id: string; name: string; description: string | null }[]
+  >([]);
   const { toast } = useToast();
 
   /*
@@ -225,9 +229,9 @@ export default function CalendarPage() {
     } catch (error) {
       console.error('Error fetching user calendars:', error);
       toast({
-        title: "Error",
-        description: "Failed to load calendars",
-        variant: "destructive"
+        title: 'Error',
+        description: 'Failed to load calendars',
+        variant: 'destructive',
       });
     }
   };
@@ -237,19 +241,22 @@ export default function CalendarPage() {
     try {
       setLoading(true);
       const calendarData = await triggerCalendarGet({
-        calendarId: specificCalendarId
+        calendarId: specificCalendarId,
       });
       console.log('Calendar data refreshed:', calendarData);
       setEvents(calendarData.events || []);
       setTasks(calendarData.tasks || []);
-      
+
       // Store the current calendar ID
       setCurrentCalendarId(calendarData.CalendarId);
-      
+
       // Only show toast when explicitly switching calendars
-      if (specificCalendarId && specificCalendarId !== calendarData.CalendarId) {
+      if (
+        specificCalendarId &&
+        specificCalendarId !== calendarData.CalendarId
+      ) {
         toast({
-          title: "Calendar Changed",
+          title: 'Calendar Changed',
           description: `Switched to ${calendarData.name || 'calendar'}`,
         });
       }
@@ -258,9 +265,9 @@ export default function CalendarPage() {
       setEvents([]);
       setTasks([]);
       toast({
-        title: "Error",
-        description: "Failed to load calendar data",
-        variant: "destructive"
+        title: 'Error',
+        description: 'Failed to load calendar data',
+        variant: 'destructive',
       });
     } finally {
       setLoading(false);
@@ -279,13 +286,13 @@ export default function CalendarPage() {
         }
       }
     };
-    
+
     // Initial check
     checkActiveCalendar();
-    
+
     // Set up polling to check for active calendar changes
     const intervalId = setInterval(checkActiveCalendar, 60000); // Check every 10 seconds
-    
+
     return () => clearInterval(intervalId);
   }, [isLoaded, user]);
 
@@ -316,12 +323,12 @@ export default function CalendarPage() {
   const handleCalendarChange = (calendarId: string) => {
     console.log('Switching to calendar:', calendarId);
     setCurrentCalendarId(calendarId);
-    
+
     // Find the calendar name for the toast
-    const calendar = userCalendars.find(cal => cal.id === calendarId);
+    const calendar = userCalendars.find((cal) => cal.id === calendarId);
     toast({
-      title: "Switching Calendar",
-      description: `Loading ${calendar?.name || 'calendar'}`
+      title: 'Switching Calendar',
+      description: `Loading ${calendar?.name || 'calendar'}`,
     });
   };
 
@@ -333,36 +340,36 @@ export default function CalendarPage() {
       if (selectedEvent) {
         const response = await triggerEventUpdate({
           FrontEndEvent: event,
-          calendarId: currentCalendarId
+          calendarId: currentCalendarId,
         });
         console.log('Event updated successfully:', response);
         setEvents(response.events);
         setSelectedEvent(null);
         toast({
-          title: "Event Updated",
-          description: `Successfully updated "${event.title}"`
+          title: 'Event Updated',
+          description: `Successfully updated "${event.title}"`,
         });
       } else {
         const response = await triggerEventAdd({
           FrontEndEvent: event,
-          calendarId: currentCalendarId
+          calendarId: currentCalendarId,
         });
         console.log('Calendar data updated successfully:', response);
         setEvents(response.events);
         toast({
-          title: "Event Created",
-          description: `Successfully created "${event.title}"`
+          title: 'Event Created',
+          description: `Successfully created "${event.title}"`,
         });
       }
     } catch (error) {
       console.error('Error saving event:', error);
       toast({
-        title: "Error",
-        description: "Failed to save event",
-        variant: "destructive"
+        title: 'Error',
+        description: 'Failed to save event',
+        variant: 'destructive',
       });
     }
-    
+
     setLoading(false);
     setEventFormOpen(false);
     setDayDetailOpen(false);
@@ -371,27 +378,27 @@ export default function CalendarPage() {
   // Add notifications to task submission
   const handleTaskFormSubmit = async (task: FrontEndTask) => {
     setLoading(true);
-    
+
     try {
       const response = await triggerTaskAdd({
         FrontEndTask: task,
-        calendarId: currentCalendarId
+        calendarId: currentCalendarId,
       });
       console.log('Calendar data updated with new task:', response);
       setTasks(response.tasks);
       toast({
-        title: "Task Created",
-        description: `Successfully created "${task.title}"`
+        title: 'Task Created',
+        description: `Successfully created "${task.title}"`,
       });
     } catch (error) {
       console.error('Error creating task:', error);
       toast({
-        title: "Error",
-        description: "Failed to create task",
-        variant: "destructive"
+        title: 'Error',
+        description: 'Failed to create task',
+        variant: 'destructive',
       });
     }
-    
+
     setLoading(false);
     setTaskFormOpen(false);
     setDayDetailOpen(false);
@@ -401,7 +408,7 @@ export default function CalendarPage() {
     setLoading(true);
     const response = await triggerTaskUpdate({
       FrontEndTask: task,
-      calendarId: currentCalendarId
+      calendarId: currentCalendarId,
     });
     console.log('Task updated successfully:', response);
     setTasks(response.tasks);
@@ -416,7 +423,7 @@ export default function CalendarPage() {
     setLoading(true);
     const response = await triggerTaskDelete({
       taskId: taskId,
-      calendarId: currentCalendarId
+      calendarId: currentCalendarId,
     });
     console.log('Task deleted successfully:', response);
     setTasks(response.tasks);
@@ -517,7 +524,7 @@ export default function CalendarPage() {
     if (!events || !Array.isArray(events)) {
       return [];
     }
-    
+
     return events.filter((event) => {
       const eventStart = new Date(event.start);
       const eventEnd = new Date(event.end);
@@ -534,7 +541,7 @@ export default function CalendarPage() {
     if (!tasks || !Array.isArray(tasks)) {
       return [];
     }
-    
+
     return tasks.filter((task) => {
       const taskDate = new Date(task.dueDate);
       return isSameDay(taskDate, day);
@@ -593,7 +600,7 @@ export default function CalendarPage() {
     setLoading(true);
     const response = await triggerEventDelete({
       eventId: eventId,
-      calendarId: currentCalendarId
+      calendarId: currentCalendarId,
     });
     console.log('Event deleted successfully:', response);
     setEvents(response.events);
@@ -612,12 +619,12 @@ export default function CalendarPage() {
       // Fetch user calendars and initial calendar data
       fetchUserCalendars();
       refreshCalendarData();
-      
+
       // Set up polling interval
       const intervalId = setInterval(() => {
         refreshCalendarData(currentCalendarId);
       }, 60000); // Poll every 10 seconds
-      
+
       return () => clearInterval(intervalId);
     }
   }, [isLoaded, user]);
@@ -652,9 +659,7 @@ export default function CalendarPage() {
         currentCalendarId={currentCalendarId}
       />
 
-      <RightSidebar
-      tasks={tasks}
-      >
+      <RightSidebar tasks={tasks}>
         <main className="flex flex-col flex-1 overflow-hidden">
           <div className="flex flex-col h-full">
             {/* Calendar Header */}

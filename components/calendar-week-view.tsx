@@ -52,7 +52,7 @@ export function CalendarWeekView({
       const now = new Date();
 
       if (containerRef.current) {
-        const currentHour = now.getHours() + (now.getMinutes() / MINUTES_IN_HOUR);
+        const currentHour = now.getHours() + now.getMinutes() / MINUTES_IN_HOUR;
         const top = currentHour * HOUR_HEIGHT_PX;
         setCurrentTimeIndicatorTop(top);
       }
@@ -66,7 +66,8 @@ export function CalendarWeekView({
 
   const formatTime = (dateValue: string | Date): string => {
     try {
-      const date = typeof dateValue === 'string' ? new Date(dateValue) : dateValue;
+      const date =
+        typeof dateValue === 'string' ? new Date(dateValue) : dateValue;
       if (isNaN(date.getTime())) return '--:--';
 
       const hours = date.getHours().toString().padStart(2, '0');
@@ -111,7 +112,7 @@ export function CalendarWeekView({
 
   const renderEventsForDay = (day: Date, dayIndex: number): JSX.Element[] => {
     const eventElements: JSX.Element[] = [];
-    
+
     interface EventData {
       event: FrontEndEvent;
       startHour: number;
@@ -126,7 +127,7 @@ export function CalendarWeekView({
     try {
       // Add single-day events
       const singleDayEvents = getEventsForDay(day).filter(
-        (event) => !isMultiDayEvent(event)
+        (event) => !isMultiDayEvent(event),
       );
 
       singleDayEvents.forEach((event) => {
@@ -142,16 +143,21 @@ export function CalendarWeekView({
             return;
           }
 
-          const startHour = startDate.getHours() + startDate.getMinutes() / MINUTES_IN_HOUR;
-          const endHour = endDate.getHours() + endDate.getMinutes() / MINUTES_IN_HOUR;
-          const duration = Math.max(endHour - startHour, MIN_EVENT_HEIGHT_HOURS);
+          const startHour =
+            startDate.getHours() + startDate.getMinutes() / MINUTES_IN_HOUR;
+          const endHour =
+            endDate.getHours() + endDate.getMinutes() / MINUTES_IN_HOUR;
+          const duration = Math.max(
+            endHour - startHour,
+            MIN_EVENT_HEIGHT_HOURS,
+          );
 
           allDayEvents.push({
             event,
             startHour,
             endHour,
             duration,
-            isMultiDay: false
+            isMultiDay: false,
           });
         } catch (error) {
           console.error('Error processing event:', error);
@@ -159,8 +165,8 @@ export function CalendarWeekView({
       });
 
       // Add multi-day events
-      const multiDayEvents = getEventsForDay(day).filter(
-        (event) => isMultiDayEvent(event)
+      const multiDayEvents = getEventsForDay(day).filter((event) =>
+        isMultiDayEvent(event),
       );
 
       multiDayEvents.forEach((event) => {
@@ -177,10 +183,12 @@ export function CalendarWeekView({
           let duration = HOURS_IN_DAY;
 
           if (isSameDay(startDate, day)) {
-            startHour = startDate.getHours() + startDate.getMinutes() / MINUTES_IN_HOUR;
+            startHour =
+              startDate.getHours() + startDate.getMinutes() / MINUTES_IN_HOUR;
             duration = HOURS_IN_DAY - startHour;
           } else if (isSameDay(endDate, day)) {
-            endHour = endDate.getHours() + endDate.getMinutes() / MINUTES_IN_HOUR;
+            endHour =
+              endDate.getHours() + endDate.getMinutes() / MINUTES_IN_HOUR;
             duration = endHour;
           }
 
@@ -189,7 +197,7 @@ export function CalendarWeekView({
             startHour,
             endHour,
             duration,
-            isMultiDay: true
+            isMultiDay: true,
           });
         } catch (error) {
           console.error('Error processing multi-day event:', error);
@@ -197,7 +205,9 @@ export function CalendarWeekView({
       });
 
       // Sort and group events
-      const sortedEvents = [...allDayEvents].sort((a, b) => a.startHour - b.startHour);
+      const sortedEvents = [...allDayEvents].sort(
+        (a, b) => a.startHour - b.startHour,
+      );
       const groups: EventData[][] = [];
 
       // Group events that don't overlap
@@ -254,22 +264,24 @@ export function CalendarWeekView({
                   key={event.id}
                   className={cn(
                     'absolute p-1 rounded-md overflow-hidden border border-white/20 cursor-pointer',
-                    color
+                    color,
                   )}
                   style={{
                     top: `${top}px`,
                     height: `${height}px`,
                     left: 0,
                     width: `calc(100% - ${RIGHT_PADDING_PX}px)`,
-                    zIndex: zIndex
+                    zIndex: zIndex,
                   }}
                   onClick={(e) => {
                     e.stopPropagation();
                     if (handleEventClick) handleEventClick(event);
                   }}
                 >
-                  <div className="text-xs text-white truncate">{displayText}</div>
-                </div>
+                  <div className="text-xs text-white truncate">
+                    {displayText}
+                  </div>
+                </div>,
               );
             } else {
               // Single-day event
@@ -281,14 +293,14 @@ export function CalendarWeekView({
                   key={event.id}
                   className={cn(
                     'absolute p-1 rounded-md overflow-hidden border border-white/20 cursor-pointer',
-                    color
+                    color,
                   )}
                   style={{
                     top: `${top}px`,
                     height: `${height}px`,
                     left: 0,
                     width: `calc(100% - ${RIGHT_PADDING_PX}px)`,
-                    zIndex: zIndex
+                    zIndex: zIndex,
                   }}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -298,7 +310,7 @@ export function CalendarWeekView({
                   <div className="text-xs text-white truncate">
                     {formatTime(event.start)} - {event.title}
                   </div>
-                </div>
+                </div>,
               );
             }
           } catch (error) {
@@ -370,7 +382,10 @@ export function CalendarWeekView({
           {/* Time labels column */}
           <div
             className={`sticky left-0 z-20 bg-card border-r border-border`}
-            style={{ width: `${TIME_COLUMN_WIDTH}px`, minWidth: `${TIME_COLUMN_WIDTH}px` }}
+            style={{
+              width: `${TIME_COLUMN_WIDTH}px`,
+              minWidth: `${TIME_COLUMN_WIDTH}px`,
+            }}
           >
             {hours.map((hour) => (
               <div

@@ -77,9 +77,9 @@ export async function getCalendar(
   if (!calendarId) {
     const user = await prisma.user.findUnique({
       where: { clerkId: clerkUser.id },
-      select: { 
+      select: {
         lastActiveCalendarPairId: true,
-        calendarPairs: { take: 1, select: { id: true } } 
+        calendarPairs: { take: 1, select: { id: true } },
       },
     });
 
@@ -90,14 +90,18 @@ export async function getCalendar(
 
     // First try to use the last active calendar if set
     if (user.lastActiveCalendarPairId) {
-      logger.info(`Using user's last active calendar: ${user.lastActiveCalendarPairId}`);
+      logger.info(
+        `Using user's last active calendar: ${user.lastActiveCalendarPairId}`,
+      );
       calendarId = user.lastActiveCalendarPairId;
-    } 
+    }
     // Otherwise fall back to the first calendar if available
     else if (user.calendarPairs.length > 0) {
-      logger.info(`No default calendar set, using first calendar: ${user.calendarPairs[0].id}`);
+      logger.info(
+        `No default calendar set, using first calendar: ${user.calendarPairs[0].id}`,
+      );
       calendarId = user.calendarPairs[0].id;
-    } 
+    }
     // If no calendars at all, throw an error
     else {
       logger.error('No calendar found');
@@ -474,7 +478,7 @@ export async function deleteTaskFromCalendar(
 export async function updateEventInCalendar(
   event: BackendEvent,
   simplifiedUser: SimplifiedClerkUser,
-  calendarId?: string
+  calendarId?: string,
 ): Promise<BackendCalendar> {
   try {
     logger.info(
@@ -553,7 +557,7 @@ export async function updateEventInCalendar(
 export async function deleteEventFromCalendar(
   eventId: string,
   simplifiedUser: SimplifiedClerkUser,
-  calendarId?: string
+  calendarId?: string,
 ): Promise<BackendCalendar> {
   try {
     logger.info(
@@ -616,33 +620,35 @@ export async function deleteEventFromCalendar(
 }
 
 export async function getUserCalendars(
-  clerkUser: SimplifiedClerkUser
+  clerkUser: SimplifiedClerkUser,
 ): Promise<{ id: string; name: string; description: string | null }[]> {
   if (!clerkUser.id) {
     logger.error('No clerkId provided');
     throw new Error('No clerkId provided');
   }
-  
+
   try {
     const user = await prisma.user.findUnique({
       where: { clerkId: clerkUser.id },
-      select: { 
-        calendarPairs: { 
-          select: { 
+      select: {
+        calendarPairs: {
+          select: {
             id: true,
             name: true,
             description: true,
-          } 
-        } 
+          },
+        },
       },
     });
-    
+
     if (!user || user.calendarPairs.length === 0) {
       logger.info(`No calendars found for user ${clerkUser.id}`);
       return [];
     }
-    
-    logger.info(`Retrieved ${user.calendarPairs.length} calendars for user ${clerkUser.id}`);
+
+    logger.info(
+      `Retrieved ${user.calendarPairs.length} calendars for user ${clerkUser.id}`,
+    );
     return user.calendarPairs;
   } catch (error) {
     logger.error(`Error getting calendars for user ${clerkUser.id}: ${error}`);

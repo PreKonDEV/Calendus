@@ -271,8 +271,8 @@ export function RuleSetManager() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete Rule Set</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Are you sure you want to delete &quot;{activeRuleSet.name}&quot;? This
-                  action cannot be undone.
+                  Are you sure you want to delete &quot;{activeRuleSet.name}
+                  &quot;? This action cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

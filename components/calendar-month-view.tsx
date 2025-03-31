@@ -212,8 +212,8 @@ export function CalendarMonthGrid({
                       ))}
 
                       {(() => {
-                        const multiDayEventsCount = (dayEvents || []).filter((event) =>
-                          isMultiDayEvent(event),
+                        const multiDayEventsCount = (dayEvents || []).filter(
+                          (event) => isMultiDayEvent(event),
                         ).length;
                         const singleDayEventsCount =
                           dayEvents.length - multiDayEventsCount;
@@ -248,7 +248,9 @@ export function CalendarMonthGrid({
 
               week.forEach((day, dayIndex) => {
                 const dayEvents = getEventsForDay(day);
-                const multiDayEvents = (dayEvents || []).filter(isMultiDayEvent);
+                const multiDayEvents = (dayEvents || []).filter(
+                  isMultiDayEvent,
+                );
 
                 multiDayEvents.forEach((event) => {
                   const { startPos } = getEventPositionInWeek(event, week);

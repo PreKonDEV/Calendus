@@ -9,7 +9,13 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { useRef, useState, useEffect } from 'react';
 import { RequestImportCalendarPayload } from '@/app/api/import-calendar/route';
 import { CreateCalendarModal } from '@/components/create-calendar-modal';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 interface SidebarProps {
   open: boolean;
@@ -198,7 +204,7 @@ export function Sidebar({
         {/* Calendar selector */}
         {calendars.length > 0 && (
           <div className="mt-4">
-            <Select 
+            <Select
               value={currentCalendarId}
               onValueChange={handleCalendarChange}
             >

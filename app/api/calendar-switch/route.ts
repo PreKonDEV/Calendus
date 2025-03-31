@@ -22,7 +22,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const { calendarId } = await request.json() as RequestCalendarSwitchPayload;
+    const { calendarId } =
+      (await request.json()) as RequestCalendarSwitchPayload;
 
     if (!calendarId) {
       return NextResponse.json(
@@ -76,4 +77,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-} 
+}

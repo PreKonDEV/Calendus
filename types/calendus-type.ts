@@ -125,13 +125,13 @@ export type RuleSet = {
   createdAt: string;
   updatedAt: string;
   userId: string;
-  
+
   // Workload Limits
   maxEventsPerDay: number;
   minGapBetweenEvents: number;
   maxConsecutiveHours: number;
   maxHoursPerWeek: number;
-  
+
   // Relationships
   timeBlocks: TimeBlock[];
 };

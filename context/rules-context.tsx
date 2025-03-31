@@ -109,7 +109,7 @@ export function RulesProvider({ children }: { children: ReactNode }) {
           throw new Error('Failed to fetch rule sets');
         }
         const data = await response.json();
-        
+
         // Transform the data from the API format to our context format
         const transformedData = data.map((ruleSet: any) => {
           // Structure availability (time blocks)
@@ -122,18 +122,18 @@ export function RulesProvider({ children }: { children: ReactNode }) {
             Saturday: { available: false, timeBlocks: [] },
             Sunday: { available: false, timeBlocks: [] },
           };
-          
+
           if (ruleSet.timeBlocks && Array.isArray(ruleSet.timeBlocks)) {
             const dayMap: Record<string, string> = {
-              'monday': 'Monday',
-              'tuesday': 'Tuesday',
-              'wednesday': 'Wednesday',
-              'thursday': 'Thursday',
-              'friday': 'Friday',
-              'saturday': 'Saturday',
-              'sunday': 'Sunday',
+              monday: 'Monday',
+              tuesday: 'Tuesday',
+              wednesday: 'Wednesday',
+              thursday: 'Thursday',
+              friday: 'Friday',
+              saturday: 'Saturday',
+              sunday: 'Sunday',
             };
-            
+
             ruleSet.timeBlocks.forEach((block: any) => {
               const day = dayMap[block.day.toLowerCase()] || block.day;
               if (availability[day]) {
@@ -146,7 +146,7 @@ export function RulesProvider({ children }: { children: ReactNode }) {
               }
             });
           }
-          
+
           return {
             id: ruleSet.id,
             name: ruleSet.name,
@@ -163,13 +163,13 @@ export function RulesProvider({ children }: { children: ReactNode }) {
             },
           };
         });
-        
+
         setRuleSets(transformedData);
       } catch (error) {
         console.error('Error fetching rule sets:', error);
       }
     };
-    
+
     fetchRuleSets();
   }, []);
 
@@ -196,15 +196,15 @@ export function RulesProvider({ children }: { children: ReactNode }) {
         updatedAt: new Date().toISOString(),
         rules: JSON.parse(JSON.stringify(defaultRules)), // Deep clone
       };
-      
+
       // Set the rule set locally first for immediate UI feedback
       setRuleSets((prev) => [...prev, newRuleSet]);
       setActiveRuleSet(newRuleSet);
       setOriginalActiveRuleSet(JSON.parse(JSON.stringify(newRuleSet))); // Deep clone
-      
+
       // Then send to the API
       await saveRuleSetToAPI(newRuleSet);
-      
+
       // Refresh rule sets from the API to get the server-generated ID
       const response = await fetch('/api/rules/list');
       if (response.ok) {
@@ -230,11 +230,11 @@ export function RulesProvider({ children }: { children: ReactNode }) {
       const response = await fetch(`/api/rules/${id}`, {
         method: 'DELETE',
       });
-      
+
       if (!response.ok) {
         throw new Error('Failed to delete rule set');
       }
-      
+
       // Then update local state
       setRuleSets((prev) => prev.filter((ruleSet) => ruleSet.id !== id));
       if (activeRuleSet && activeRuleSet.id === id) {
@@ -293,25 +293,23 @@ export function RulesProvider({ children }: { children: ReactNode }) {
 
   const saveActiveRuleSet = async () => {
     if (!activeRuleSet) return;
-    
+
     try {
       // Update timestamp
       const updatedRuleSet = {
         ...activeRuleSet,
         updatedAt: new Date().toISOString(),
       };
-      
+
       // Save to API
       const savedRuleSet = await saveRuleSetToAPI(updatedRuleSet);
-      
+
       // Update local state
       setRuleSets((prev) =>
-        prev.map((rs) =>
-          rs.id === activeRuleSet.id ? updatedRuleSet : rs
-        )
+        prev.map((rs) => (rs.id === activeRuleSet.id ? updatedRuleSet : rs)),
       );
       setOriginalActiveRuleSet(JSON.parse(JSON.stringify(updatedRuleSet)));
-      
+
       return savedRuleSet;
     } catch (error) {
       console.error('Failed to save active rule set:', error);
@@ -326,8 +324,11 @@ export function RulesProvider({ children }: { children: ReactNode }) {
   // Helper function to save rule set to API
   const saveRuleSetToAPI = async (ruleSet: RuleSet) => {
     try {
-      console.log('RulesContext - saveRuleSetToAPI called with ruleSet:', ruleSet);
-      
+      console.log(
+        'RulesContext - saveRuleSetToAPI called with ruleSet:',
+        ruleSet,
+      );
+
       // Transform the rule set to the format expected by the API
       const apiRuleSet = {
         name: ruleSet.name,
@@ -337,24 +338,26 @@ export function RulesProvider({ children }: { children: ReactNode }) {
         maxHoursPerWeek: ruleSet.rules.workload.maxHoursPerWeek,
         timeBlocks: Object.entries(ruleSet.rules.availability)
           .filter(([_, dayData]) => dayData.available)
-          .flatMap(([day, dayData]) => 
-            dayData.timeBlocks.map(block => ({
+          .flatMap(([day, dayData]) =>
+            dayData.timeBlocks.map((block) => ({
               day: day.toLowerCase(),
               startTime: block.startTime,
               endTime: block.endTime,
               available: true,
-            }))
+            })),
           ),
       };
-      
+
       console.log('RulesContext - Transformed API data:', apiRuleSet);
-      
+
       const isNewRuleSet = !ruleSet.id || ruleSet.id.includes('new-');
-      const url = isNewRuleSet ? '/api/rules/create' : `/api/rules/${ruleSet.id}`;
+      const url = isNewRuleSet
+        ? '/api/rules/create'
+        : `/api/rules/${ruleSet.id}`;
       const method = isNewRuleSet ? 'POST' : 'PUT';
-      
+
       console.log(`RulesContext - API request: ${method} ${url}`);
-      
+
       const response = await fetch(url, {
         method,
         headers: {
@@ -362,16 +365,16 @@ export function RulesProvider({ children }: { children: ReactNode }) {
         },
         body: JSON.stringify(apiRuleSet),
       });
-      
+
       if (!response.ok) {
         const errorText = await response.text();
         console.error('RulesContext - API error response:', errorText);
         throw new Error(`Failed to save rule set: ${errorText}`);
       }
-      
+
       const responseData = await response.json();
       console.log('RulesContext - API response:', responseData);
-      
+
       return responseData;
     } catch (error) {
       console.error('RulesContext - Error saving rule set to API:', error);

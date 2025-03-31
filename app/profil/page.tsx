@@ -44,9 +44,12 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [calendars, setCalendars] = useState<{id: string, name: string, description: string}[]>([]);
+  const [calendars, setCalendars] = useState<
+    { id: string; name: string; description: string }[]
+  >([]);
   const [selectedCalendar, setSelectedCalendar] = useState<string>('');
-  const [isCreateCalendarModalOpen, setIsCreateCalendarModalOpen] = useState(false);
+  const [isCreateCalendarModalOpen, setIsCreateCalendarModalOpen] =
+    useState(false);
   const [calendarLoading, setCalendarLoading] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -78,15 +81,15 @@ export default function ProfilePage() {
   useEffect(() => {
     const fetchCalendars = async () => {
       if (!isSignedIn) return;
-      
+
       try {
         setCalendarLoading(true);
         const response = await fetch('/api/user-calendars');
         const data = await response.json();
-        
+
         if (data.calendars) {
           setCalendars(data.calendars);
-          
+
           // If there's at least one calendar and no selection, select the first one
           if (data.calendars.length > 0 && !selectedCalendar) {
             setSelectedCalendar(data.calendars[0].id);
@@ -103,7 +106,7 @@ export default function ProfilePage() {
         setCalendarLoading(false);
       }
     };
-    
+
     fetchCalendars();
   }, [isSignedIn, toast, selectedCalendar]);
 
@@ -180,7 +183,7 @@ export default function ProfilePage() {
   const handleCalendarChange = async (calendarId: string) => {
     try {
       setSelectedCalendar(calendarId);
-      
+
       // Set as default calendar
       const response = await fetch('/api/set-default-calendar', {
         method: 'POST',
@@ -189,7 +192,7 @@ export default function ProfilePage() {
         },
         body: JSON.stringify({ calendarId }),
       });
-      
+
       if (response.ok) {
         toast({
           title: 'Success',
@@ -211,7 +214,7 @@ export default function ProfilePage() {
   const handleCreateCalendar = async (
     calendarName: string,
     calendarDescription: string,
-    calendarColor: string
+    calendarColor: string,
   ) => {
     try {
       const response = await fetch('/api/create_calendar', {
@@ -225,23 +228,25 @@ export default function ProfilePage() {
           calendarColor: calendarColor || 'bg-blue-500',
         }),
       });
-      
+
       if (response.ok) {
         toast({
           title: 'Success',
           description: 'Calendar created successfully.',
         });
-        
+
         // Refresh calendars list
         const calendarsResponse = await fetch('/api/user-calendars');
         const data = await calendarsResponse.json();
-        
+
         if (data.calendars) {
           setCalendars(data.calendars);
-          
+
           // Select the new calendar (assumes it's the last one in the list)
           if (data.calendars.length > 0) {
-            const newCalendar = data.calendars.find(cal => cal.name === calendarName);
+            const newCalendar = data.calendars.find(
+              (cal) => cal.name === calendarName,
+            );
             if (newCalendar) {
               setSelectedCalendar(newCalendar.id);
               await handleCalendarChange(newCalendar.id);
@@ -495,10 +500,12 @@ export default function ProfilePage() {
             <CardContent>
               <div className="space-y-6">
                 <div>
-                  <Label htmlFor="default-calendar">Calendrier par défaut</Label>
+                  <Label htmlFor="default-calendar">
+                    Calendrier par défaut
+                  </Label>
                   <div className="flex items-center gap-4 mt-2">
-                    <Select 
-                      value={selectedCalendar} 
+                    <Select
+                      value={selectedCalendar}
                       onValueChange={handleCalendarChange}
                       disabled={calendarLoading || calendars.length === 0}
                     >
@@ -508,7 +515,7 @@ export default function ProfilePage() {
                       <SelectContent>
                         <SelectGroup>
                           <SelectLabel>Vos calendriers</SelectLabel>
-                          {calendars.map(calendar => (
+                          {calendars.map((calendar) => (
                             <SelectItem key={calendar.id} value={calendar.id}>
                               {calendar.name}
                             </SelectItem>
@@ -516,8 +523,8 @@ export default function ProfilePage() {
                         </SelectGroup>
                       </SelectContent>
                     </Select>
-                    <Button 
-                      variant="outline" 
+                    <Button
+                      variant="outline"
                       onClick={() => setIsCreateCalendarModalOpen(true)}
                     >
                       Créer un nouveau
@@ -526,16 +533,20 @@ export default function ProfilePage() {
                 </div>
 
                 <div>
-                  <h3 className="text-lg font-medium mb-2">Calendriers disponibles</h3>
+                  <h3 className="text-lg font-medium mb-2">
+                    Calendriers disponibles
+                  </h3>
                   {calendarLoading ? (
                     <div className="flex justify-center py-6">
                       <Loader2 className="w-6 h-6 animate-spin text-primary" />
                     </div>
                   ) : calendars.length === 0 ? (
-                    <p className="text-muted-foreground">Aucun calendrier disponible.</p>
+                    <p className="text-muted-foreground">
+                      Aucun calendrier disponible.
+                    </p>
                   ) : (
                     <div className="space-y-2">
-                      {calendars.map(calendar => (
+                      {calendars.map((calendar) => (
                         <Card key={calendar.id} className="p-4">
                           <div className="flex justify-between items-center">
                             <div>
@@ -550,7 +561,9 @@ export default function ProfilePage() {
                               onClick={() => handleCalendarChange(calendar.id)}
                               disabled={selectedCalendar === calendar.id}
                             >
-                              {selectedCalendar === calendar.id ? 'Par défaut' : 'Définir par défaut'}
+                              {selectedCalendar === calendar.id
+                                ? 'Par défaut'
+                                : 'Définir par défaut'}
                             </Button>
                           </div>
                         </Card>

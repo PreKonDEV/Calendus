@@ -11,28 +11,28 @@ export type RuleSet = {
   name: string;
   createdAt: string;
   updatedAt: string;
-  
+
   // Workload Limits
   maxEventsPerDay: number;
   minGapBetweenEvents: number;
   maxConsecutiveHours: number;
   maxHoursPerWeek: number;
-  
+
   // Time Blocks
   timeBlocks: TimeBlock[];
 };
 
 export type CreateRuleSetInput = {
   name: string;
-  
+
   // Workload Limits
   maxEventsPerDay?: number;
   minGapBetweenEvents?: number;
   maxConsecutiveHours?: number;
   maxHoursPerWeek?: number;
-  
+
   // Time Blocks
-  timeBlocks?: { 
+  timeBlocks?: {
     day: string;
     startTime: string;
     endTime: string;

@@ -16,13 +16,11 @@ interface CalendarDayViewProps {
 const formatHour = (date: Date): string => {
   const hours = date.getHours();
   const minutes = date.getMinutes().toString().padStart(2, '0');
-  
+
   if (hours === 0) return `12:${minutes} AM`;
   if (hours === 12) return `12:${minutes} PM`;
-  
-  return hours < 12 
-    ? `${hours}:${minutes} AM` 
-    : `${hours - 12}:${minutes} PM`;
+
+  return hours < 12 ? `${hours}:${minutes} AM` : `${hours - 12}:${minutes} PM`;
 };
 
 export function CalendarDayView({
@@ -64,7 +62,8 @@ export function CalendarDayView({
                     <div className="font-medium">{event.title}</div>
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    {formatHour(new Date(event.start))} - {formatHour(new Date(event.end))}
+                    {formatHour(new Date(event.start))} -{' '}
+                    {formatHour(new Date(event.end))}
                   </div>
                   {event.description && (
                     <div className="mt-2 text-sm">{event.description}</div>

@@ -16,11 +16,7 @@ export function Spinner({ className, size = 'md' }: SpinnerProps) {
 
   return (
     <RotateCw
-      className={cn(
-        'animate-spin text-primary',
-        sizeClasses[size],
-        className
-      )}
+      className={cn('animate-spin text-primary', sizeClasses[size], className)}
     />
   );
-} 
+}

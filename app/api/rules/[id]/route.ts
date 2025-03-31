@@ -7,13 +7,13 @@ const prisma = new PrismaClient();
 // Cette fonction est utilisée à la fois pour PUT et DELETE
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
     // S'assurer que params est bien traité comme un objet async
     const resolvedParams = await Promise.resolve(params);
     const id = resolvedParams.id;
-    
+
     // Obtenir l'utilisateur Clerk
     const { userId: clerkId } = await auth();
 
@@ -52,10 +52,13 @@ export async function PUT(
     }
 
     if (existingRuleSet.userId !== user.id) {
-      return new NextResponse(JSON.stringify({ error: 'Unauthorized - not the owner' }), {
-        status: 403,
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return new NextResponse(
+        JSON.stringify({ error: 'Unauthorized - not the owner' }),
+        {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
     }
 
     // Récupérer les données de la requête
@@ -80,12 +83,14 @@ export async function PUT(
 
         // Ajout des nouveaux blocs de temps
         timeBlocks: {
-          create: Array.isArray(timeBlocks) ? timeBlocks.map((block: any) => ({
-            day: block.day,
-            startTime: block.startTime,
-            endTime: block.endTime,
-            available: block.available,
-          })) : [],
+          create: Array.isArray(timeBlocks)
+            ? timeBlocks.map((block: any) => ({
+                day: block.day,
+                startTime: block.startTime,
+                endTime: block.endTime,
+                available: block.available,
+              }))
+            : [],
         },
 
         // Mise à jour du timestamp
@@ -102,22 +107,25 @@ export async function PUT(
     });
   } catch (error) {
     console.error('Error updating rule set:', error);
-    return new NextResponse(JSON.stringify({ error: 'Internal server error' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return new NextResponse(
+      JSON.stringify({ error: 'Internal server error' }),
+      {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      },
+    );
   }
 }
 
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
     // S'assurer que params est bien traité comme un objet async
     const resolvedParams = await Promise.resolve(params);
     const id = resolvedParams.id;
-    
+
     // Obtenir l'utilisateur Clerk
     const { userId: clerkId } = await auth();
 
@@ -155,10 +163,13 @@ export async function DELETE(
     }
 
     if (existingRuleSet.userId !== user.id) {
-      return new NextResponse(JSON.stringify({ error: 'Unauthorized - not the owner' }), {
-        status: 403,
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return new NextResponse(
+        JSON.stringify({ error: 'Unauthorized - not the owner' }),
+        {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
     }
 
     // Supprimer l'ensemble de règles (les relations seront automatiquement supprimées grâce à la cascade)
@@ -172,9 +183,12 @@ export async function DELETE(
     });
   } catch (error) {
     console.error('Error deleting rule set:', error);
-    return new NextResponse(JSON.stringify({ error: 'Internal server error' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return new NextResponse(
+      JSON.stringify({ error: 'Internal server error' }),
+      {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      },
+    );
   }
 }

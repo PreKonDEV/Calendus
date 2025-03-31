@@ -34,7 +34,9 @@ export async function POST(
   }
 
   try {
-    logger.info(`Deleting event with id: ${eventId}${calendarId ? ` for calendar: ${calendarId}` : ''}`);
+    logger.info(
+      `Deleting event with id: ${eventId}${calendarId ? ` for calendar: ${calendarId}` : ''}`,
+    );
     const ret: FrontEndCalendar = mapBackendCalendarToFrontend(
       await deleteEventFromCalendar(eventId, simplifiedUser, calendarId),
     );
