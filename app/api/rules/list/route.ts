@@ -18,23 +18,23 @@ export async function GET() {
 
     const clerk = await currentUser();
 
-    // Récupérer l'utilisateur interne correspondant à l'ID Clerk
-    let user = await prisma.user.findUnique({
+    // Utiliser upsert pour créer ou mettre à jour l'utilisateur
+    const user = await prisma.user.upsert({
       where: { clerkId },
+      update: {
+        email: clerk?.emailAddresses[0]?.emailAddress || '',
+        name: clerk?.firstName
+          ? `${clerk.firstName} ${clerk.lastName || ''}`.trim()
+          : null,
+      },
+      create: {
+        clerkId,
+        email: clerk?.emailAddresses[0]?.emailAddress || '',
+        name: clerk?.firstName
+          ? `${clerk.firstName} ${clerk.lastName || ''}`.trim()
+          : null,
+      },
     });
-
-    // Si l'utilisateur n'existe pas encore, le créer
-    if (!user) {
-      user = await prisma.user.create({
-        data: {
-          clerkId,
-          email: clerk?.emailAddresses[0]?.emailAddress || '',
-          name: clerk?.firstName
-            ? `${clerk.firstName} ${clerk.lastName || ''}`.trim()
-            : null,
-        },
-      });
-    }
 
     // Récupérer tous les ensembles de règles de l'utilisateur avec leurs relations
     const ruleSets = await prisma.ruleSet.findMany({
@@ -52,11 +52,11 @@ export async function GET() {
   } catch (error) {
     console.error('Error fetching rule sets:', error);
     return new NextResponse(
-      JSON.stringify({ error: 'Internal server error' }),
+      JSON.stringify({ error: 'Error fetching rule sets' }),
       {
         status: 500,
         headers: { 'Content-Type': 'application/json' },
-      },
+      }
     );
   }
 }
