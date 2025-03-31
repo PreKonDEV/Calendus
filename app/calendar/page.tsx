@@ -600,7 +600,7 @@ export default function CalendarPage() {
               </div>
             </header>
             {/* Wrap calendar view in flex-1 container */}
-            <div className="flex-1 overflow-hidden">
+            <div className="flex-1 overflow-hidden ml-[-160px]">
               {currentView === 'month' && (
                 <CalendarMonthGrid
                   calendarDays={calendarDays}

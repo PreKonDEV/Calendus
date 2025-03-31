@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRules } from '../context/rules-context';
+import { useRules } from '@/context/rules-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -21,7 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { toast } from '@/hooks/use-toast';
+import { toast } from '@/components/ui/use-toast';
 import {
   Plus,
   Save,
@@ -164,15 +164,15 @@ export function RuleSetManager() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="flex items-center gap-2">
-                <FileText className="h-4 w-4" />
+                <FileText className="w-4 h-4" />
                 {activeRuleSet.name}
-                <ChevronDown className="h-4 w-4" />
+                <ChevronDown className="w-4 h-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Rule Sets</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {ruleSets.map((ruleSet) => (
+              {ruleSets.map((ruleSet: any) => (
                 <DropdownMenuItem
                   key={ruleSet.id}
                   onClick={() => handleSelectRuleSet(ruleSet.id)}
@@ -188,7 +188,7 @@ export function RuleSetManager() {
               <Dialog open={isNewDialogOpen} onOpenChange={setIsNewDialogOpen}>
                 <DialogTrigger asChild>
                   <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                    <Plus className="h-4 w-4 mr-2" />
+                    <Plus className="w-4 h-4 mr-2" />
                     New Rule Set
                   </DropdownMenuItem>
                 </DialogTrigger>
@@ -217,7 +217,7 @@ export function RuleSetManager() {
                 </DialogContent>
               </Dialog>
               <DropdownMenuItem onClick={() => setActiveRuleSet(null)}>
-                <ArrowLeft className="h-4 w-4 mr-2" />
+                <ArrowLeft className="w-4 h-4 mr-2" />
                 Back to Listing
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -226,14 +226,14 @@ export function RuleSetManager() {
           <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="ghost" size="icon" title="Rename Rule Set">
-                <Edit className="h-4 w-4" />
+                <Edit className="w-4 h-4" />
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Rename Rule Set</DialogTitle>
                 <DialogDescription>
-                  Enter a new name for "{activeRuleSet.name}".
+                  Enter a new name for &quot;{activeRuleSet.name}&quot;.
                 </DialogDescription>
               </DialogHeader>
               <Input
@@ -265,13 +265,13 @@ export function RuleSetManager() {
               onClick={() => setIsDeleteDialogOpen(true)}
               title="Delete Rule Set"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="w-4 h-4" />
             </Button>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete Rule Set</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Are you sure you want to delete "{activeRuleSet.name}"? This
+                  Are you sure you want to delete &quot;{activeRuleSet.name}&quot;? This
                   action cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
@@ -295,7 +295,7 @@ export function RuleSetManager() {
                 onClick={handleReset}
                 title="Discard Changes"
               >
-                <RotateCcw className="h-4 w-4" />
+                <RotateCcw className="w-4 h-4" />
               </Button>
 
               <Button
@@ -303,7 +303,7 @@ export function RuleSetManager() {
                 className="flex items-center gap-2"
                 title="Save Changes"
               >
-                <Save className="h-4 w-4" />
+                <Save className="w-4 h-4" />
                 Save Changes
               </Button>
             </>
@@ -313,7 +313,7 @@ export function RuleSetManager() {
         <Dialog open={isNewDialogOpen} onOpenChange={setIsNewDialogOpen}>
           <DialogTrigger asChild>
             <Button className="flex items-center gap-2">
-              <Plus className="h-4 w-4" />
+              <Plus className="w-4 h-4" />
               Create Rule Set
             </Button>
           </DialogTrigger>

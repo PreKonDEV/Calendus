@@ -1,16 +1,22 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AvailabilitySettings } from './availability-settings';
+import { WorkloadLimits } from './workload-limits';
+import { Button } from '@/components/ui/button';
+import { Save } from 'lucide-react';
+import { Slider } from '@/components/ui/slider';
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Slider } from '@/components/ui/slider';
 import {
   Select,
   SelectContent,
@@ -18,11 +24,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useRules } from '@/context/rules-context';
-import { Clock, Calendar, Gauge, Heart, Layers } from 'lucide-react';
+import { Clock, Calendar, Gauge } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { RuleSet } from '@/types/rules';
+import { Input } from '../ui/input';
 
 // Add proper type definition for your schedule object
 type TimeBlock = {
@@ -42,32 +49,23 @@ type WeekSchedule = {
 };
 
 interface BasicRulesViewProps {
-  ruleSet?: RuleSet | null;
+  ruleSet: any;
   onSave?: (data: any) => void;
-  formRef?: React.RefObject<HTMLFormElement>;
+  readOnly?: boolean;
+  initialFormData?: any;
 }
 
-export function BasicRulesView({
-  ruleSet,
-  onSave,
-  formRef,
+export function BasicRulesView({ 
+  ruleSet, 
+  onSave, 
+  readOnly = false,
+  initialFormData 
 }: BasicRulesViewProps) {
   const {
     activeRuleSet,
-    updateGeneralConstraints,
-    updateAvailability,
     updateWorkload,
-    updatePreferences,
-    updateOverlapping,
+    updateAvailability,
   } = useRules();
-
-  // Default values for all settings
-  const defaultGeneralConstraints = {
-    allowOverrides: false,
-    respectHolidays: false,
-    autoAdjustWorkload: false,
-    prioritizeDeadlines: false,
-  };
 
   const defaultAvailability = {
     Monday: {
@@ -105,45 +103,9 @@ export function BasicRulesView({
     minGapBetweenEvents: 0,
     maxConsecutiveHours: 0,
     maxHoursPerWeek: 0,
-    stressLevel: 0,
-  };
-
-  const defaultPreferences = {
-    preferredDays: {
-      monday: false,
-      tuesday: false,
-      wednesday: false,
-      thursday: false,
-      friday: false,
-      saturday: false,
-      sunday: false,
-    },
-    preferredTimeOfDay: 'no-preference',
-    lunchBreak: {
-      enabled: false,
-      startTime: '12:00',
-      endTime: '13:00',
-    },
-    focusTime: {
-      enabled: false,
-      startTime: '09:00',
-      endTime: '11:00',
-    },
-  };
-
-  const defaultOverlapping = {
-    allowOverlapping: false,
-    overlapStrategy: 'priority',
-    maxRecurrences: 'unlimited',
-    limitConsecutiveRecurrences: false,
-    maxConsecutiveRecurrences: '3',
   };
 
   // Local state for all settings
-  const [generalConstraints, setGeneralConstraints] = useState(
-    activeRuleSet?.rules.generalConstraints || defaultGeneralConstraints,
-  );
-
   const [availability, setAvailability] = useState<WeekSchedule>(
     activeRuleSet?.rules.availability || defaultAvailability,
   );
@@ -152,184 +114,311 @@ export function BasicRulesView({
     activeRuleSet?.rules.workload || defaultWorkload,
   );
 
-  const [preferences, setPreferences] = useState(
-    activeRuleSet?.rules.preferences || defaultPreferences,
-  );
-
-  const [overlapping, setOverlapping] = useState(
-    activeRuleSet?.rules.overlapping || defaultOverlapping,
-  );
-
   // Use the name from ruleSet (which now comes from the modal)
   const [name, setName] = useState(ruleSet?.name || '');
-  const [allowOverrides, setAllowOverrides] = useState(
-    ruleSet?.allowOverrides || false,
-  );
-  const [respectHolidays, setRespectHolidays] = useState(
-    ruleSet?.respectHolidays || false,
-  );
-  const [autoAdjustWorkload, setAutoAdjustWorkload] = useState(
-    ruleSet?.autoAdjustWorkload || false,
-  );
-  const [prioritizeDeadlines, setPrioritizeDeadlines] = useState(
-    ruleSet?.prioritizeDeadlines || false,
-  );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // refs to track initialization
+  const initialDataSent = useRef(false);
+  const prevRuleSetId = useRef<string | null>(null);
+  
+  // console.log("BasicRulesView - Received props:", { ruleSet, readOnly, initialFormDataExists: !!initialFormData });
+
+  // Initialize from received initialFormData if available
+  useEffect(() => {
+    if (initialFormData) {
+      console.log('BasicRulesView - Initializing from initialFormData');
+      
+      // Workload
+      setWorkload({
+        maxEventsPerDay: initialFormData.maxEventsPerDay || 0,
+        minGapBetweenEvents: initialFormData.minGapBetweenEvents || 0,
+        maxConsecutiveHours: initialFormData.maxConsecutiveHours || 0,
+        maxHoursPerWeek: initialFormData.maxHoursPerWeek || 0,
+      });
+      
+      // Initialize time blocks/availability
+      const availabilityMap: Record<string, any> = {
+        Monday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
+        Tuesday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
+        Wednesday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
+        Thursday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
+        Friday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
+        Saturday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
+        Sunday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] }
+      };
+      
+      const dayMap: Record<string, string> = {
+        'monday': 'Monday',
+        'tuesday': 'Tuesday',
+        'wednesday': 'Wednesday',
+        'thursday': 'Thursday',
+        'friday': 'Friday',
+        'saturday': 'Saturday',
+        'sunday': 'Sunday',
+      };
+      
+      if (initialFormData.timeBlocks && Array.isArray(initialFormData.timeBlocks)) {
+        // Group timeBlocks by day
+        const timeBlocksByDay: Record<string, any[]> = {};
+        
+        initialFormData.timeBlocks.forEach((block: any) => {
+          const day = dayMap[block.day.toLowerCase()] || block.day;
+          if (!timeBlocksByDay[day]) {
+            timeBlocksByDay[day] = [];
+          }
+          timeBlocksByDay[day].push({
+            id: block.id || crypto.randomUUID(),
+            startTime: block.startTime,
+            endTime: block.endTime
+          });
+        });
+        
+        // Update availability with the time blocks
+        Object.entries(timeBlocksByDay).forEach(([day, blocks]) => {
+          if (blocks.length > 0 && availabilityMap[day]) {
+            availabilityMap[day] = {
+              available: true,
+              timeBlocks: blocks
+            };
+          }
+        });
+      }
+      
+      setAvailability(availabilityMap);
+      
+      // Mark initialization as complete
+      initialDataSent.current = true;
+    }
+  }, [initialFormData]);
 
   // Update local state when active rule set changes
   useEffect(() => {
     if (activeRuleSet) {
-      setGeneralConstraints(activeRuleSet.rules.generalConstraints);
       setAvailability(activeRuleSet.rules.availability);
       setWorkload(activeRuleSet.rules.workload);
-      setPreferences(activeRuleSet.rules.preferences);
-      setOverlapping(activeRuleSet.rules.overlapping);
     } else {
-      setGeneralConstraints(defaultGeneralConstraints);
       setAvailability(defaultAvailability);
       setWorkload(defaultWorkload);
-      setPreferences(defaultPreferences);
-      setOverlapping(defaultOverlapping);
     }
   }, [activeRuleSet]);
 
-  // Update name when ruleSet changes
+  // Update component state when ruleSet prop changes (for editing mode)
   useEffect(() => {
-    if (ruleSet) {
-      setName(ruleSet.name || '');
-      setAllowOverrides(ruleSet.allowOverrides || false);
-      setRespectHolidays(ruleSet.respectHolidays || false);
-      setAutoAdjustWorkload(ruleSet.autoAdjustWorkload || false);
-      setPrioritizeDeadlines(ruleSet.prioritizeDeadlines || false);
+    console.log('BasicRulesView - ruleSet changed:', ruleSet?.id);
+    
+    // Reset the ref when ruleSet ID changes
+    if (!ruleSet || (initialDataSent.current && ruleSet.id !== prevRuleSetId.current)) {
+      initialDataSent.current = false;
     }
-  }, [ruleSet]);
-
-  // Handle toggle for general constraints
-  const handleGeneralToggle = (key: keyof typeof generalConstraints) => {
-    setGeneralConstraints((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
-  };
-
-  // Handle toggle for availability
-  const handleAvailabilityToggle = (day: string) => {
-    setAvailability((prev) => ({
-      ...prev,
-      [day]: {
-        ...prev[day as keyof typeof prev],
-        available: !prev[day as keyof typeof prev].available,
-      },
-    }));
-  };
+    
+    // Update prevRuleSetId
+    prevRuleSetId.current = ruleSet?.id || null;
+    
+    if (ruleSet) {
+      console.log('BasicRulesView - Initializing form with ruleSet data:', ruleSet);
+      
+      // When editing an existing ruleset, update all fields
+      setName(ruleSet.name || '');
+      
+      // Also update the workload, preferences, etc. from the ruleSet
+      const updatedWorkload = {
+        maxEventsPerDay: ruleSet.maxEventsPerDay || 0,
+        minGapBetweenEvents: ruleSet.minGapBetweenEvents || 0,
+        maxConsecutiveHours: ruleSet.maxConsecutiveHours || 0,
+        maxHoursPerWeek: ruleSet.maxHoursPerWeek || 0,
+      };
+      console.log('Setting workload to:', updatedWorkload);
+      setWorkload(updatedWorkload);
+      
+      // Initialize time blocks/availability
+      const availabilityMap: Record<string, any> = {
+        Monday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
+        Tuesday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
+        Wednesday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
+        Thursday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
+        Friday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
+        Saturday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] },
+        Sunday: { available: false, timeBlocks: [{ id: '1', startTime: '09:00', endTime: '17:00' }] }
+      };
+      
+      const dayMap: Record<string, string> = {
+        'monday': 'Monday',
+        'tuesday': 'Tuesday',
+        'wednesday': 'Wednesday',
+        'thursday': 'Thursday',
+        'friday': 'Friday',
+        'saturday': 'Saturday',
+        'sunday': 'Sunday',
+      };
+      
+      if (ruleSet.timeBlocks && Array.isArray(ruleSet.timeBlocks)) {
+        console.log('Processing timeBlocks:', ruleSet.timeBlocks);
+        // Group timeBlocks by day
+        const timeBlocksByDay: Record<string, any[]> = {};
+        
+        ruleSet.timeBlocks.forEach((block: any) => {
+          const dayLower = block.day.toLowerCase();
+          const day = dayMap[dayLower] || block.day;
+          if (!timeBlocksByDay[day]) {
+            timeBlocksByDay[day] = [];
+          }
+          timeBlocksByDay[day].push({
+            id: block.id || crypto.randomUUID(),
+            startTime: block.startTime,
+            endTime: block.endTime
+          });
+        });
+        
+        // Update availability with the time blocks
+        Object.entries(timeBlocksByDay).forEach(([day, blocks]) => {
+          if (blocks.length > 0 && availabilityMap[day]) {
+            availabilityMap[day] = {
+              available: true,
+              timeBlocks: blocks
+            };
+          }
+        });
+      }
+      
+      console.log('Setting availability to:', availabilityMap);
+      setAvailability(availabilityMap);
+      
+      // After initializing all state, submit form data to parent
+      setTimeout(() => {
+        if (!initialDataSent.current && onSave) {
+          console.log('BasicRulesView - Sending initial data to parent');
+          submitFormData();
+          initialDataSent.current = true;
+        }
+      }, 0);
+    }
+  }, [ruleSet?.id]);
 
   // Handle workload changes
   const handleWorkloadChange = (key: keyof typeof workload, value: number) => {
-    setWorkload((prev) => ({
-      ...prev,
-      [key]: value,
-    }));
+    setWorkload((prev) => {
+      const updated = {
+        ...prev,
+        [key]: value,
+      };
+      
+      // Trigger form submission after state update
+      setTimeout(() => submitFormData(), 0);
+      
+      return updated;
+    });
   };
 
-  // Handle preferences changes
-  const handlePreferredTimeChange = (value: string) => {
-    setPreferences((prev) => ({
-      ...prev,
-      preferredTimeOfDay: value,
-    }));
-  };
-
-  const handleLunchBreakToggle = () => {
-    setPreferences((prev) => ({
-      ...prev,
-      lunchBreak: {
-        ...prev.lunchBreak,
-        enabled: !prev.lunchBreak.enabled,
+  // Handle availability toggle and submit data to parent
+  const handleAvailabilityToggle = (day: string) => {
+    // Create updated state first
+    const updated = {
+      ...availability,
+      [day]: {
+        ...availability[day],
+        available: !availability[day].available,
       },
-    }));
+    };
+    
+    // Update state
+    setAvailability(updated);
+    
+    // Submit form data directly without setTimeout
+    // This ensures the form data is submitted with the latest state
+    const formData = {
+      // Workload Limits
+      maxEventsPerDay: workload.maxEventsPerDay,
+      minGapBetweenEvents: workload.minGapBetweenEvents,
+      maxConsecutiveHours: workload.maxConsecutiveHours,
+      maxHoursPerWeek: workload.maxHoursPerWeek,
+      
+      // Convert time blocks to the format expected by the API
+      // Using the updated availability state directly
+      timeBlocks: Object.entries(updated)
+        .filter(([_, dayData]) => dayData.available)
+        .flatMap(([d, dayData]) => 
+          dayData.timeBlocks.map(block => ({
+            day: d.toLowerCase(),
+            startTime: block.startTime,
+            endTime: block.endTime,
+            available: true,
+          }))
+        ),
+    };
+    
+    if (onSave) {
+      onSave(formData);
+    }
   };
 
-  const handleFocusTimeToggle = () => {
-    setPreferences((prev) => ({
-      ...prev,
-      focusTime: {
-        ...prev.focusTime,
-        enabled: !prev.focusTime.enabled,
-      },
-    }));
+  // Update start time and submit data to parent
+  const updateStartTime = (newTime: string) => {
+    setAvailability((prev) => {
+      const updated = { ...prev };
+      
+      // Apply the new start time to all available days
+      Object.keys(updated).forEach(day => {
+        if (updated[day].available) {
+          if (updated[day]?.timeBlocks.length > 0) {
+            updated[day].timeBlocks[0].startTime = newTime;
+          } else {
+            // If no time blocks exist, create one
+            updated[day].timeBlocks = [
+              { id: '1', startTime: newTime, endTime: '17:00' },
+            ];
+          }
+        }
+      });
+      
+      // Trigger form submission after state update
+      setTimeout(() => submitFormData(), 0);
+      
+      return updated;
+    });
   };
 
-  // Handle overlapping changes
-  const handleOverlappingToggle = () => {
-    setOverlapping((prev) => ({
-      ...prev,
-      allowOverlapping: !prev.allowOverlapping,
-    }));
-  };
-
-  const handleMaxRecurrencesChange = (value: string) => {
-    setOverlapping((prev) => ({
-      ...prev,
-      maxRecurrences: value,
-    }));
+  // Update end time and submit data to parent
+  const updateEndTime = (newTime: string) => {
+    setAvailability((prev) => {
+      const updated = { ...prev };
+      
+      // Apply the new end time to all available days
+      Object.keys(updated).forEach(day => {
+        if (updated[day].available) {
+          if (updated[day]?.timeBlocks.length > 0) {
+            updated[day].timeBlocks[0].endTime = newTime;
+          } else {
+            // If no time blocks exist, create one
+            updated[day].timeBlocks = [
+              { id: '1', startTime: '09:00', endTime: newTime },
+            ];
+          }
+        }
+      });
+      
+      // Trigger form submission after state update
+      setTimeout(() => submitFormData(), 0);
+      
+      return updated;
+    });
   };
 
   // Save all changes
   const handleSaveAll = () => {
     if (!activeRuleSet) return;
 
-    updateGeneralConstraints(generalConstraints);
     updateAvailability(availability);
     updateWorkload(workload);
-    updatePreferences(preferences);
-    updateOverlapping(overlapping);
   };
 
   // Check if any changes have been made
   const hasChanges =
     activeRuleSet &&
-    (JSON.stringify(generalConstraints) !==
-      JSON.stringify(activeRuleSet.rules.generalConstraints) ||
-      JSON.stringify(availability) !==
-        JSON.stringify(activeRuleSet.rules.availability) ||
-      JSON.stringify(workload) !==
-        JSON.stringify(activeRuleSet.rules.workload) ||
-      JSON.stringify(preferences) !==
-        JSON.stringify(activeRuleSet.rules.preferences) ||
-      JSON.stringify(overlapping) !==
-        JSON.stringify(activeRuleSet.rules.overlapping));
-
-  // Fix the updateStartTime function to properly define the 'day' parameter
-  const updateStartTime = (day: string, newTime: string) => {
-    setAvailability((prev) => {
-      const updated = { ...prev };
-      if (updated[day]?.timeBlocks.length > 0) {
-        updated[day].timeBlocks[0].startTime = newTime;
-      } else {
-        // If no time blocks exist, create one
-        updated[day].timeBlocks = [
-          { id: '1', startTime: newTime, endTime: '17:00' },
-        ];
-      }
-      return updated;
-    });
-  };
-
-  // Fix the updateEndTime function similarly
-  const updateEndTime = (day: string, newTime: string) => {
-    setAvailability((prev) => {
-      const updated = { ...prev };
-      if (updated[day]?.timeBlocks.length > 0) {
-        updated[day].timeBlocks[0].endTime = newTime;
-      } else {
-        // If no time blocks exist, create one
-        updated[day].timeBlocks = [
-          { id: '1', startTime: '09:00', endTime: newTime },
-        ];
-      }
-      return updated;
-    });
-  };
+    (JSON.stringify(availability) !==
+      JSON.stringify(activeRuleSet.rules.availability) ||
+    JSON.stringify(workload) !==
+      JSON.stringify(activeRuleSet.rules.workload));
 
   // Traduire les jours de la semaine
   const dayTranslations = {
@@ -347,41 +436,56 @@ export function BasicRulesView({
     setIsSubmitting(true);
 
     try {
-      const data = {
-        name,
-        allowOverrides: generalConstraints.allowOverrides,
-        respectHolidays: generalConstraints.respectHolidays,
-        autoAdjustWorkload: generalConstraints.autoAdjustWorkload,
-        prioritizeDeadlines: generalConstraints.prioritizeDeadlines,
-        // Add other fields with default values
-        maxEventsPerDay: workload.maxEventsPerDay,
-        minGapBetweenEvents: workload.minGapBetweenEvents,
-        maxConsecutiveHours: workload.maxConsecutiveHours,
-        maxHoursPerWeek: workload.maxHoursPerWeek,
-        stressLevel: workload.stressLevel,
-        preferredTimeOfDay: preferences.preferredTimeOfDay,
-        lunchBreakEnabled: preferences.lunchBreak.enabled,
-        lunchBreakStart: preferences.lunchBreak.startTime,
-        lunchBreakEnd: preferences.lunchBreak.endTime,
-        focusTimeEnabled: preferences.focusTime.enabled,
-        focusTimeStart: preferences.focusTime.startTime,
-        focusTimeEnd: preferences.focusTime.endTime,
-        allowOverlapping: overlapping.allowOverlapping,
-        overlapStrategy: overlapping.overlapStrategy,
-        maxRecurrences: overlapping.maxRecurrences,
-        limitConsecutiveRecurrences: overlapping.limitConsecutiveRecurrences,
-        maxConsecutiveRecurrences: overlapping.maxConsecutiveRecurrences,
-        preferredDays: [],
-        timeBlocks: [],
-      };
-
-      if (onSave) {
-        await onSave(data);
-      }
+      console.log('BasicRulesView - Form submitted');
+      submitFormData();
     } catch (error) {
-      console.error('Error saving rule set:', error);
+      console.error('Error submitting form:', error);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  // Disable all interactive elements when in read-only mode
+  const getFieldProps = () => {
+    return {
+      disabled: readOnly
+    };
+  }
+
+  // Function to collect and submit all form data to parent
+  const submitFormData = () => {
+    // Collect all form data
+    const formData = {
+      // Workload Limits
+      maxEventsPerDay: workload.maxEventsPerDay,
+      minGapBetweenEvents: workload.minGapBetweenEvents,
+      maxConsecutiveHours: workload.maxConsecutiveHours,
+      maxHoursPerWeek: workload.maxHoursPerWeek,
+      
+      // Convert time blocks to the format expected by the API
+      timeBlocks: Object.entries(availability)
+        .filter(([_, dayData]) => dayData.available)
+        .flatMap(([day, dayData]) => 
+          dayData.timeBlocks.map(block => ({
+            day: day.toLowerCase(),
+            startTime: block.startTime,
+            endTime: block.endTime,
+            available: true,
+          }))
+        ),
+    };
+    
+    console.log('BasicRulesView - Submitting form data to parent:', {
+      maxEventsPerDay: formData.maxEventsPerDay,
+      minGapBetweenEvents: formData.minGapBetweenEvents,
+      timeBlocksCount: formData.timeBlocks.length,
+      availableDays: Object.entries(availability)
+        .filter(([_, dayData]) => dayData.available)
+        .map(([day]) => day)
+    });
+    
+    if (onSave) {
+      onSave(formData);
     }
   };
 
@@ -393,321 +497,184 @@ export function BasicRulesView({
           Configurez vos préférences de planification en un seul endroit
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-8">
+      <CardContent className="space-y-10">
         <form
-          ref={formRef}
           onSubmit={handleSubmit}
           style={{ margin: 0, padding: 0 }}
         >
-          {/* General Section */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Layers className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-medium">Paramètres Généraux</h3>
-            </div>
-            <Separator />
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between pt-4">
-                <Label htmlFor="allowOverrides" className="text-base">
-                  Autoriser les dérogations
-                </Label>
-                <Switch
-                  id="allowOverrides"
-                  checked={allowOverrides}
-                  onCheckedChange={setAllowOverrides}
-                />
-              </div>
-
-              <div className="flex items-center justify-between">
-                <Label htmlFor="respectHolidays" className="text-base">
-                  Respecter les jours fériés
-                </Label>
-                <Switch
-                  id="respectHolidays"
-                  checked={respectHolidays}
-                  onCheckedChange={setRespectHolidays}
-                />
-              </div>
-
-              <div className="flex items-center justify-between">
-                <Label htmlFor="autoAdjustWorkload" className="text-base">
-                  Ajuster automatiquement la charge de travail
-                </Label>
-                <Switch
-                  id="autoAdjustWorkload"
-                  checked={autoAdjustWorkload}
-                  onCheckedChange={setAutoAdjustWorkload}
-                />
-              </div>
-
-              <div className="flex items-center justify-between">
-                <Label htmlFor="prioritizeDeadlines" className="text-base">
-                  Prioriser les échéances
-                </Label>
-                <Switch
-                  id="prioritizeDeadlines"
-                  checked={prioritizeDeadlines}
-                  onCheckedChange={setPrioritizeDeadlines}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Availability Section */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-medium">
-                Disponibilité Hebdomadaire
-              </h3>
-            </div>
-            <Separator />
-
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {Object.entries(availability).map(([day, { available }]) => (
-                <div
-                  key={day}
-                  className="flex items-center justify-between space-x-2"
-                >
-                  <Label htmlFor={`available-${day}`}>
-                    {dayTranslations[day as keyof typeof dayTranslations] ||
-                      day}
-                  </Label>
-                  <Switch
-                    id={`available-${day}`}
-                    checked={available}
-                    onCheckedChange={() => handleAvailabilityToggle(day)}
-                  />
+          <div className="grid grid-rows-1 gap-8">
+            {/* Left Column */}
+            <div className="space-y-8">
+              {/* Workload Section */}
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <Gauge className="w-5 h-5 text-primary" />
+                  <h3 className="text-lg font-medium">
+                    Limites de Charge de Travail
+                  </h3>
                 </div>
-              ))}
-            </div>
+                <Separator />
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="work-start">Début de Journée</Label>
-                <Input
-                  id="work-start"
-                  type="time"
-                  value={availability.Monday.timeBlocks[0].startTime}
-                  onChange={(e) => {
-                    const newTime = e.target.value;
-                    updateStartTime('Monday', newTime);
-                  }}
-                />
-              </div>
+                <div className="space-y-6">
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <Label htmlFor="max-events">
+                        Événements Maximum par Jour
+                      </Label>
+                      <span className="text-sm font-medium">
+                        {workload.maxEventsPerDay}
+                      </span>
+                    </div>
+                    <Slider
+                      id="max-events"
+                      value={[workload.maxEventsPerDay]}
+                      min={1}
+                      max={10}
+                      step={1}
+                      onValueChange={(value) =>
+                        handleWorkloadChange('maxEventsPerDay', value[0])
+                      }
+                      {...getFieldProps()}
+                    />
+                  </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="work-end">Fin de Journée</Label>
-                <Input
-                  id="work-end"
-                  type="time"
-                  value={availability.Monday.timeBlocks[0].endTime}
-                  onChange={(e) => {
-                    const newTime = e.target.value;
-                    updateEndTime('Monday', newTime);
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Workload Section */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Gauge className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-medium">
-                Limites de Charge de Travail
-              </h3>
-            </div>
-            <Separator />
-
-            <div className="space-y-6">
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <Label htmlFor="max-events">
-                    Événements Maximum par Jour
-                  </Label>
-                  <span className="text-sm font-medium">
-                    {workload.maxEventsPerDay}
-                  </span>
-                </div>
-                <Slider
-                  id="max-events"
-                  value={[workload.maxEventsPerDay]}
-                  min={1}
-                  max={10}
-                  step={1}
-                  onValueChange={(value) =>
-                    handleWorkloadChange('maxEventsPerDay', value[0])
-                  }
-                />
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <Label htmlFor="min-gap">
-                    Intervalle Minimum Entre Événements (minutes)
-                  </Label>
-                  <span className="text-sm font-medium">
-                    {workload.minGapBetweenEvents} min
-                  </span>
-                </div>
-                <Slider
-                  id="min-gap"
-                  value={[workload.minGapBetweenEvents]}
-                  min={0}
-                  max={60}
-                  step={5}
-                  onValueChange={(value) =>
-                    handleWorkloadChange('minGapBetweenEvents', value[0])
-                  }
-                />
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <Label htmlFor="stress-level">
-                    Niveau de Tolérance au Stress
-                  </Label>
-                  <span className="text-sm font-medium">
-                    {workload.stressLevel}%
-                  </span>
-                </div>
-                <Slider
-                  id="stress-level"
-                  value={[workload.stressLevel]}
-                  min={0}
-                  max={100}
-                  step={10}
-                  onValueChange={(value) =>
-                    handleWorkloadChange('stressLevel', value[0])
-                  }
-                />
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Stress Bas</span>
-                  <span>Moyen</span>
-                  <span>Stress Élevé</span>
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <Label htmlFor="min-gap">
+                        Intervalle Minimum Entre Événements (minutes)
+                      </Label>
+                      <span className="text-sm font-medium">
+                        {workload.minGapBetweenEvents} min
+                      </span>
+                    </div>
+                    <Slider
+                      id="min-gap"
+                      value={[workload.minGapBetweenEvents]}
+                      min={0}
+                      max={60}
+                      step={5}
+                      onValueChange={(value) =>
+                        handleWorkloadChange('minGapBetweenEvents', value[0])
+                      }
+                      {...getFieldProps()}
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <Label htmlFor="max-consecutive">
+                        Heures Maximum par Événement
+                      </Label>
+                      <span className="text-sm font-medium">
+                        {workload.maxConsecutiveHours} h
+                      </span>
+                    </div>
+                    <Slider
+                      id="max-consecutive"
+                      value={[workload.maxConsecutiveHours]}
+                      min={1}
+                      max={12}
+                      step={1}
+                      onValueChange={(value) =>
+                        handleWorkloadChange('maxConsecutiveHours', value[0])
+                      }
+                      {...getFieldProps()}
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <Label htmlFor="max-hours">
+                        Heures Maximum par Semaine
+                      </Label>
+                      <span className="text-sm font-medium">
+                        {workload.maxHoursPerWeek} h
+                      </span>
+                    </div>
+                    <Slider
+                      id="max-hours"
+                      value={[workload.maxHoursPerWeek]}
+                      min={1}
+                      max={80}
+                      step={1}
+                      onValueChange={(value) =>
+                        handleWorkloadChange('maxHoursPerWeek', value[0])
+                      }
+                      {...getFieldProps()}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Preferences Section */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Heart className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-medium">Préférences Personnelles</h3>
-            </div>
-            <Separator />
+            {/* Right Column */}
+            <div className="space-y-8">
+              {/* Availability Section */}
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-5 h-5 text-primary" />
+                  <h3 className="text-lg font-medium">
+                    Disponibilité Hebdomadaire
+                  </h3>
+                </div>
+                <Separator />
 
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="preferred-time">
-                  Moment Préféré de la Journée
-                </Label>
-                <Select
-                  value={preferences.preferredTimeOfDay}
-                  onValueChange={handlePreferredTimeChange}
-                >
-                  <SelectTrigger id="preferred-time">
-                    <SelectValue placeholder="Sélectionnez un moment préféré" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="morning">Matin (8h - 12h)</SelectItem>
-                    <SelectItem value="afternoon">
-                      Après-midi (12h - 17h)
-                    </SelectItem>
-                    <SelectItem value="evening">Soir (17h - 21h)</SelectItem>
-                    <SelectItem value="no-preference">
-                      Pas de Préférence
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="flex items-center justify-between space-x-2">
-                  <Label
-                    htmlFor="lunch-break"
-                    className="flex flex-col space-y-1"
-                  >
-                    <span>Pause Déjeuner Quotidienne</span>
-                    <span className="text-xs font-normal text-muted-foreground">
-                      Réserver du temps pour déjeuner
-                    </span>
-                  </Label>
-                  <Switch
-                    id="lunch-break"
-                    checked={preferences.lunchBreak.enabled}
-                    onCheckedChange={handleLunchBreakToggle}
-                  />
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                  {Object.entries(availability).map(([day, { available }]) => (
+                    <div
+                      key={day}
+                      className="flex items-center justify-between space-x-2"
+                    >
+                      <Label htmlFor={`available-${day}`}>
+                        {dayTranslations[day as keyof typeof dayTranslations] ||
+                          day}
+                      </Label>
+                      <Switch
+                        id={`available-${day}`}
+                        checked={available}
+                        onCheckedChange={() => handleAvailabilityToggle(day)}
+                        {...getFieldProps()}
+                      />
+                    </div>
+                  ))}
                 </div>
 
-                <div className="flex items-center justify-between space-x-2">
-                  <Label
-                    htmlFor="focus-time"
-                    className="flex flex-col space-y-1"
-                  >
-                    <span>Temps de Concentration Quotidien</span>
-                    <span className="text-xs font-normal text-muted-foreground">
-                      Réserver du temps pour le travail concentré
-                    </span>
-                  </Label>
-                  <Switch
-                    id="focus-time"
-                    checked={preferences.focusTime.enabled}
-                    onCheckedChange={handleFocusTimeToggle}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Overlapping Section */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Clock className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-medium">
-                Chevauchement & Récurrence
-              </h3>
-            </div>
-            <Separator />
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="flex items-center justify-between space-x-2">
-                <Label
-                  htmlFor="allow-overlapping"
-                  className="flex flex-col space-y-1"
-                >
-                  <span>Autoriser les Événements Superposés</span>
-                  <span className="text-xs font-normal text-muted-foreground">
-                    Les événements peuvent se chevaucher dans le temps
-                  </span>
-                </Label>
-                <Switch
-                  id="allow-overlapping"
-                  checked={overlapping.allowOverlapping}
-                  onCheckedChange={handleOverlappingToggle}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="max-recurrences">Récurrences Maximum</Label>
-                <Select
-                  value={overlapping.maxRecurrences}
-                  onValueChange={handleMaxRecurrencesChange}
-                >
-                  <SelectTrigger id="max-recurrences">
-                    <SelectValue placeholder="Sélectionnez le maximum de récurrences" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="4">4 récurrences</SelectItem>
-                    <SelectItem value="8">8 récurrences</SelectItem>
-                    <SelectItem value="12">12 récurrences</SelectItem>
-                    <SelectItem value="unlimited">Illimité</SelectItem>
-                  </SelectContent>
-                </Select>
+                {/* Une seule plage horaire pour tous les jours sélectionnés */}
+                {Object.values(availability).some(dayData => dayData.available) && (
+                  <div className="p-4 mt-4 border rounded-md">
+                    <p className="mb-3 font-medium">Horaires pour tous les jours sélectionnés</p>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="global-start">Début</Label>
+                        <Input
+                          id="global-start"
+                          type="time"
+                          value={
+                            // Prendre l'heure de début du premier jour disponible comme référence
+                            Object.values(availability)
+                              .find(dayData => dayData.available)?.timeBlocks[0]?.startTime || "09:00"
+                          }
+                          onChange={(e) => updateStartTime(e.target.value)}
+                          {...getFieldProps()}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="global-end">Fin</Label>
+                        <Input
+                          id="global-end"
+                          type="time"
+                          value={
+                            // Prendre l'heure de fin du premier jour disponible comme référence
+                            Object.values(availability)
+                              .find(dayData => dayData.available)?.timeBlocks[0]?.endTime || "17:00"
+                          }
+                          onChange={(e) => updateEndTime(e.target.value)}
+                          {...getFieldProps()}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>

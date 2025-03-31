@@ -12,9 +12,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { toast } from '@/hooks/use-toast';
+import { toast } from '@/components/ui/use-toast';
 import { PlusCircle, Trash2, Save } from 'lucide-react';
-import { useRules } from '../context/rules-context';
+import { useRules } from '@/context/rules-context';
 
 const DAYS_OF_WEEK = [
   'Monday',
@@ -138,7 +138,7 @@ export function AvailabilitySettings() {
       <CardContent>
         <div className="space-y-6">
           {DAYS_OF_WEEK.map((day) => (
-            <div key={day} className="border-b pb-4 last:border-0">
+            <div key={day} className="pb-4 border-b last:border-0">
               <div className="flex items-center justify-between mb-2">
                 <Label
                   htmlFor={`available-${day}`}
@@ -154,7 +154,7 @@ export function AvailabilitySettings() {
               </div>
 
               {localAvailability[day].available && (
-                <div className="pl-4 border-l-2 border-muted mt-4 space-y-4">
+                <div className="pl-4 mt-4 space-y-4 border-l-2 border-muted">
                   {localAvailability[day].timeBlocks.map((block, index) => (
                     <div
                       key={block.id}
@@ -176,7 +176,7 @@ export function AvailabilitySettings() {
                               e.target.value,
                             )
                           }
-                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="flex w-full h-10 px-3 py-2 text-sm border rounded-md border-input bg-background ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                         />
                       </div>
                       <div className="space-y-2">
@@ -195,7 +195,7 @@ export function AvailabilitySettings() {
                               e.target.value,
                             )
                           }
-                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="flex w-full h-10 px-3 py-2 text-sm border rounded-md border-input bg-background ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                         />
                       </div>
                       <Button
@@ -205,7 +205,7 @@ export function AvailabilitySettings() {
                         disabled={localAvailability[day].timeBlocks.length <= 1}
                         className="mt-6"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
                   ))}
@@ -216,7 +216,7 @@ export function AvailabilitySettings() {
                     className="mt-2"
                     onClick={() => addTimeBlock(day)}
                   >
-                    <PlusCircle className="h-4 w-4 mr-2" />
+                    <PlusCircle className="w-4 h-4 mr-2" />
                     Add Time Block
                   </Button>
                 </div>
@@ -231,7 +231,7 @@ export function AvailabilitySettings() {
           disabled={!hasChanges}
           className="flex items-center gap-2"
         >
-          <Save className="h-4 w-4" />
+          <Save className="w-4 h-4" />
           Save Changes
         </Button>
       </CardFooter>

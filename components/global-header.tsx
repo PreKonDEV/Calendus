@@ -26,15 +26,8 @@ export function GlobalHeader() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex items-center justify-between max-w-full p-4 h-14">
-        <div className="flex items-center w-24 gap-2 mr-4">
-          <Link href="/" className="flex items-center gap-2 font-semibold">
-            <Calendar className="w-5 h-5" />
-            <span className="hidden sm:inline-block">Calendus</span>
-          </Link>
-        </div>
-
-        <div className="flex items-center w-24 gap-2 mr-4">
+      <div className="container flex items-center justify-center max-w-full p-4 h-14">
+        <div className="flex items-center gap-2">
           {/* Navigation sur ordinateur */}
           <nav className="items-center flex-1 hidden gap-5 md:flex">
             {menuItems.map((item) => {
@@ -58,7 +51,7 @@ export function GlobalHeader() {
           </nav>
         </div>
 
-        <div className="flex items-center justify-end gap-4">
+        <div className="flex items-center gap-4 ml-auto md:ml-4">
           {/* Bouton du menu mobile */}
           <Button
             variant="ghost"

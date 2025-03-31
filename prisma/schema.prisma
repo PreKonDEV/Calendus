@@ -213,55 +213,14 @@ model RuleSet {
   userId    String
   user      User     @relation(fields: [userId], references: [id])
 
-  // General Constraints
-  allowOverrides      Boolean @default(false)
-  respectHolidays     Boolean @default(false)
-  autoAdjustWorkload  Boolean @default(false)
-  prioritizeDeadlines Boolean @default(false)
-
   // Workload Limits
   maxEventsPerDay        Int @default(0)
   minGapBetweenEvents    Int @default(0)
   maxConsecutiveHours    Int @default(0)
   maxHoursPerWeek        Int @default(0)
-  stressLevel           Int @default(0)
-
-  // Preferences
-  preferredTimeOfDay String @default("no-preference")
-
-  // Lunch Break Settings
-  lunchBreakEnabled  Boolean @default(false)
-  lunchBreakStart    String?
-  lunchBreakEnd      String?
-
-  // Focus Time Settings
-  focusTimeEnabled   Boolean @default(false)
-  focusTimeStart     String?
-  focusTimeEnd       String?
-
-  // Overlapping & Recurrence Settings
-  allowOverlapping           Boolean @default(false)
-  overlapStrategy           String  @default("priority")
-  maxRecurrences           String  @default("unlimited")
-  limitConsecutiveRecurrences Boolean @default(false)
-  maxConsecutiveRecurrences String  @default("3")
 
   // Relationships
-  preferredDays     PreferredDay[]
   timeBlocks        TimeBlock[]
-
-  @@index([userId])
-}
-
-// Preferred Days
-model PreferredDay {
-  id        String   @id @default(cuid())
-  day       String   // monday, tuesday, etc.
-  preferred Boolean  @default(false)
-  ruleSetId String
-  ruleSet   RuleSet  @relation(fields: [ruleSetId], references: [id], onDelete: Cascade)
-
-  @@unique([ruleSetId, day])
 }
 
 // Time Blocks for each day

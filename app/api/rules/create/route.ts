@@ -1,103 +1,93 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@clerk/nextjs/server';
-import { prisma } from '@/lib/prisma';
-import { CreateRuleSetInput } from '@/types/rules';
+import { PrismaClient } from '@prisma/client';
+import { auth, currentUser } from '@clerk/nextjs/server';
+
+const prisma = new PrismaClient();
 
 export async function POST(request: Request) {
   try {
-    const clerk = await currentUser();
-    if (!clerk) {
-      return new NextResponse('Unauthorized', { status: 401 });
+    // Obtenir l'utilisateur Clerk
+    const { userId: clerkId } = await auth();
+
+    if (!clerkId) {
+      return new NextResponse(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
     }
 
-    // Récupérer l'utilisateur de notre base de données basé sur le clerkId
+    const clerk = await currentUser();
+
+    // Récupérer l'utilisateur interne correspondant à l'ID Clerk
     let user = await prisma.user.findUnique({
-      where: { clerkId: clerk.id },
+      where: { clerkId },
     });
 
     // Si l'utilisateur n'existe pas encore, le créer
     if (!user) {
       user = await prisma.user.create({
         data: {
-          clerkId: clerk.id,
-          email: clerk.emailAddresses[0]?.emailAddress || '',
-          name:
-            `${clerk.firstName || ''} ${clerk.lastName || ''}`.trim() || null,
+          clerkId,
+          email: clerk?.emailAddresses[0]?.emailAddress || '',
+          name: clerk?.firstName ? `${clerk.firstName} ${clerk.lastName || ''}`.trim() : null,
         },
       });
     }
 
-    const body: CreateRuleSetInput = await request.json();
+    const data = await request.json();
 
-    console.log('User ID from DB:', user.id);
-    console.log('Clerk ID:', clerk.id);
-    console.log('Request body:', body);
+    // Validate required fields
+    if (!data.name) {
+      return new NextResponse(JSON.stringify({ error: 'Name is required' }), {
+        status: 400,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+    }
 
-    // Create the rule set with all its related data
+    // Create the ruleSet
     const ruleSet = await prisma.ruleSet.create({
       data: {
-        name: body.name,
-        userId: user.id, // Utiliser l'ID de notre base de données, pas l'ID Clerk
-        // General Constraints
-        allowOverrides: body.allowOverrides,
-        respectHolidays: body.respectHolidays,
-        autoAdjustWorkload: body.autoAdjustWorkload,
-        prioritizeDeadlines: body.prioritizeDeadlines,
+        name: data.name,
+        userId: user.id, // Utiliser l'ID interne, pas l'ID Clerk
+        
         // Workload Limits
-        maxEventsPerDay: body.maxEventsPerDay,
-        minGapBetweenEvents: body.minGapBetweenEvents,
-        maxConsecutiveHours: body.maxConsecutiveHours,
-        maxHoursPerWeek: body.maxHoursPerWeek,
-        stressLevel: body.stressLevel,
-        // Preferences
-        preferredTimeOfDay: body.preferredTimeOfDay,
-        // Lunch Break Settings
-        lunchBreakEnabled: body.lunchBreakEnabled,
-        lunchBreakStart: body.lunchBreakStart,
-        lunchBreakEnd: body.lunchBreakEnd,
-        // Focus Time Settings
-        focusTimeEnabled: body.focusTimeEnabled,
-        focusTimeStart: body.focusTimeStart,
-        focusTimeEnd: body.focusTimeEnd,
-        // Overlapping & Recurrence Settings
-        allowOverlapping: body.allowOverlapping,
-        overlapStrategy: body.overlapStrategy,
-        maxRecurrences: body.maxRecurrences,
-        limitConsecutiveRecurrences: body.limitConsecutiveRecurrences,
-        maxConsecutiveRecurrences: body.maxConsecutiveRecurrences,
-        // Create related records
-        preferredDays: {
-          create:
-            body.preferredDays && Array.isArray(body.preferredDays)
-              ? body.preferredDays.map((day) => ({
-                  day: day.day,
-                  preferred: day.preferred,
-                }))
-              : [],
-        },
+        maxEventsPerDay: data.maxEventsPerDay || 0,
+        minGapBetweenEvents: data.minGapBetweenEvents || 0,
+        maxConsecutiveHours: data.maxConsecutiveHours || 0,
+        maxHoursPerWeek: data.maxHoursPerWeek || 0,
+        
+        // Time blocks
         timeBlocks: {
-          create:
-            body.timeBlocks && Array.isArray(body.timeBlocks)
-              ? body.timeBlocks.map((block) => ({
-                  day: block.day,
-                  startTime: block.startTime,
-                  endTime: block.endTime,
-                  available: block.available,
-                }))
-              : [],
+          create: Array.isArray(data.timeBlocks) ? data.timeBlocks.map((block: any) => ({
+            day: block.day,
+            startTime: block.startTime,
+            endTime: block.endTime,
+            available: block.available,
+          })) : [],
         },
       },
       include: {
-        preferredDays: true,
         timeBlocks: true,
       },
     });
 
-    return NextResponse.json(ruleSet);
-  } catch (error: unknown) {
+    return new NextResponse(JSON.stringify(ruleSet), {
+      status: 201,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+  } catch (error) {
     console.error('Error creating rule set:', error);
-    return new NextResponse(`Internal Server Error: ${error}`, {
+    return new NextResponse(JSON.stringify({ error: 'Internal server error' }), {
       status: 500,
+      headers: {
+        'Content-Type': 'application/json',
+      },
     });
   }
 }

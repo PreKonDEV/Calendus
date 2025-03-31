@@ -1,49 +1,57 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@clerk/nextjs/server';
-import { prisma } from '@/lib/prisma';
+import { PrismaClient } from '@prisma/client';
+import { auth, currentUser } from '@clerk/nextjs/server';
+
+const prisma = new PrismaClient();
 
 export async function GET() {
   try {
-    const clerk = await currentUser();
-    if (!clerk) {
-      return new NextResponse('Unauthorized', { status: 401 });
+    // Obtenir l'utilisateur Clerk
+    const { userId: clerkId } = await auth();
+
+    if (!clerkId) {
+      return new NextResponse(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      });
     }
 
-    // Récupérer l'utilisateur de notre base de données basé sur le clerkId
+    const clerk = await currentUser();
+
+    // Récupérer l'utilisateur interne correspondant à l'ID Clerk
     let user = await prisma.user.findUnique({
-      where: { clerkId: clerk.id },
+      where: { clerkId },
     });
 
     // Si l'utilisateur n'existe pas encore, le créer
     if (!user) {
       user = await prisma.user.create({
         data: {
-          clerkId: clerk.id,
-          email: clerk.emailAddresses[0]?.emailAddress || '',
-          name:
-            `${clerk.firstName || ''} ${clerk.lastName || ''}`.trim() || null,
+          clerkId,
+          email: clerk?.emailAddresses[0]?.emailAddress || '',
+          name: clerk?.firstName ? `${clerk.firstName} ${clerk.lastName || ''}`.trim() : null,
         },
       });
     }
 
+    // Récupérer tous les ensembles de règles de l'utilisateur avec leurs relations
     const ruleSets = await prisma.ruleSet.findMany({
-      where: {
-        userId: user.id,
-      },
+      where: { userId: user.id },
       include: {
-        preferredDays: true,
         timeBlocks: true,
       },
-      orderBy: {
-        createdAt: 'desc',
-      },
+      orderBy: { updatedAt: 'desc' },
     });
 
-    return NextResponse.json(ruleSets);
-  } catch (error: any) {
+    return new NextResponse(JSON.stringify(ruleSets), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  } catch (error) {
     console.error('Error fetching rule sets:', error);
-    return new NextResponse(`Internal Server Error: ${error.message}`, {
+    return new NextResponse(JSON.stringify({ error: 'Internal server error' }), {
       status: 500,
+      headers: { 'Content-Type': 'application/json' },
     });
   }
 }

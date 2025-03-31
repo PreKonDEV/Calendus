@@ -11,7 +11,6 @@ export async function generateTaskSchedule(taskId: string, ruleSetId: string): P
     const ruleSet = await prisma.ruleSet.findUnique({
         where: { id: ruleSetId },
         include: {
-            preferredDays: true,
             timeBlocks: true,
         },
     });
@@ -26,11 +25,6 @@ export async function generateTaskSchedule(taskId: string, ruleSetId: string): P
     });
     if (!calendar) {
         throw new Error('Calendar pair not found');
-    }
-
-    if (ruleSet) {
-        ruleSet.lunchBreakStart = ruleSet.lunchBreakStart ?? null;
-        ruleSet.lunchBreakEnd = ruleSet.lunchBreakEnd ?? null;
     }
 
     if (!task || !ruleSet) {

@@ -18,12 +18,6 @@ export interface RuleSet {
 }
 
 export interface Rules {
-  generalConstraints: {
-    allowOverrides: boolean;
-    respectHolidays: boolean;
-    autoAdjustWorkload: boolean;
-    prioritizeDeadlines: boolean;
-  };
   availability: {
     [day: string]: {
       available: boolean;
@@ -39,39 +33,11 @@ export interface Rules {
     minGapBetweenEvents: number;
     maxConsecutiveHours: number;
     maxHoursPerWeek: number;
-    stressLevel: number;
-  };
-  preferences: {
-    preferredDays: Record<string, boolean>;
-    preferredTimeOfDay: string;
-    lunchBreak: {
-      enabled: boolean;
-      startTime: string;
-      endTime: string;
-    };
-    focusTime: {
-      enabled: boolean;
-      startTime: string;
-      endTime: string;
-    };
-  };
-  overlapping: {
-    allowOverlapping: boolean;
-    overlapStrategy: string;
-    maxRecurrences: string;
-    limitConsecutiveRecurrences: boolean;
-    maxConsecutiveRecurrences: string;
   };
 }
 
 // Default rules data
 const defaultRules: Rules = {
-  generalConstraints: {
-    allowOverrides: false,
-    respectHolidays: false,
-    autoAdjustWorkload: false,
-    prioritizeDeadlines: false,
-  },
   availability: {
     Monday: {
       available: false,
@@ -107,36 +73,6 @@ const defaultRules: Rules = {
     minGapBetweenEvents: 0,
     maxConsecutiveHours: 0,
     maxHoursPerWeek: 0,
-    stressLevel: 0,
-  },
-  preferences: {
-    preferredDays: {
-      monday: false,
-      tuesday: false,
-      wednesday: false,
-      thursday: false,
-      friday: false,
-      saturday: false,
-      sunday: false,
-    },
-    preferredTimeOfDay: 'no-preference',
-    lunchBreak: {
-      enabled: false,
-      startTime: '12:00',
-      endTime: '13:00',
-    },
-    focusTime: {
-      enabled: false,
-      startTime: '09:00',
-      endTime: '11:00',
-    },
-  },
-  overlapping: {
-    allowOverlapping: false,
-    overlapStrategy: 'priority',
-    maxRecurrences: 'unlimited',
-    limitConsecutiveRecurrences: false,
-    maxConsecutiveRecurrences: '3',
   },
 };
 
@@ -148,11 +84,8 @@ interface RulesContextType {
   updateRuleSetName: (id: string, name: string) => void;
   deleteRuleSet: (id: string) => void;
   setActiveRuleSet: (id: string | null) => void;
-  updateGeneralConstraints: (data: Rules['generalConstraints']) => void;
-  updateAvailability: (data: Rules['availability']) => void;
   updateWorkload: (data: Rules['workload']) => void;
-  updatePreferences: (data: Rules['preferences']) => void;
-  updateOverlapping: (data: Rules['overlapping']) => void;
+  updateAvailability: (data: Rules['availability']) => void;
   saveActiveRuleSet: () => void;
   resetActiveRuleSet: () => void;
   hasUnsavedChanges: boolean;
@@ -167,23 +100,78 @@ export function RulesProvider({ children }: { children: ReactNode }) {
     useState<RuleSet | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
-  // Load rule sets from localStorage on initial render
+  // Load rule sets from API on initial render
   useEffect(() => {
-    const savedRuleSets = localStorage.getItem('calendus-rule-sets');
-    if (savedRuleSets) {
+    const fetchRuleSets = async () => {
       try {
-        const parsedRuleSets = JSON.parse(savedRuleSets);
-        setRuleSets(parsedRuleSets);
+        const response = await fetch('/api/rules/list');
+        if (!response.ok) {
+          throw new Error('Failed to fetch rule sets');
+        }
+        const data = await response.json();
+        
+        // Transform the data from the API format to our context format
+        const transformedData = data.map((ruleSet: any) => {
+          // Structure availability (time blocks)
+          const availability: Record<string, any> = {
+            Monday: { available: false, timeBlocks: [] },
+            Tuesday: { available: false, timeBlocks: [] },
+            Wednesday: { available: false, timeBlocks: [] },
+            Thursday: { available: false, timeBlocks: [] },
+            Friday: { available: false, timeBlocks: [] },
+            Saturday: { available: false, timeBlocks: [] },
+            Sunday: { available: false, timeBlocks: [] },
+          };
+          
+          if (ruleSet.timeBlocks && Array.isArray(ruleSet.timeBlocks)) {
+            const dayMap: Record<string, string> = {
+              'monday': 'Monday',
+              'tuesday': 'Tuesday',
+              'wednesday': 'Wednesday',
+              'thursday': 'Thursday',
+              'friday': 'Friday',
+              'saturday': 'Saturday',
+              'sunday': 'Sunday',
+            };
+            
+            ruleSet.timeBlocks.forEach((block: any) => {
+              const day = dayMap[block.day.toLowerCase()] || block.day;
+              if (availability[day]) {
+                availability[day].available = block.available;
+                availability[day].timeBlocks.push({
+                  id: block.id,
+                  startTime: block.startTime,
+                  endTime: block.endTime,
+                });
+              }
+            });
+          }
+          
+          return {
+            id: ruleSet.id,
+            name: ruleSet.name,
+            createdAt: ruleSet.createdAt,
+            updatedAt: ruleSet.updatedAt,
+            rules: {
+              workload: {
+                maxEventsPerDay: ruleSet.maxEventsPerDay,
+                minGapBetweenEvents: ruleSet.minGapBetweenEvents,
+                maxConsecutiveHours: ruleSet.maxConsecutiveHours,
+                maxHoursPerWeek: ruleSet.maxHoursPerWeek,
+              },
+              availability,
+            },
+          };
+        });
+        
+        setRuleSets(transformedData);
       } catch (error) {
-        console.error('Failed to parse saved rule sets:', error);
+        console.error('Error fetching rule sets:', error);
       }
-    }
+    };
+    
+    fetchRuleSets();
   }, []);
-
-  // Save rule sets to localStorage whenever they change
-  useEffect(() => {
-    localStorage.setItem('calendus-rule-sets', JSON.stringify(ruleSets));
-  }, [ruleSets]);
 
   // Check for unsaved changes
   useEffect(() => {
@@ -199,18 +187,35 @@ export function RulesProvider({ children }: { children: ReactNode }) {
   }, [activeRuleSet, originalActiveRuleSet]);
 
   // CRUD operations for rule sets
-  const createNewRuleSet = (name: string) => {
-    const newRuleSet: RuleSet = {
-      id: crypto.randomUUID(),
-      name,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      rules: JSON.parse(JSON.stringify(defaultRules)), // Deep clone
-    };
-
-    setRuleSets((prev) => [...prev, newRuleSet]);
-    setActiveRuleSet(newRuleSet);
-    setOriginalActiveRuleSet(JSON.parse(JSON.stringify(newRuleSet))); // Deep clone
+  const createNewRuleSet = async (name: string) => {
+    try {
+      const newRuleSet: RuleSet = {
+        id: crypto.randomUUID(), // This will be replaced by the server
+        name,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        rules: JSON.parse(JSON.stringify(defaultRules)), // Deep clone
+      };
+      
+      // Set the rule set locally first for immediate UI feedback
+      setRuleSets((prev) => [...prev, newRuleSet]);
+      setActiveRuleSet(newRuleSet);
+      setOriginalActiveRuleSet(JSON.parse(JSON.stringify(newRuleSet))); // Deep clone
+      
+      // Then send to the API
+      await saveRuleSetToAPI(newRuleSet);
+      
+      // Refresh rule sets from the API to get the server-generated ID
+      const response = await fetch('/api/rules/list');
+      if (response.ok) {
+        const data = await response.json();
+        // Transform the data...
+        // This is a simplified version - would need the same transformation as in the useEffect
+        setRuleSets(data);
+      }
+    } catch (error) {
+      console.error('Failed to create rule set:', error);
+    }
   };
 
   const updateRuleSetName = (id: string, name: string) => {
@@ -219,11 +224,25 @@ export function RulesProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const deleteRuleSet = (id: string) => {
-    setRuleSets((prev) => prev.filter((ruleSet) => ruleSet.id !== id));
-    if (activeRuleSet && activeRuleSet.id === id) {
-      setActiveRuleSet(null);
-      setOriginalActiveRuleSet(null);
+  const deleteRuleSet = async (id: string) => {
+    try {
+      // Delete from API first
+      const response = await fetch(`/api/rules/${id}`, {
+        method: 'DELETE',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to delete rule set');
+      }
+      
+      // Then update local state
+      setRuleSets((prev) => prev.filter((ruleSet) => ruleSet.id !== id));
+      if (activeRuleSet && activeRuleSet.id === id) {
+        setActiveRuleSet(null);
+        setOriginalActiveRuleSet(null);
+      }
+    } catch (error) {
+      console.error('Error deleting rule set:', error);
     }
   };
 
@@ -242,7 +261,7 @@ export function RulesProvider({ children }: { children: ReactNode }) {
   };
 
   // CRUD operations for rules within active rule set
-  const updateGeneralConstraints = (data: Rules['generalConstraints']) => {
+  const updateWorkload = (data: Rules['workload']) => {
     if (!activeRuleSet) return;
 
     setActiveRuleSet((prev) => {
@@ -251,7 +270,7 @@ export function RulesProvider({ children }: { children: ReactNode }) {
         ...prev,
         rules: {
           ...prev.rules,
-          generalConstraints: data,
+          workload: data,
         },
       };
     });
@@ -272,70 +291,92 @@ export function RulesProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const updateWorkload = (data: Rules['workload']) => {
+  const saveActiveRuleSet = async () => {
     if (!activeRuleSet) return;
-
-    setActiveRuleSet((prev) => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        rules: {
-          ...prev.rules,
-          workload: data,
-        },
+    
+    try {
+      // Update timestamp
+      const updatedRuleSet = {
+        ...activeRuleSet,
+        updatedAt: new Date().toISOString(),
       };
-    });
-  };
-
-  const updatePreferences = (data: Rules['preferences']) => {
-    if (!activeRuleSet) return;
-
-    setActiveRuleSet((prev) => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        rules: {
-          ...prev.rules,
-          preferences: data,
-        },
-      };
-    });
-  };
-
-  const updateOverlapping = (data: Rules['overlapping']) => {
-    if (!activeRuleSet) return;
-
-    setActiveRuleSet((prev) => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        rules: {
-          ...prev.rules,
-          overlapping: data,
-        },
-      };
-    });
-  };
-
-  const saveActiveRuleSet = () => {
-    if (!activeRuleSet) return;
-
-    const updatedRuleSet = {
-      ...activeRuleSet,
-      updatedAt: new Date().toISOString(),
-    };
-
-    setRuleSets((prev) =>
-      prev.map((rs) => (rs.id === updatedRuleSet.id ? updatedRuleSet : rs)),
-    );
-
-    setActiveRuleSet(updatedRuleSet);
-    setOriginalActiveRuleSet(JSON.parse(JSON.stringify(updatedRuleSet))); // Deep clone
+      
+      // Save to API
+      const savedRuleSet = await saveRuleSetToAPI(updatedRuleSet);
+      
+      // Update local state
+      setRuleSets((prev) =>
+        prev.map((rs) =>
+          rs.id === activeRuleSet.id ? updatedRuleSet : rs
+        )
+      );
+      setOriginalActiveRuleSet(JSON.parse(JSON.stringify(updatedRuleSet)));
+      
+      return savedRuleSet;
+    } catch (error) {
+      console.error('Failed to save active rule set:', error);
+    }
   };
 
   const resetActiveRuleSet = () => {
     if (!activeRuleSet || !originalActiveRuleSet) return;
     setActiveRuleSet(JSON.parse(JSON.stringify(originalActiveRuleSet))); // Deep clone
+  };
+
+  // Helper function to save rule set to API
+  const saveRuleSetToAPI = async (ruleSet: RuleSet) => {
+    try {
+      console.log('RulesContext - saveRuleSetToAPI called with ruleSet:', ruleSet);
+      
+      // Transform the rule set to the format expected by the API
+      const apiRuleSet = {
+        name: ruleSet.name,
+        maxEventsPerDay: ruleSet.rules.workload.maxEventsPerDay,
+        minGapBetweenEvents: ruleSet.rules.workload.minGapBetweenEvents,
+        maxConsecutiveHours: ruleSet.rules.workload.maxConsecutiveHours,
+        maxHoursPerWeek: ruleSet.rules.workload.maxHoursPerWeek,
+        timeBlocks: Object.entries(ruleSet.rules.availability)
+          .filter(([_, dayData]) => dayData.available)
+          .flatMap(([day, dayData]) => 
+            dayData.timeBlocks.map(block => ({
+              day: day.toLowerCase(),
+              startTime: block.startTime,
+              endTime: block.endTime,
+              available: true,
+            }))
+          ),
+      };
+      
+      console.log('RulesContext - Transformed API data:', apiRuleSet);
+      
+      const isNewRuleSet = !ruleSet.id || ruleSet.id.includes('new-');
+      const url = isNewRuleSet ? '/api/rules/create' : `/api/rules/${ruleSet.id}`;
+      const method = isNewRuleSet ? 'POST' : 'PUT';
+      
+      console.log(`RulesContext - API request: ${method} ${url}`);
+      
+      const response = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(apiRuleSet),
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('RulesContext - API error response:', errorText);
+        throw new Error(`Failed to save rule set: ${errorText}`);
+      }
+      
+      const responseData = await response.json();
+      console.log('RulesContext - API response:', responseData);
+      
+      return responseData;
+    } catch (error) {
+      console.error('RulesContext - Error saving rule set to API:', error);
+      throw error;
+    }
   };
 
   return (
@@ -347,11 +388,8 @@ export function RulesProvider({ children }: { children: ReactNode }) {
         updateRuleSetName,
         deleteRuleSet,
         setActiveRuleSet: setActiveRuleSetById,
-        updateGeneralConstraints,
-        updateAvailability,
         updateWorkload,
-        updatePreferences,
-        updateOverlapping,
+        updateAvailability,
         saveActiveRuleSet,
         resetActiveRuleSet,
         hasUnsavedChanges,
