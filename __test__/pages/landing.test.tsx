@@ -9,11 +9,17 @@ jest.mock('@clerk/nextjs', () => ({
     user: null,
     isLoaded: true,
   }),
-  ClerkProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  ClerkProvider: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
   SignIn: () => <div>Sign In</div>,
   SignUp: () => <div>Sign Up</div>,
-  SignInButton: ({ children }: { children: React.ReactNode }) => <div data-testid="sign-in-button">{children}</div>,
-  SignUpButton: ({ children }: { children: React.ReactNode }) => <div data-testid="sign-up-button">{children}</div>,
+  SignInButton: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="sign-in-button">{children}</div>
+  ),
+  SignUpButton: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="sign-up-button">{children}</div>
+  ),
 }));
 
 jest.mock('next/link', () => {
@@ -29,14 +35,18 @@ describe('Landing Page', () => {
 
   it('displays the landing page content', () => {
     render(<LandingPage />);
-    
-    expect(screen.getByRole('heading', { name: 'Calendus', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText("Le calendrier intelligent qui s'adapte à votre vie")).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('heading', { name: 'Calendus', level: 1 }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Le calendrier intelligent qui s'adapte à votre vie"),
+    ).toBeInTheDocument();
   });
 
   it('includes the sign buttons', () => {
     render(<LandingPage />);
-    
+
     expect(screen.getByTestId('sign-in-button')).toBeInTheDocument();
     expect(screen.getByTestId('sign-up-button')).toBeInTheDocument();
     expect(screen.getByText('Se connecter')).toBeInTheDocument();

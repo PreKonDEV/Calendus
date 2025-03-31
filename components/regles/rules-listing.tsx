@@ -32,11 +32,8 @@ import {
   Edit,
   Eye,
   Plus,
-  Trash2,
   Clock,
   Calendar,
-  LayoutGrid,
-  Repeat,
 } from 'lucide-react';
 import {
   DropdownMenu,

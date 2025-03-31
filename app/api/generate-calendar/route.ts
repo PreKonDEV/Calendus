@@ -1,16 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { PrismaClient } from '@prisma/client';
-import {
-  addWeeks,
-  addDays,
-  isBefore,
-  endOfDay,
-  startOfDay,
-  addHours,
-  differenceInMinutes,
-  differenceInWeeks,
-} from 'date-fns';
+import { addWeeks, addDays, endOfDay, startOfDay } from 'date-fns';
 
 const prisma = new PrismaClient();
 
@@ -404,7 +395,7 @@ export async function POST(request: Request) {
           }
 
           // Current position within the time slot
-          let currentSlotPosition = new Date(slotStartDate);
+          const currentSlotPosition = new Date(slotStartDate);
 
           // Try to create multiple events within this time slot
           while (

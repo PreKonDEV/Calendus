@@ -5,7 +5,6 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { useChat } from '@ai-sdk/react';
 import { Input } from '@/components/ui/input';
-import { GenerateModal } from '@/components/generate-modal';
 
 import {
   Sheet,

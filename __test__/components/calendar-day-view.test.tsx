@@ -15,23 +15,25 @@ describe('CalendarDayView Component', () => {
         getTasksForDay={() => []}
         handleDateClick={() => {}}
         handleTaskClick={() => {}}
-      />
+      />,
     );
   });
 
   it('displays events for the current day', () => {
     // Arrange - setup mock date and events
     const mockDate = new Date('2023-04-15');
-    const mockEvents : FrontEndEvent[] = [{
-      id: '1',
-      title: 'Test Event',
-      start: mockDate,
-      end: mockDate,
-      color: 'bg-blue-500',
-      description: 'Sample event',
-      type: 'WORK'
-    }]
-    
+    const mockEvents: FrontEndEvent[] = [
+      {
+        id: '1',
+        title: 'Test Event',
+        start: mockDate,
+        end: mockDate,
+        color: 'bg-blue-500',
+        description: 'Sample event',
+        type: 'WORK',
+      },
+    ];
+
     // Act
     render(
       <CalendarDayView
@@ -40,9 +42,9 @@ describe('CalendarDayView Component', () => {
         getTasksForDay={() => []}
         handleDateClick={() => {}}
         handleTaskClick={() => {}}
-      />
+      />,
     );
-    
+
     // Assert
     expect(screen.getByText('Test Event')).toBeInTheDocument();
   });

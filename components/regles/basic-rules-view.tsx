@@ -1,11 +1,6 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { AvailabilitySettings } from './availability-settings';
-import { WorkloadLimits } from './workload-limits';
-import { Button } from '@/components/ui/button';
-import { Save } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
 import {
   Card,
@@ -16,18 +11,10 @@ import {
 } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Checkbox } from '@/components/ui/checkbox';
+
 import { useRules } from '@/context/rules-context';
-import { Clock, Calendar, Gauge } from 'lucide-react';
+import { Calendar, Gauge } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { RuleSet } from '@/types/rules';
 import { Input } from '../ui/input';
 
 // Add proper type definition for your schedule object

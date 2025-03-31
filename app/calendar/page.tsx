@@ -755,12 +755,12 @@ export default function CalendarPage() {
         calendarId: currentCalendarId,
       });
       console.log('Calendar generated successfully:', response);
-      
+
       // Update all calendar data from the response
       setEvents(response.events || []);
       setTasks(response.tasks || []);
       setGeneratedEvents(response.generatedEvents || []);
-      
+
       toast({
         title: 'Calendar Generated',
         description: 'Your calendar has been successfully generated',

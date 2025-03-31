@@ -88,7 +88,7 @@ function calculateIntervals(
   time: number,
 ): { start: Date; end: Date }[] {
   const timeBlocks: TimeBlock[] = ruleSet.timeBlocks;
-  let intervals: { start: Date; end: Date }[] = [];
+  const intervals: { start: Date; end: Date }[] = [];
   while (time > 0) {
     for (const block of timeBlocks) {
       const today = new Date();

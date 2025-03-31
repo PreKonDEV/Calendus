@@ -9,7 +9,7 @@ describe('Main Page Component', () => {
     // base test to test the test framework
     expect(document.body).toBeInTheDocument();
   });
-  
+
   it('contains expected main page elements', () => {
     render(<MockPage />);
   });

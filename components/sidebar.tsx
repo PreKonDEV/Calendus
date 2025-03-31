@@ -8,12 +8,10 @@ import {
   Upload,
   User,
   LogOut,
-  Settings,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useRef, useState, useEffect } from 'react';
 import { RequestImportCalendarPayload } from '@/app/api/import-calendar/route';
