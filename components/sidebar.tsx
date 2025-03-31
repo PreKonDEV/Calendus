@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { Calendar, PlusCircle, X, CheckSquare, Upload } from 'lucide-react';
+import { Calendar, PlusCircle, X, CheckSquare, Upload, User, LogOut, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { SignedIn, useClerk } from '@clerk/nextjs';
 
 interface SidebarProps {
   open: boolean;
@@ -39,6 +40,7 @@ export function Sidebar({
   const [isCreateCalendarOpen, setIsCreateCalendarOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { signOut } = useClerk();
 
   const handleCreateCalendar = async (
     calendarName: string,
@@ -182,10 +184,11 @@ export function Sidebar({
       {/* Barre latérale */}
       <div
         className={cn(
-          'fixed inset-y-0 left-0 z-50 w-64 transform border-r bg-card p-4 shadow-lg transition-transform duration-200 ease-in-out md:relative md:translate-x-0 h-[calc(100vh-57px)]',
+          'fixed inset-y-0 left-0 z-50 w-64 transform border-r bg-card p-4 shadow-lg transition-transform duration-200 ease-in-out md:relative md:translate-x-0 h-screen',
           open ? 'translate-x-0' : '-translate-x-full',
         )}
       >
+        
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 font-semibold">
             <span>Calendar View</span>
@@ -224,11 +227,11 @@ export function Sidebar({
 
         <div className="mt-6 space-y-2">
           <Button
-            className="w-full justify-start gap-2"
+            className="justify-start w-full gap-2"
             onClick={handleCreateCalendarClick}
           >
-            <PlusCircle className="h-4 w-4" />
-            Create
+            <PlusCircle className="w-4 h-4" />
+            <span>Créer un calendrier</span>
           </Button>
           <Button
             className="justify-start w-full gap-2"
@@ -237,6 +240,16 @@ export function Sidebar({
           >
             <Upload className="w-4 h-4" />
             {isImporting ? 'Importing...' : 'Import Calendar'}
+          </Button>
+          
+          {/* Add profile button */}
+          <Button
+            className="justify-start w-full gap-2"
+            variant="ghost"
+            onClick={() => window.location.href = '/profil'}
+          >
+            <User className="w-4 h-4" />
+            Profile
           </Button>
         </div>
 
@@ -312,20 +325,26 @@ export function Sidebar({
           </div>
         </div>
 
+        {/* Replace User Name with Logout Button */}
         <div className="absolute bottom-4 left-4 right-4">
-          <div className="flex items-center gap-3 p-2 rounded-md">
-            <Avatar className="w-8 h-8">
-              <AvatarImage
-                src="/placeholder.svg?height=32&width=32"
-                alt="User"
-              />
-              <AvatarFallback>U</AvatarFallback>
-            </Avatar>
-            <div className="text-sm">
-              <p className="font-medium">User Name</p>
-              <p className="text-xs text-muted-foreground">user@example.com</p>
-            </div>
-          </div>
+        <div className='w-full mb-4'>
+          <Button onClick={() => window.location.href = '/profil'} className="flex items-center justify-between w-full gap-2 font-semibold">
+            
+            <span>Aller vers le profil</span>
+            <User className="w-4 h-4" />
+          </Button>
+          
+        </div>
+          <SignedIn>
+            <Button 
+              variant="destructive" 
+              className="justify-start w-full gap-2 p-2"
+              onClick={() => signOut()}
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Se déconnecter</span>
+            </Button>
+          </SignedIn>
         </div>
       </div>
     </>

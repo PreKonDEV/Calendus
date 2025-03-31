@@ -245,7 +245,7 @@ export default function ProfilePage() {
           // Select the new calendar (assumes it's the last one in the list)
           if (data.calendars.length > 0) {
             const newCalendar = data.calendars.find(
-              (cal) => cal.name === calendarName,
+              (cal: { name: string }) => cal.name === calendarName,
             );
             if (newCalendar) {
               setSelectedCalendar(newCalendar.id);
@@ -533,7 +533,7 @@ export default function ProfilePage() {
                 </div>
 
                 <div>
-                  <h3 className="text-lg font-medium mb-2">
+                  <h3 className="mb-2 text-lg font-medium">
                     Calendriers disponibles
                   </h3>
                   {calendarLoading ? (
@@ -548,7 +548,7 @@ export default function ProfilePage() {
                     <div className="space-y-2">
                       {calendars.map((calendar) => (
                         <Card key={calendar.id} className="p-4">
-                          <div className="flex justify-between items-center">
+                          <div className="flex items-center justify-between">
                             <div>
                               <h4 className="font-medium">{calendar.name}</h4>
                               <p className="text-sm text-muted-foreground">

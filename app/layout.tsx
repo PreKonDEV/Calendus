@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { ClerkProvider } from '@clerk/nextjs';
 import { Geist, Geist_Mono } from 'next/font/google';
-import { GlobalHeader } from '@/components/global-header';
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
 import { RulesProvider } from '@/context/rules-context';
@@ -40,7 +39,6 @@ export default function RootLayout({
             disableTransitionOnChange
           >
             <RulesProvider>
-              <GlobalHeader />
               <main>{children}</main>
               <Toaster />
             </RulesProvider>

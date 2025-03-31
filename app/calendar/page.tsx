@@ -648,7 +648,7 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-57px)] w-full">
+    <div className="flex h-screen w-full">
       <Sidebar
         open={sidebarOpen}
         setOpen={setSidebarOpen}
