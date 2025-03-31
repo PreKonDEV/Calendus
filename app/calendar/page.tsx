@@ -648,7 +648,7 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="flex h-screen w-full">
+    <div className="flex w-full h-screen">
       <Sidebar
         open={sidebarOpen}
         setOpen={setSidebarOpen}
@@ -660,7 +660,7 @@ export default function CalendarPage() {
       />
 
       <RightSidebar tasks={tasks}>
-        <main className="flex flex-col flex-1 overflow-hidden">
+        <main className="flex flex-col flex-1 h-screen overflow-hidden">
           <div className="flex flex-col h-full">
             {/* Calendar Header */}
             <header className="flex items-center justify-between w-full p-4 border-b shrink-0">

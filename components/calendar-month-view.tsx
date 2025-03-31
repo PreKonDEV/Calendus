@@ -125,7 +125,7 @@ export function CalendarMonthGrid({
 
   return (
     <div className="flex-1 h-full p-4 overflow-hidden">
-      <div className="relative grid h-full max-w-5xl mx-auto">
+      <div className="relative grid h-full mx-auto">
         <div
           ref={gridRef}
           className="grid h-full border rounded shadow-sm"
