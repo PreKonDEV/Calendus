@@ -5,6 +5,7 @@ import { GlobalHeader } from '@/components/global-header';
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
 import { RulesProvider } from '@/context/rules-context';
+import { Toaster } from '@/components/ui/toaster';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -41,6 +42,7 @@ export default function RootLayout({
             <RulesProvider>
               <GlobalHeader />
               <main>{children}</main>
+              <Toaster />
             </RulesProvider>
           </ThemeProvider>
         </body>

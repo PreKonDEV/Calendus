@@ -12,6 +12,19 @@ interface CalendarDayViewProps {
   handleTaskClick?: (task: FrontEndTask) => void;
 }
 
+// Add a formatHour function to display times in a consistent format
+const formatHour = (date: Date): string => {
+  const hours = date.getHours();
+  const minutes = date.getMinutes().toString().padStart(2, '0');
+  
+  if (hours === 0) return `12:${minutes} AM`;
+  if (hours === 12) return `12:${minutes} PM`;
+  
+  return hours < 12 
+    ? `${hours}:${minutes} AM` 
+    : `${hours - 12}:${minutes} PM`;
+};
+
 export function CalendarDayView({
   selectedDate,
   getEventsForDay,
@@ -51,8 +64,7 @@ export function CalendarDayView({
                     <div className="font-medium">{event.title}</div>
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    {format(event.start, 'h:mm a')} -{' '}
-                    {format(event.end, 'h:mm a')}
+                    {formatHour(new Date(event.start))} - {formatHour(new Date(event.end))}
                   </div>
                   {event.description && (
                     <div className="mt-2 text-sm">{event.description}</div>

@@ -72,18 +72,39 @@ export async function getCalendar(
     logger.error('No clerkId provided');
     throw new Error('No clerkId provided');
   }
-  // if no calendarId, get the first one id
+
+  // If no calendarId is provided, try to get the user's default calendar
   if (!calendarId) {
     const user = await prisma.user.findUnique({
       where: { clerkId: clerkUser.id },
-      select: { calendarPairs: { take: 1, select: { id: true } } },
+      select: { 
+        lastActiveCalendarPairId: true,
+        calendarPairs: { take: 1, select: { id: true } } 
+      },
     });
-    if (!user || user.calendarPairs.length === 0) {
+
+    if (!user) {
+      logger.error('No user found');
+      throw new Error('No user found');
+    }
+
+    // First try to use the last active calendar if set
+    if (user.lastActiveCalendarPairId) {
+      logger.info(`Using user's last active calendar: ${user.lastActiveCalendarPairId}`);
+      calendarId = user.lastActiveCalendarPairId;
+    } 
+    // Otherwise fall back to the first calendar if available
+    else if (user.calendarPairs.length > 0) {
+      logger.info(`No default calendar set, using first calendar: ${user.calendarPairs[0].id}`);
+      calendarId = user.calendarPairs[0].id;
+    } 
+    // If no calendars at all, throw an error
+    else {
       logger.error('No calendar found');
       throw new Error('No calendarId provided');
     }
-    calendarId = user.calendarPairs[0].id;
   }
+
   return helperGetCalendar(calendarId);
 }
 
@@ -453,6 +474,7 @@ export async function deleteTaskFromCalendar(
 export async function updateEventInCalendar(
   event: BackendEvent,
   simplifiedUser: SimplifiedClerkUser,
+  calendarId?: string
 ): Promise<BackendCalendar> {
   try {
     logger.info(
@@ -519,7 +541,9 @@ export async function updateEventInCalendar(
       },
     });
 
-    return helperGetCalendar(existingEvent.calendarPairId);
+    // Return the requested calendar if specified, otherwise return the calendar that contains the event
+    const calendarIdToReturn = calendarId || existingEvent.calendarPairId;
+    return helperGetCalendar(calendarIdToReturn);
   } catch (error) {
     logger.error(`Error updating event in calendar: ${error}`);
     throw new Error('Failed to update event in calendar');
@@ -529,6 +553,7 @@ export async function updateEventInCalendar(
 export async function deleteEventFromCalendar(
   eventId: string,
   simplifiedUser: SimplifiedClerkUser,
+  calendarId?: string
 ): Promise<BackendCalendar> {
   try {
     logger.info(
@@ -581,9 +606,46 @@ export async function deleteEventFromCalendar(
       where: { id: eventId },
     });
 
-    return helperGetCalendar(existingEvent.calendarPairId);
+    // Return the requested calendar if specified, otherwise return the calendar that contained the event
+    const calendarIdToReturn = calendarId || existingEvent.calendarPairId;
+    return helperGetCalendar(calendarIdToReturn);
   } catch (error) {
     logger.error(`Error deleting event from calendar: ${error}`);
     throw new Error('Failed to delete event from calendar');
+  }
+}
+
+export async function getUserCalendars(
+  clerkUser: SimplifiedClerkUser
+): Promise<{ id: string; name: string; description: string | null }[]> {
+  if (!clerkUser.id) {
+    logger.error('No clerkId provided');
+    throw new Error('No clerkId provided');
+  }
+  
+  try {
+    const user = await prisma.user.findUnique({
+      where: { clerkId: clerkUser.id },
+      select: { 
+        calendarPairs: { 
+          select: { 
+            id: true,
+            name: true,
+            description: true,
+          } 
+        } 
+      },
+    });
+    
+    if (!user || user.calendarPairs.length === 0) {
+      logger.info(`No calendars found for user ${clerkUser.id}`);
+      return [];
+    }
+    
+    logger.info(`Retrieved ${user.calendarPairs.length} calendars for user ${clerkUser.id}`);
+    return user.calendarPairs;
+  } catch (error) {
+    logger.error(`Error getting calendars for user ${clerkUser.id}: ${error}`);
+    throw new Error('Error getting user calendars');
   }
 }

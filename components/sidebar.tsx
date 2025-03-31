@@ -6,16 +6,19 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { RequestImportCalendarPayload } from '@/app/api/import-calendar/route';
 import { CreateCalendarModal } from '@/components/create-calendar-modal';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface SidebarProps {
   open: boolean;
   setOpen: (open: boolean) => void;
   currentView?: 'month' | 'week' | 'day' | 'tasks';
   onViewChange?: (view: 'month' | 'week' | 'day' | 'tasks') => void;
-  onCalendarChange?: (calendarId: number) => void;
+  onCalendarChange?: (calendarId: string) => void;
+  calendars?: { id: string; name: string; description: string | null }[];
+  currentCalendarId?: string;
 }
 
 export function Sidebar({
@@ -24,8 +27,13 @@ export function Sidebar({
   currentView = 'month',
   onViewChange,
   onCalendarChange,
+  calendars = [],
+  currentCalendarId,
 }: SidebarProps) {
   const [isCreateCalendarOpen, setIsCreateCalendarOpen] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const handleCreateCalendar = async (
     calendarName: string,
     calendarDescription: string,
@@ -53,20 +61,6 @@ export function Sidebar({
         onCalendarChange?.(data.calendarId); // Call the onCalendarChange callback with the new calendar ID
       });
   };
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const _myCalendars = [
-    { id: 1, name: 'Personal', color: '#4582ec' },
-    { id: 2, name: 'Work', color: '#2fb344' },
-  ];
-
-  const _otherCalendars = [
-    { id: 3, name: 'Birthdays', color: '#f0ad4e' },
-    { id: 4, name: 'Holidays', color: '#d9534f' },
-  ];
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isImporting, setIsImporting] = useState(false);
 
   const handleViewChange = (view: 'month' | 'week' | 'day' | 'tasks') => {
     if (onViewChange) {
@@ -127,6 +121,29 @@ export function Sidebar({
     fileInputRef.current?.click();
   };
 
+  const handleCalendarChange = async (calendarId: string) => {
+    if (onCalendarChange) {
+      // Call the API to update active calendar
+      try {
+        const response = await fetch('/api/calendar-switch', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ calendarId }),
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to switch calendar');
+        }
+
+        onCalendarChange(calendarId);
+      } catch (error) {
+        console.error('Error switching calendar:', error);
+      }
+    }
+  };
+
   return (
     <>
       <input
@@ -177,6 +194,27 @@ export function Sidebar({
             <span className="sr-only">Close sidebar</span>
           </Button>
         </div>
+
+        {/* Calendar selector */}
+        {calendars.length > 0 && (
+          <div className="mt-4">
+            <Select 
+              value={currentCalendarId}
+              onValueChange={handleCalendarChange}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select a calendar" />
+              </SelectTrigger>
+              <SelectContent>
+                {calendars.map((calendar) => (
+                  <SelectItem key={calendar.id} value={calendar.id}>
+                    {calendar.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
         <div className="mt-6 space-y-2">
           <Button

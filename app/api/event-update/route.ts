@@ -14,6 +14,7 @@ import {
 
 export interface RequestUpdateEventPayload {
   FrontEndEvent: FrontEndEvent;
+  calendarId?: string;
 }
 
 export async function POST(
@@ -32,7 +33,7 @@ export async function POST(
     fullName: `${user.firstName || ''} ${user.lastName || ''}`.trim(),
   };
 
-  const { FrontEndEvent } = await request.json();
+  const { FrontEndEvent, calendarId } = await request.json();
 
   if (!FrontEndEvent) {
     logger.error('Missing event data');
@@ -45,11 +46,12 @@ export async function POST(
   }
 
   try {
-    logger.info(`Updating event with id: ${FrontEndEvent.id}`);
+    logger.info(`Updating event with id: ${FrontEndEvent.id}${calendarId ? ` for calendar: ${calendarId}` : ''}`);
     const ret: FrontEndCalendar = mapBackendCalendarToFrontend(
       await updateEventInCalendar(
         mapFrontendEventToBackend(FrontEndEvent),
         simplifiedUser,
+        calendarId
       ),
     );
     logger.info(
