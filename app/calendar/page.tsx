@@ -18,6 +18,8 @@ import {
   FrontEndCalendar,
   FrontEndEvent,
   FrontEndTask,
+  FrontEndGeneratedEvent,
+  FrontEndGeneratedTask,
 } from '@/types/calendus-type';
 import { useUser } from '@clerk/nextjs';
 import { CalendarMonthGrid } from '@/components/calendar-month-view';
@@ -35,6 +37,7 @@ import { RequestUpdateTaskPayload } from '../api/task-update/route';
 import { RequestDeleteTaskPayload } from '../api/task-delete/route';
 import { RequestUpdateEventPayload } from '../api/event-update/route';
 import { RequestDeleteEventPayload } from '../api/event-delete/route';
+import { RequestDeleteGeneratedTaskPayload } from '../api/generated-task-delete/route';
 import { useRouter } from 'next/navigation';
 import { RightSidebar } from '@/components/right-sidebar';
 import { useToast } from '@/components/ui/use-toast';
@@ -42,6 +45,9 @@ import { useToast } from '@/components/ui/use-toast';
 export default function CalendarPage() {
   const [events, setEvents] = useState([] as FrontEndEvent[]);
   const [tasks, setTasks] = useState([] as FrontEndTask[]);
+  const [generatedEvents, setGeneratedEvents] = useState(
+    [] as FrontEndGeneratedEvent[],
+  );
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [currentWeek, setCurrentWeek] = useState(new Date());
   const [currentDay, setCurrentDay] = useState(new Date());
@@ -206,6 +212,39 @@ export default function CalendarPage() {
         body: JSON.stringify(arg),
       }).then((res) => res.json()),
   );
+
+  const { trigger: triggerGeneratedTaskDelete } = useSWRMutation<
+    FrontEndCalendar,
+    Error,
+    string,
+    RequestDeleteGeneratedTaskPayload
+  >(
+    '/api/generated-task-delete',
+    (
+      url: string,
+      { arg }: { arg: RequestDeleteGeneratedTaskPayload },
+    ): Promise<FrontEndCalendar> =>
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(arg),
+      }).then((res) => res.json()),
+  );
+
+  const { trigger: triggerGenerateCalendar } = useSWRMutation<
+    FrontEndCalendar,
+    Error,
+    string,
+    RequestGetCalendarPayload
+  >(
+    '/api/generate-calendar',
+    (url: string, { arg }: { arg: RequestGetCalendarPayload }) =>
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(arg),
+      }).then((res) => res.json()),
+  );
   /*
    * End of section for API calls
    */
@@ -246,6 +285,11 @@ export default function CalendarPage() {
       console.log('Calendar data refreshed:', calendarData);
       setEvents(calendarData.events || []);
       setTasks(calendarData.tasks || []);
+      setGeneratedEvents(calendarData.generatedEvents || []);
+      console.log(
+        'Generated events:',
+        calendarData.generatedEvents?.length || 0,
+      );
 
       // Store the current calendar ID
       setCurrentCalendarId(calendarData.CalendarId);
@@ -264,6 +308,7 @@ export default function CalendarPage() {
       console.error('Error refreshing calendar data:', error);
       setEvents([]);
       setTasks([]);
+      setGeneratedEvents([]);
       toast({
         title: 'Error',
         description: 'Failed to load calendar data',
@@ -380,8 +425,22 @@ export default function CalendarPage() {
     setLoading(true);
 
     try {
+      // Ensure startBeforeDeadline is a number
+      const newTask = {
+        ...task,
+        startBeforeDeadline: Number(task.startBeforeDeadline || 0),
+      };
+
+      console.log('Creating task with data:', newTask);
+      console.log(
+        'StartBeforeDeadline value:',
+        newTask.startBeforeDeadline,
+        'type:',
+        typeof newTask.startBeforeDeadline,
+      );
+
       const response = await triggerTaskAdd({
-        FrontEndTask: task,
+        FrontEndTask: newTask,
         calendarId: currentCalendarId,
       });
       console.log('Calendar data updated with new task:', response);
@@ -406,8 +465,24 @@ export default function CalendarPage() {
 
   const handleTaskUpdate = async (task: FrontEndTask) => {
     setLoading(true);
+
+    // Ensure dueDate is properly formatted and startBeforeDeadline is a number
+    const updatedTask = {
+      ...task,
+      dueDate: new Date(task.dueDate),
+      startBeforeDeadline: Number(task.startBeforeDeadline || 0),
+    };
+
+    console.log('Updating task with data:', updatedTask);
+    console.log(
+      'StartBeforeDeadline value:',
+      updatedTask.startBeforeDeadline,
+      'type:',
+      typeof updatedTask.startBeforeDeadline,
+    );
+
     const response = await triggerTaskUpdate({
-      FrontEndTask: task,
+      FrontEndTask: updatedTask,
       calendarId: currentCalendarId,
     });
     console.log('Task updated successfully:', response);
@@ -460,6 +535,13 @@ export default function CalendarPage() {
 
   const openTaskEditForm = () => {
     if (selectedTask) {
+      console.log('Opening task edit form with task:', selectedTask);
+      console.log(
+        'Task startBeforeDeadline value:',
+        selectedTask.startBeforeDeadline,
+        'type:',
+        typeof selectedTask.startBeforeDeadline,
+      );
       setTaskFormOpen(true);
       setTaskDetailOpen(false);
     }
@@ -521,20 +603,51 @@ export default function CalendarPage() {
   });
 
   const getEventsForDay = (day: Date): FrontEndEvent[] => {
-    if (!events || !Array.isArray(events)) {
-      return [];
-    }
+    const regularEvents =
+      !events || !Array.isArray(events)
+        ? []
+        : events.filter((event) => {
+            const eventStart = new Date(event.start);
+            const eventEnd = new Date(event.end);
 
-    return events.filter((event) => {
-      const eventStart = new Date(event.start);
-      const eventEnd = new Date(event.end);
+            return (
+              isSameDay(eventStart, day) ||
+              isSameDay(eventEnd, day) ||
+              (day > eventStart && day < eventEnd)
+            );
+          });
 
-      return (
-        isSameDay(eventStart, day) ||
-        isSameDay(eventEnd, day) ||
-        (day > eventStart && day < eventEnd)
-      );
-    });
+    const generated =
+      !generatedEvents || !Array.isArray(generatedEvents)
+        ? []
+        : generatedEvents.filter((event) => {
+            const eventStart = new Date(event.start);
+            const eventEnd = new Date(event.end);
+
+            return (
+              isSameDay(eventStart, day) ||
+              isSameDay(eventEnd, day) ||
+              (day > eventStart && day < eventEnd)
+            );
+          });
+
+    // Convert generated events to regular FrontEndEvent format
+    const convertedGeneratedEvents = generated.map(
+      (event) =>
+        ({
+          id: event.id,
+          title: event.title,
+          start: event.start,
+          end: event.end,
+          description: event.description || '',
+          location: event.location || '',
+          attendees: event.attendees || [],
+          color: event.color || 'bg-blue-500',
+          type: event.type || 'OTHER',
+        }) as FrontEndEvent,
+    );
+
+    return [...regularEvents, ...convertedGeneratedEvents];
   };
 
   const getTasksForDay = (day: Date): FrontEndTask[] => {
@@ -613,6 +726,59 @@ export default function CalendarPage() {
     setSelectedEvent(null);
   };
 
+  const handleGeneratedTaskDelete = async (
+    taskToDelete?: FrontEndGeneratedTask,
+  ) => {
+    const taskId = taskToDelete?.id;
+    if (!taskId) return;
+
+    setLoading(true);
+    const response = await triggerGeneratedTaskDelete({
+      taskId: taskId,
+      calendarId: currentCalendarId,
+    });
+    console.log('Generated task deleted successfully:', response);
+    setGeneratedEvents(response.generatedEvents);
+    setLoading(false);
+
+    setTaskDetailOpen(false);
+    if (dayDetailOpen) {
+      setDayDetailOpen(false);
+    }
+    setSelectedTask(null);
+  };
+
+  const handleGenerateCalendar = async () => {
+    setLoading(true);
+    try {
+      const response = await triggerGenerateCalendar({
+        calendarId: currentCalendarId,
+      });
+      console.log('Calendar generated successfully:', response);
+      
+      // Update all calendar data from the response
+      setEvents(response.events || []);
+      setTasks(response.tasks || []);
+      setGeneratedEvents(response.generatedEvents || []);
+      
+      toast({
+        title: 'Calendar Generated',
+        description: 'Your calendar has been successfully generated',
+      });
+    } catch (error) {
+      console.error('Error generating calendar:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to generate calendar',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+      // Refresh the entire calendar data to ensure everything is in sync
+      await refreshCalendarData(currentCalendarId);
+    }
+  };
+
   // Update the useEffect for data loading
   useEffect(() => {
     if (isLoaded && user) {
@@ -623,7 +789,7 @@ export default function CalendarPage() {
       // Set up polling interval
       const intervalId = setInterval(() => {
         refreshCalendarData(currentCalendarId);
-      }, 60000); // Poll every 10 seconds
+      }, 3600000); // Poll every hour
 
       return () => clearInterval(intervalId);
     }
@@ -648,7 +814,7 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-57px)] w-full">
+    <div className="flex w-full h-screen">
       <Sidebar
         open={sidebarOpen}
         setOpen={setSidebarOpen}
@@ -657,10 +823,11 @@ export default function CalendarPage() {
         onCalendarChange={handleCalendarChange}
         calendars={userCalendars}
         currentCalendarId={currentCalendarId}
+        onGenerateComplete={() => refreshCalendarData(currentCalendarId)}
       />
 
       <RightSidebar tasks={tasks}>
-        <main className="flex flex-col flex-1 overflow-hidden">
+        <main className="flex flex-col flex-1 h-screen overflow-hidden">
           <div className="flex flex-col h-full">
             {/* Calendar Header */}
             <header className="flex items-center justify-between w-full p-4 border-b shrink-0">

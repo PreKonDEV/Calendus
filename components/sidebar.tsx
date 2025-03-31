@@ -1,6 +1,15 @@
 'use client';
 import Link from 'next/link';
-import { Calendar, PlusCircle, X, CheckSquare, Upload } from 'lucide-react';
+import {
+  Calendar,
+  PlusCircle,
+  X,
+  CheckSquare,
+  Upload,
+  User,
+  LogOut,
+  Settings,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -16,6 +25,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { SignedIn, useClerk } from '@clerk/nextjs';
+import { GenerateModal } from '@/components/generate-modal';
+import { toast } from '@/components/ui/use-toast';
 
 interface SidebarProps {
   open: boolean;
@@ -25,6 +37,7 @@ interface SidebarProps {
   onCalendarChange?: (calendarId: string) => void;
   calendars?: { id: string; name: string; description: string | null }[];
   currentCalendarId?: string;
+  onGenerateComplete?: () => void;
 }
 
 export function Sidebar({
@@ -35,10 +48,18 @@ export function Sidebar({
   onCalendarChange,
   calendars = [],
   currentCalendarId,
+  onGenerateComplete,
 }: SidebarProps) {
   const [isCreateCalendarOpen, setIsCreateCalendarOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { signOut } = useClerk();
+  const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
+  const [ruleSets, setRuleSets] = useState([]);
+  const [fetchedCalendars, setFetchedCalendars] = useState<
+    { id: string; name: string }[]
+  >([]);
+  const [fetchedCalendarId, setFetchedCalendarId] = useState<string>('');
 
   const handleCreateCalendar = async (
     calendarName: string,
@@ -150,6 +171,98 @@ export function Sidebar({
     }
   };
 
+  const handleGenerateClick = async () => {
+    console.log('Opening generate modal with rule sets:', ruleSets);
+    try {
+      const calendarData = await fetchCalendars();
+      setFetchedCalendars(calendarData);
+
+      const calendarId = await fetchCurrentCalendarId();
+      setFetchedCalendarId(calendarId);
+
+      setIsGenerateModalOpen(true);
+    } catch (error) {
+      console.error('Error fetching calendar data:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to load calendar data',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const fetchCalendars = async () => {
+    try {
+      console.log('Fetching calendars...');
+      const response = await fetch('/api/user-calendars');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        console.error('Calendar API error:', response.status, errorData);
+        throw new Error(`Failed to fetch calendars: ${response.status}`);
+      }
+      const data = await response.json();
+      console.log('Raw calendars data:', data);
+
+      // The API returns { calendars: [...] } where each calendar might have a different structure
+      // Map to the format needed by the GenerateModal
+      const formattedCalendars = (data.calendars || []).map(
+        (calendar: any) => ({
+          id: calendar.id,
+          name: calendar.name || 'Unnamed Calendar',
+        }),
+      );
+
+      console.log('Formatted calendars for modal:', formattedCalendars);
+      return formattedCalendars;
+    } catch (error) {
+      console.error('Error in fetchCalendars:', error);
+      throw error;
+    }
+  };
+
+  const fetchCurrentCalendarId = async () => {
+    try {
+      // First try to get calendars
+      const calendars = await fetchCalendars();
+      if (calendars && calendars.length > 0) {
+        // Return the ID of the first calendar or the currently selected one
+        return currentCalendarId || calendars[0]?.id || '';
+      }
+      return '';
+    } catch (error) {
+      console.error('Error in fetchCurrentCalendarId:', error);
+      throw error;
+    }
+  };
+
+  const fetchRuleSets = async () => {
+    try {
+      console.log('Fetching rule sets...');
+      const response = await fetch('/api/rules/list');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        console.error('Error response:', response.status, errorData);
+        throw new Error(`Failed to fetch rule sets: ${response.status}`);
+      }
+      const data = await response.json();
+      console.log('Rule sets fetched:', data);
+      setRuleSets(data);
+    } catch (error) {
+      console.error('Error fetching rule sets:', error);
+    }
+  };
+
+  useEffect(() => {
+    if (isGenerateModalOpen) {
+      fetchRuleSets();
+    }
+  }, [isGenerateModalOpen]);
+
+  // Add a new useEffect to fetch rule sets when the component mounts
+  useEffect(() => {
+    fetchRuleSets();
+  }, []);
+
   return (
     <>
       <input
@@ -182,7 +295,7 @@ export function Sidebar({
       {/* Barre latérale */}
       <div
         className={cn(
-          'fixed inset-y-0 left-0 z-50 w-64 transform border-r bg-card p-4 shadow-lg transition-transform duration-200 ease-in-out md:relative md:translate-x-0 h-[calc(100vh-57px)]',
+          'fixed inset-y-0 left-0 z-50 w-64 transform border-r bg-card p-4 shadow-lg transition-transform duration-200 ease-in-out md:relative md:translate-x-0 h-screen',
           open ? 'translate-x-0' : '-translate-x-full',
         )}
       >
@@ -224,11 +337,11 @@ export function Sidebar({
 
         <div className="mt-6 space-y-2">
           <Button
-            className="w-full justify-start gap-2"
-            onClick={handleCreateCalendarClick}
+            className="justify-start w-full gap-2"
+            onClick={handleGenerateClick}
           >
-            <PlusCircle className="h-4 w-4" />
-            Create
+            <PlusCircle className="w-4 h-4" />
+            <span>Generate</span>
           </Button>
           <Button
             className="justify-start w-full gap-2"
@@ -312,22 +425,40 @@ export function Sidebar({
           </div>
         </div>
 
+        {/* Replace User Name with Logout Button */}
         <div className="absolute bottom-4 left-4 right-4">
-          <div className="flex items-center gap-3 p-2 rounded-md">
-            <Avatar className="w-8 h-8">
-              <AvatarImage
-                src="/placeholder.svg?height=32&width=32"
-                alt="User"
-              />
-              <AvatarFallback>U</AvatarFallback>
-            </Avatar>
-            <div className="text-sm">
-              <p className="font-medium">User Name</p>
-              <p className="text-xs text-muted-foreground">user@example.com</p>
-            </div>
+          <div className="w-full mb-4">
+            <Button
+              onClick={() => (window.location.href = '/profil')}
+              className="flex items-center justify-between w-full gap-2 font-semibold"
+            >
+              <span>Aller vers le profil</span>
+              <User className="w-4 h-4" />
+            </Button>
           </div>
+          <SignedIn>
+            <Button
+              variant="destructive"
+              className="justify-start w-full gap-2 p-2"
+              onClick={() => signOut()}
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Se déconnecter</span>
+            </Button>
+          </SignedIn>
         </div>
       </div>
+
+      {isGenerateModalOpen && (
+        <GenerateModal
+          isOpen={isGenerateModalOpen}
+          onClose={() => setIsGenerateModalOpen(false)}
+          calendars={fetchedCalendars}
+          ruleSets={ruleSets}
+          currentCalendarId={fetchedCalendarId}
+          onGenerateComplete={onGenerateComplete}
+        />
+      )}
     </>
   );
 }

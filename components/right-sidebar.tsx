@@ -39,6 +39,18 @@ export function RightSidebar({ children, tasks }: RightSidebarProps) {
     fetchRuleSets();
   }, []);
 
+  const fetchCalendars = async () => {
+    const response = await fetch('/api/get-calendar');
+    const data = await response.json();
+    return data;
+  };
+
+  const getCalendarId = async () => {
+    const response = await fetch('/api/get-calendar');
+    const data = await response.json();
+    return data[0].id;
+  };
+
   const fetchRuleSets = async () => {
     try {
       const response = await fetch('/api/rules/list');
@@ -211,15 +223,6 @@ export function RightSidebar({ children, tasks }: RightSidebarProps) {
             </ScrollArea>
           )}
 
-          {showGenerateModal && (
-            <GenerateModal
-              tasks={tasks}
-              ruleSets={ruleSets}
-              onOpenChange={setShowGenerateModal}
-              onGenerate={handleGenerate}
-              onSubmit={() => setShowGenerateModal(false)}
-            />
-          )}
           <Button
             variant="outline"
             className="justify-start w-full gap-2 mt-4"

@@ -41,6 +41,7 @@ export function mapFrontendTaskToBackend(task: FrontEndTask): BackendTask {
     color: task.color,
     durationInHours: task.durationInHours || 0,
     type: task.type || 'OTHER',
+    startBeforeDeadline: Number(task.startBeforeDeadline || 0),
   };
   return backendTask;
 }
@@ -122,6 +123,7 @@ export function mapBackendTaskToFrontend(task: BackendTask): FrontEndTask {
     completed: task.completed,
     durationInHours: task.durationInHours || 0,
     type: task.type || 'OTHER',
+    startBeforeDeadline: task.startBeforeDeadline || 0,
   };
 }
 
@@ -149,6 +151,7 @@ export function mapBackendGeneratedTaskToFrontend(
     completed: task.completed,
     durationInHours: task.durationInHours || 0,
     type: task.type || 'OTHER',
+    startBeforeDeadline: task.startBeforeDeadline || 0,
   };
 }
 /**
