@@ -24,14 +24,33 @@ import { Calendar, ArrowLeft, Save, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import ClipLoader from 'react-spinners/ClipLoader';
 import { SignOutButton } from '@clerk/nextjs';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { useToast } from '@/components/ui/use-toast';
+import { CreateCalendarModal } from '@/components/create-calendar-modal';
 
 export default function ProfilePage() {
   const { user, isLoaded, isSignedIn } = useUser();
   const router = useRouter();
+  const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [calendars, setCalendars] = useState<
+    { id: string; name: string; description: string }[]
+  >([]);
+  const [selectedCalendar, setSelectedCalendar] = useState<string>('');
+  const [isCreateCalendarModalOpen, setIsCreateCalendarModalOpen] =
+    useState(false);
+  const [calendarLoading, setCalendarLoading] = useState(false);
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -41,7 +60,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (!isSignedIn) {
-      router.push('/landing');
+      router.push('/');
     }
   }, [isSignedIn, router]);
 
@@ -57,6 +76,39 @@ export default function ProfilePage() {
       setLoading(false);
     }
   }, [isLoaded, isSignedIn, user, router]);
+
+  // Fetch user's calendars
+  useEffect(() => {
+    const fetchCalendars = async () => {
+      if (!isSignedIn) return;
+
+      try {
+        setCalendarLoading(true);
+        const response = await fetch('/api/user-calendars');
+        const data = await response.json();
+
+        if (data.calendars) {
+          setCalendars(data.calendars);
+
+          // If there's at least one calendar and no selection, select the first one
+          if (data.calendars.length > 0 && !selectedCalendar) {
+            setSelectedCalendar(data.calendars[0].id);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching calendars:', error);
+        toast({
+          title: 'Error',
+          description: 'Failed to load calendars. Please try again.',
+          variant: 'destructive',
+        });
+      } finally {
+        setCalendarLoading(false);
+      }
+    };
+
+    fetchCalendars();
+  }, [isSignedIn, toast, selectedCalendar]);
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -128,6 +180,92 @@ export default function ProfilePage() {
     }
   };
 
+  const handleCalendarChange = async (calendarId: string) => {
+    try {
+      setSelectedCalendar(calendarId);
+
+      // Set as default calendar
+      const response = await fetch('/api/set-default-calendar', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ calendarId }),
+      });
+
+      if (response.ok) {
+        toast({
+          title: 'Success',
+          description: 'Default calendar updated successfully.',
+        });
+      } else {
+        throw new Error('Failed to update default calendar.');
+      }
+    } catch (error) {
+      console.error('Error updating default calendar:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to update default calendar. Please try again.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleCreateCalendar = async (
+    calendarName: string,
+    calendarDescription: string,
+    calendarColor: string,
+  ) => {
+    try {
+      const response = await fetch('/api/create_calendar', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          calendarName,
+          calendarDescription,
+          calendarColor: calendarColor || 'bg-blue-500',
+        }),
+      });
+
+      if (response.ok) {
+        toast({
+          title: 'Success',
+          description: 'Calendar created successfully.',
+        });
+
+        // Refresh calendars list
+        const calendarsResponse = await fetch('/api/user-calendars');
+        const data = await calendarsResponse.json();
+
+        if (data.calendars) {
+          setCalendars(data.calendars);
+
+          // Select the new calendar (assumes it's the last one in the list)
+          if (data.calendars.length > 0) {
+            const newCalendar = data.calendars.find(
+              (cal: { name: string }) => cal.name === calendarName,
+            );
+            if (newCalendar) {
+              setSelectedCalendar(newCalendar.id);
+              await handleCalendarChange(newCalendar.id);
+            }
+          }
+        }
+      } else {
+        throw new Error('Failed to create calendar.');
+      }
+    } catch (error) {
+      console.error('Error creating calendar:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to create calendar. Please try again.',
+        variant: 'destructive',
+      });
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center h-screen bg-background">
@@ -159,6 +297,7 @@ export default function ProfilePage() {
         <TabsList className="mb-8">
           <TabsTrigger value="profile">Profil</TabsTrigger>
           <TabsTrigger value="connections">Connexions</TabsTrigger>
+          <TabsTrigger value="calendars">Calendriers</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="space-y-6">
@@ -349,7 +488,107 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        <TabsContent value="calendars" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Gestion des Calendriers</CardTitle>
+              <CardDescription>
+                Gérez vos calendriers et sélectionnez celui par défaut.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <div>
+                  <Label htmlFor="default-calendar">
+                    Calendrier par défaut
+                  </Label>
+                  <div className="flex items-center gap-4 mt-2">
+                    <Select
+                      value={selectedCalendar}
+                      onValueChange={handleCalendarChange}
+                      disabled={calendarLoading || calendars.length === 0}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Sélectionner un calendrier" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectLabel>Vos calendriers</SelectLabel>
+                          {calendars.map((calendar) => (
+                            <SelectItem key={calendar.id} value={calendar.id}>
+                              {calendar.name}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      variant="outline"
+                      onClick={() => setIsCreateCalendarModalOpen(true)}
+                    >
+                      Créer un nouveau
+                    </Button>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="mb-2 text-lg font-medium">
+                    Calendriers disponibles
+                  </h3>
+                  {calendarLoading ? (
+                    <div className="flex justify-center py-6">
+                      <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                    </div>
+                  ) : calendars.length === 0 ? (
+                    <p className="text-muted-foreground">
+                      Aucun calendrier disponible.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {calendars.map((calendar) => (
+                        <Card key={calendar.id} className="p-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h4 className="font-medium">{calendar.name}</h4>
+                              <p className="text-sm text-muted-foreground">
+                                {calendar.description}
+                              </p>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleCalendarChange(calendar.id)}
+                              disabled={selectedCalendar === calendar.id}
+                            >
+                              {selectedCalendar === calendar.id
+                                ? 'Par défaut'
+                                : 'Définir par défaut'}
+                            </Button>
+                          </div>
+                        </Card>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
+
+      <CreateCalendarModal
+        isOpen={isCreateCalendarModalOpen}
+        onClose={() => setIsCreateCalendarModalOpen(false)}
+        onCreate={handleCreateCalendar}
+        onError={(error) => {
+          toast({
+            title: 'Error',
+            description: error,
+            variant: 'destructive',
+          });
+        }}
+      />
     </div>
   );
 }

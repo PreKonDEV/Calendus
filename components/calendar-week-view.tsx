@@ -29,11 +29,11 @@ export function CalendarWeekView({
   const HOURS_IN_DAY = 24;
   const MINUTES_IN_HOUR = 60;
   const PERCENT_FULL = 100;
-  const UPDATE_INTERVAL_MS = 60000;
+  const UPDATE_INTERVAL_MS = 60000; // 1 minute in milliseconds
   const RIGHT_PADDING_PX = 20;
   const MIN_EVENT_HEIGHT_HOURS = 0.5;
-  const HOUR_HEIGHT_PX = 12;
-  const TIME_COLUMN_WIDTH = 16;
+  const HOUR_HEIGHT_PX = 60;
+  const TIME_COLUMN_WIDTH = 70;
   const DAY_CIRCLE_SIZE = 7;
   const HEADER_HEIGHT_PX = 65;
 
@@ -52,9 +52,8 @@ export function CalendarWeekView({
       const now = new Date();
 
       if (containerRef.current) {
-        const hourHeight = containerRef.current.clientHeight / HOURS_IN_DAY;
-        const minutes = now.getHours() * MINUTES_IN_HOUR + now.getMinutes();
-        const top = (minutes / MINUTES_IN_HOUR) * hourHeight;
+        const currentHour = now.getHours() + now.getMinutes() / MINUTES_IN_HOUR;
+        const top = currentHour * HOUR_HEIGHT_PX;
         setCurrentTimeIndicatorTop(top);
       }
     };
@@ -65,9 +64,10 @@ export function CalendarWeekView({
     return () => clearInterval(interval);
   }, []);
 
-  const formatTime = (dateString: string): string => {
+  const formatTime = (dateValue: string | Date): string => {
     try {
-      const date = new Date(dateString);
+      const date =
+        typeof dateValue === 'string' ? new Date(dateValue) : dateValue;
       if (isNaN(date.getTime())) return '--:--';
 
       const hours = date.getHours().toString().padStart(2, '0');
@@ -76,6 +76,12 @@ export function CalendarWeekView({
     } catch (e) {
       return '--:--';
     }
+  };
+
+  const formatHour = (hour: number): string => {
+    if (hour === 0) return '12 AM';
+    if (hour === 12) return '12 PM';
+    return hour < 12 ? `${hour} AM` : `${hour - 12} PM`;
   };
 
   const isSameDay = (date1: Date, date2: Date): boolean => {
@@ -104,23 +110,27 @@ export function CalendarWeekView({
     return !isSameDay(start, end);
   };
 
-  const renderEventsForDay = (day: Date, dayIndex: number) => {
+  const renderEventsForDay = (day: Date, dayIndex: number): JSX.Element[] => {
     const eventElements: JSX.Element[] = [];
 
-    const allDayEvents: Array<{
+    interface EventData {
       event: FrontEndEvent;
       startHour: number;
       endHour: number;
       duration: number;
       isMultiDay: boolean;
-    }> = [];
+    }
 
+    const allDayEvents: EventData[] = [];
+
+    // First collect all events for this day
     try {
-      const events = getEventsForDay(day).filter(
+      // Add single-day events
+      const singleDayEvents = getEventsForDay(day).filter(
         (event) => !isMultiDayEvent(event),
       );
 
-      events.forEach((event) => {
+      singleDayEvents.forEach((event) => {
         try {
           const startDate = new Date(event.start);
           const endDate = new Date(event.end);
@@ -153,11 +163,8 @@ export function CalendarWeekView({
           console.error('Error processing event:', error);
         }
       });
-    } catch (error) {
-      console.error('Error getting events for day:', error);
-    }
 
-    try {
+      // Add multi-day events
       const multiDayEvents = getEventsForDay(day).filter((event) =>
         isMultiDayEvent(event),
       );
@@ -196,130 +203,124 @@ export function CalendarWeekView({
           console.error('Error processing multi-day event:', error);
         }
       });
-    } catch (error) {
-      console.error('Error getting events for day:', error);
-    }
 
-    const groupedEvents: Array<Array<(typeof allDayEvents)[0]>> = [];
+      // Sort and group events
+      const sortedEvents = [...allDayEvents].sort(
+        (a, b) => a.startHour - b.startHour,
+      );
+      const groups: EventData[][] = [];
 
-    allDayEvents.sort((a, b) => a.startHour - b.startHour);
+      // Group events that don't overlap
+      for (const eventData of sortedEvents) {
+        let added = false;
 
-    allDayEvents.forEach((currentEvent) => {
-      let foundGroup = false;
-
-      for (const group of groupedEvents) {
-        const lastEvent = group[group.length - 1];
-        if (currentEvent.startHour < lastEvent.endHour) {
-          group.push(currentEvent);
-          foundGroup = true;
-          break;
-        }
-      }
-
-      if (!foundGroup) {
-        groupedEvents.push([currentEvent]);
-      }
-    });
-
-    groupedEvents.forEach((group) => {
-      group.sort((a, b) => a.duration - b.duration);
-
-      const baseZIndex = 20;
-
-      group.forEach((eventData, index) => {
-        const zIndex = baseZIndex - index;
-
-        if (eventData.isMultiDay) {
-          const event = eventData.event;
-          const startDate = new Date(event.start);
-          const endDate = new Date(event.end);
-
-          let dayTop = 0;
-          let dayHeight = PERCENT_FULL;
-          let displayText = event.title;
-
-          if (isSameDay(startDate, day)) {
-            dayTop = (eventData.startHour / HOURS_IN_DAY) * PERCENT_FULL;
-            dayHeight = (eventData.duration / HOURS_IN_DAY) * PERCENT_FULL;
-            displayText = `${formatTime(startDate.toString())} - ${event.title}`;
-          } else if (isSameDay(endDate, day)) {
-            dayTop = 0;
-            dayHeight = (eventData.endHour / HOURS_IN_DAY) * PERCENT_FULL;
-            displayText = `${event.title} - ${formatTime(endDate.toString())}`;
+        for (const group of groups) {
+          const lastEvent = group[group.length - 1];
+          if (eventData.startHour >= lastEvent.endHour) {
+            group.push(eventData);
+            added = true;
+            break;
           }
-
-          eventElements.push(
-            <div
-              key={`spanning-day-${event.id}`}
-              className={cn(
-                'absolute p-1 rounded-md overflow-hidden border border-white/20 cursor-pointer',
-                event.color,
-              )}
-              style={{
-                top: `${dayTop}%`,
-                height: `${dayHeight}%`,
-                left: 0,
-                width: `calc(100% - ${RIGHT_PADDING_PX}px)`,
-                zIndex: zIndex,
-              }}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (handleEventClick) {
-                  console.log('Event clicked:', event);
-                  handleEventClick(event);
-                }
-              }}
-            >
-              <div className="text-xs font-medium text-white truncate">
-                {displayText}
-              </div>
-              {isSameDay(startDate, day) && (
-                <div className="text-[10px] text-white/80 truncate">
-                  {formatTime(startDate.toString())} -{' '}
-                  {formatTime(endDate.toString())}
-                </div>
-              )}
-            </div>,
-          );
-        } else {
-          const event = eventData.event;
-          const top = (eventData.startHour / HOURS_IN_DAY) * PERCENT_FULL;
-          const height = (eventData.duration / HOURS_IN_DAY) * PERCENT_FULL;
-
-          eventElements.push(
-            <div
-              key={event.id}
-              className={cn(
-                'absolute p-1 rounded-md overflow-hidden border border-white/20 cursor-pointer',
-                event.color,
-              )}
-              style={{
-                top: `${top}%`,
-                height: `${height}%`,
-                left: 0,
-                width: `calc(100% - ${RIGHT_PADDING_PX}px)`,
-                zIndex: zIndex,
-              }}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (handleEventClick) {
-                  console.log('Event clicked:', event);
-                  handleEventClick(event);
-                }
-              }}
-            >
-              <div className="text-xs font-medium text-white truncate">
-                {event.title}
-              </div>
-              <div className="text-[10px] text-white/80 truncate">
-                {formatTime(event.start.toString())} -{' '}
-                {formatTime(event.end.toString())}
-              </div>
-            </div>,
-          );
         }
+
+        if (!added) {
+          groups.push([eventData]);
+        }
+      }
+
+      // Render each event group
+      groups.forEach((group) => {
+        group.forEach((eventData, index) => {
+          try {
+            if (!containerRef.current) return;
+
+            const event = eventData.event;
+            const { startHour, endHour, duration, isMultiDay } = eventData;
+            const color = event.color || 'bg-blue-500';
+            const zIndex = 30 - index;
+
+            if (isMultiDay) {
+              const startDate = new Date(event.start);
+              const endDate = new Date(event.end);
+              let displayText = event.title;
+              let top: number, height: number;
+
+              if (isSameDay(startDate, day)) {
+                top = startHour * HOUR_HEIGHT_PX;
+                height = duration * HOUR_HEIGHT_PX;
+                displayText = `${formatTime(startDate)} - ${event.title}`;
+              } else if (isSameDay(endDate, day)) {
+                top = 0;
+                height = endHour * HOUR_HEIGHT_PX;
+                displayText = `${event.title} - ${formatTime(endDate)}`;
+              } else {
+                top = 0;
+                height = HOUR_HEIGHT_PX * HOURS_IN_DAY;
+                displayText = event.title;
+              }
+
+              eventElements.push(
+                <div
+                  key={event.id}
+                  className={cn(
+                    'absolute p-1 rounded-md overflow-hidden border border-white/20 cursor-pointer',
+                    color,
+                  )}
+                  style={{
+                    top: `${top}px`,
+                    height: `${height}px`,
+                    left: 0,
+                    width: `calc(100% - ${RIGHT_PADDING_PX}px)`,
+                    zIndex: zIndex,
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (handleEventClick) handleEventClick(event);
+                  }}
+                >
+                  <div className="text-xs text-white truncate">
+                    {displayText}
+                  </div>
+                </div>,
+              );
+            } else {
+              // Single-day event
+              const top = startHour * HOUR_HEIGHT_PX;
+              const height = duration * HOUR_HEIGHT_PX;
+
+              eventElements.push(
+                <div
+                  key={event.id}
+                  className={cn(
+                    'absolute p-1 rounded-md overflow-hidden border border-white/20 cursor-pointer',
+                    color,
+                  )}
+                  style={{
+                    top: `${top}px`,
+                    height: `${height}px`,
+                    left: 0,
+                    width: `calc(100% - ${RIGHT_PADDING_PX}px)`,
+                    zIndex: zIndex,
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (handleEventClick) handleEventClick(event);
+                  }}
+                >
+                  <div className="text-xs text-white truncate">
+                    {formatTime(event.start)} - {event.title}
+                  </div>
+                </div>,
+              );
+            }
+          } catch (error) {
+            console.error('Error rendering event:', error);
+          }
+        });
       });
-    });
+    } catch (error) {
+      console.error('Error rendering events for day:', error);
+    }
 
     return eventElements;
   };
@@ -380,14 +381,21 @@ export function CalendarWeekView({
         >
           {/* Time labels column */}
           <div
-            className={`sticky left-0 z-20 w-${TIME_COLUMN_WIDTH} min-w-${TIME_COLUMN_WIDTH} bg-card`}
+            className={`sticky left-0 z-20 bg-card border-r border-border`}
+            style={{
+              width: `${TIME_COLUMN_WIDTH}px`,
+              minWidth: `${TIME_COLUMN_WIDTH}px`,
+            }}
           >
             {hours.map((hour) => (
               <div
                 key={hour}
-                className={`flex items-center justify-end h-${HOUR_HEIGHT_PX} pr-2 text-xs border-b border-r text-muted-foreground`}
+                className="flex items-center justify-end border-b"
+                style={{ height: `${HOUR_HEIGHT_PX}px` }}
               >
-                <div>{hour.toString().padStart(2, '0')}:00</div>
+                <div className="px-3 text-xs font-medium text-muted-foreground">
+                  {formatHour(hour)}
+                </div>
               </div>
             ))}
           </div>
@@ -414,7 +422,8 @@ export function CalendarWeekView({
                   {hours.map((hour) => (
                     <div
                       key={hour}
-                      className={`h-${HOUR_HEIGHT_PX} border-b border-muted-foreground/20`}
+                      className="border-b border-muted-foreground/20"
+                      style={{ height: `${HOUR_HEIGHT_PX}px` }}
                     />
                   ))}
 

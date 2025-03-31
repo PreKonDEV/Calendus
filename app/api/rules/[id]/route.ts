@@ -1,107 +1,119 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@clerk/nextjs/server';
-import { prisma } from '@/lib/prisma';
-import { CreateRuleSetInput } from '@/types/rules';
+import { PrismaClient } from '@prisma/client';
+import { auth, currentUser } from '@clerk/nextjs/server';
 
+const prisma = new PrismaClient();
+
+// Cette fonction est utilisée à la fois pour PUT et DELETE
 export async function PUT(
   request: Request,
   { params }: { params: { id: string } },
 ) {
   try {
+    // S'assurer que params est bien traité comme un objet async
+    const resolvedParams = await Promise.resolve(params);
+    const id = resolvedParams.id;
+
+    // Obtenir l'utilisateur Clerk
+    const { userId: clerkId } = await auth();
+
+    if (!clerkId) {
+      return new NextResponse(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     const clerk = await currentUser();
-    if (!clerk) {
-      return new NextResponse('Unauthorized', { status: 401 });
-    }
 
-    // Récupérer l'utilisateur de notre base de données basé sur le clerkId
+    // Récupérer l'utilisateur interne correspondant à l'ID Clerk
     const user = await prisma.user.findUnique({
-      where: { clerkId: clerk.id },
+      where: { clerkId },
     });
 
-    // Si l'utilisateur n'existe pas, retourner une erreur
     if (!user) {
-      return new NextResponse('User not found', { status: 404 });
+      return new NextResponse(JSON.stringify({ error: 'User not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
     }
 
-    const body: CreateRuleSetInput = await request.json();
-
-    // First, delete existing related records
-    await prisma.preferredDay.deleteMany({
-      where: { ruleSetId: params.id },
+    // Vérifier que l'utilisateur est le propriétaire de ce ruleset
+    const existingRuleSet = await prisma.ruleSet.findUnique({
+      where: { id },
+      include: { timeBlocks: true },
     });
+
+    if (!existingRuleSet) {
+      return new NextResponse(JSON.stringify({ error: 'Rule set not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (existingRuleSet.userId !== user.id) {
+      return new NextResponse(
+        JSON.stringify({ error: 'Unauthorized - not the owner' }),
+        {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
+    }
+
+    // Récupérer les données de la requête
+    const data = await request.json();
+    const { timeBlocks, ...otherData } = data;
+
+    // Supprimer les blocs de temps existants pour cet ensemble de règles
     await prisma.timeBlock.deleteMany({
-      where: { ruleSetId: params.id },
+      where: { ruleSetId: id },
     });
 
-    // Then update the rule set with new data
-    const ruleSet = await prisma.ruleSet.update({
-      where: {
-        id: params.id,
-        userId: user.id, // Ensure the user owns this rule set
-      },
+    // Mettre à jour l'ensemble de règles et ajouter les nouveaux blocs de temps
+    const updatedRuleSet = await prisma.ruleSet.update({
+      where: { id },
       data: {
-        name: body.name,
-        // General Constraints
-        allowOverrides: body.allowOverrides,
-        respectHolidays: body.respectHolidays,
-        autoAdjustWorkload: body.autoAdjustWorkload,
-        prioritizeDeadlines: body.prioritizeDeadlines,
-        // Workload Limits
-        maxEventsPerDay: body.maxEventsPerDay,
-        minGapBetweenEvents: body.minGapBetweenEvents,
-        maxConsecutiveHours: body.maxConsecutiveHours,
-        maxHoursPerWeek: body.maxHoursPerWeek,
-        stressLevel: body.stressLevel,
-        // Preferences
-        preferredTimeOfDay: body.preferredTimeOfDay,
-        // Lunch Break Settings
-        lunchBreakEnabled: body.lunchBreakEnabled,
-        lunchBreakStart: body.lunchBreakStart,
-        lunchBreakEnd: body.lunchBreakEnd,
-        // Focus Time Settings
-        focusTimeEnabled: body.focusTimeEnabled,
-        focusTimeStart: body.focusTimeStart,
-        focusTimeEnd: body.focusTimeEnd,
-        // Overlapping & Recurrence Settings
-        allowOverlapping: body.allowOverlapping,
-        overlapStrategy: body.overlapStrategy,
-        maxRecurrences: body.maxRecurrences,
-        limitConsecutiveRecurrences: body.limitConsecutiveRecurrences,
-        maxConsecutiveRecurrences: body.maxConsecutiveRecurrences,
-        // Create new related records
-        preferredDays: {
-          create:
-            body.preferredDays && Array.isArray(body.preferredDays)
-              ? body.preferredDays.map((day) => ({
-                  day: day.day,
-                  preferred: day.preferred,
-                }))
-              : [],
-        },
+        // Mise à jour des champs simples
+        name: data.name,
+        maxEventsPerDay: data.maxEventsPerDay || 0,
+        minGapBetweenEvents: data.minGapBetweenEvents || 0,
+        maxConsecutiveHours: data.maxConsecutiveHours || 0,
+        maxHoursPerWeek: data.maxHoursPerWeek || 0,
+
+        // Ajout des nouveaux blocs de temps
         timeBlocks: {
-          create:
-            body.timeBlocks && Array.isArray(body.timeBlocks)
-              ? body.timeBlocks.map((block) => ({
-                  day: block.day,
-                  startTime: block.startTime,
-                  endTime: block.endTime,
-                  available: block.available,
-                }))
-              : [],
+          create: Array.isArray(timeBlocks)
+            ? timeBlocks.map((block: any) => ({
+                day: block.day,
+                startTime: block.startTime,
+                endTime: block.endTime,
+                available: block.available,
+              }))
+            : [],
         },
+
+        // Mise à jour du timestamp
+        updatedAt: new Date(),
       },
       include: {
-        preferredDays: true,
         timeBlocks: true,
       },
     });
 
-    return NextResponse.json(ruleSet);
-  } catch (error: unknown) {
-    console.error('Error updating rule set:', error);
-    return new NextResponse(`Internal Server Error: ${error}`, {
-      status: 500,
+    return new NextResponse(JSON.stringify(updatedRuleSet), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
     });
+  } catch (error) {
+    console.error('Error updating rule set:', error);
+    return new NextResponse(
+      JSON.stringify({ error: 'Internal server error' }),
+      {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      },
+    );
   }
 }
 
@@ -110,34 +122,73 @@ export async function DELETE(
   { params }: { params: { id: string } },
 ) {
   try {
+    // S'assurer que params est bien traité comme un objet async
+    const resolvedParams = await Promise.resolve(params);
+    const id = resolvedParams.id;
+
+    // Obtenir l'utilisateur Clerk
+    const { userId: clerkId } = await auth();
+
+    if (!clerkId) {
+      return new NextResponse(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     const clerk = await currentUser();
-    if (!clerk) {
-      return new NextResponse('Unauthorized', { status: 401 });
-    }
 
-    // Récupérer l'utilisateur de notre base de données basé sur le clerkId
+    // Récupérer l'utilisateur interne correspondant à l'ID Clerk
     const user = await prisma.user.findUnique({
-      where: { clerkId: clerk.id },
+      where: { clerkId },
     });
 
-    // Si l'utilisateur n'existe pas, retourner une erreur
     if (!user) {
-      return new NextResponse('User not found', { status: 404 });
+      return new NextResponse(JSON.stringify({ error: 'User not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
     }
 
-    // Delete the rule set (related records will be deleted due to cascade)
-    await prisma.ruleSet.delete({
-      where: {
-        id: params.id,
-        userId: user.id, // Ensure the user owns this rule set
-      },
+    // Vérifier que l'utilisateur est le propriétaire de ce ruleset
+    const existingRuleSet = await prisma.ruleSet.findUnique({
+      where: { id },
     });
 
-    return new NextResponse(null, { status: 204 });
-  } catch (error: unknown) {
-    console.error('Error deleting rule set:', error);
-    return new NextResponse(`Internal Server Error: ${error}`, {
-      status: 500,
+    if (!existingRuleSet) {
+      return new NextResponse(JSON.stringify({ error: 'Rule set not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (existingRuleSet.userId !== user.id) {
+      return new NextResponse(
+        JSON.stringify({ error: 'Unauthorized - not the owner' }),
+        {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
+    }
+
+    // Supprimer l'ensemble de règles (les relations seront automatiquement supprimées grâce à la cascade)
+    const deletedRuleSet = await prisma.ruleSet.delete({
+      where: { id },
     });
+
+    return new NextResponse(JSON.stringify(deletedRuleSet), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  } catch (error) {
+    console.error('Error deleting rule set:', error);
+    return new NextResponse(
+      JSON.stringify({ error: 'Internal server error' }),
+      {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      },
+    );
   }
 }

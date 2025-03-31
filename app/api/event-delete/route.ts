@@ -7,6 +7,7 @@ import { mapBackendCalendarToFrontend } from '@/lib/mapper-frontend-to-backend';
 
 export interface RequestDeleteEventPayload {
   eventId: string;
+  calendarId?: string;
 }
 
 export async function POST(
@@ -25,7 +26,7 @@ export async function POST(
     fullName: `${user.firstName || ''} ${user.lastName || ''}`.trim(),
   };
 
-  const { eventId } = await request.json();
+  const { eventId, calendarId } = await request.json();
 
   if (!eventId) {
     logger.error('Missing event ID');
@@ -33,9 +34,11 @@ export async function POST(
   }
 
   try {
-    logger.info(`Deleting event with id: ${eventId}`);
+    logger.info(
+      `Deleting event with id: ${eventId}${calendarId ? ` for calendar: ${calendarId}` : ''}`,
+    );
     const ret: FrontEndCalendar = mapBackendCalendarToFrontend(
-      await deleteEventFromCalendar(eventId, simplifiedUser),
+      await deleteEventFromCalendar(eventId, simplifiedUser, calendarId),
     );
     logger.info(
       `Deleted event with id: ${eventId} for user ${simplifiedUser.id} with email ${simplifiedUser.emailAddresses[0].emailAddress}`,

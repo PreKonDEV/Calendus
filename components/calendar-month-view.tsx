@@ -110,7 +110,7 @@ export function CalendarMonthGrid({
 
   weeks.forEach((week, weekIndex) => {
     week.forEach((day, dayIndex) => {
-      const dayEvents = getEventsForDay(day);
+      const dayEvents = getEventsForDay(day) || [];
       const singleDayEvents = dayEvents
         .filter((event) => !isMultiDayEvent(event))
         .slice(0, 2);
@@ -125,7 +125,7 @@ export function CalendarMonthGrid({
 
   return (
     <div className="flex-1 h-full p-4 overflow-hidden">
-      <div className="relative grid h-full max-w-5xl mx-auto">
+      <div className="relative grid h-full mx-auto">
         <div
           ref={gridRef}
           className="grid h-full border rounded shadow-sm"
@@ -178,7 +178,7 @@ export function CalendarMonthGrid({
 
                     {/* Only show single-day events and tasks inside the day cell */}
                     <div className="flex-1 p-1 space-y-1 overflow-y-auto">
-                      {dayEvents
+                      {(dayEvents || [])
                         .filter((event) => !isMultiDayEvent(event))
                         .slice(0, 2)
                         .map((event) => (
@@ -212,8 +212,8 @@ export function CalendarMonthGrid({
                       ))}
 
                       {(() => {
-                        const multiDayEventsCount = dayEvents.filter((event) =>
-                          isMultiDayEvent(event),
+                        const multiDayEventsCount = (dayEvents || []).filter(
+                          (event) => isMultiDayEvent(event),
                         ).length;
                         const singleDayEventsCount =
                           dayEvents.length - multiDayEventsCount;
@@ -248,7 +248,9 @@ export function CalendarMonthGrid({
 
               week.forEach((day, dayIndex) => {
                 const dayEvents = getEventsForDay(day);
-                const multiDayEvents = dayEvents.filter(isMultiDayEvent);
+                const multiDayEvents = (dayEvents || []).filter(
+                  isMultiDayEvent,
+                );
 
                 multiDayEvents.forEach((event) => {
                   const { startPos } = getEventPositionInWeek(event, week);

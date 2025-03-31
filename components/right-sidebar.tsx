@@ -13,13 +13,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Trash2,
-  Edit,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Trash2, Edit } from 'lucide-react';
 import { FrontEndTask } from '@/types/calendus-type';
 import { RulesModal } from '@/components/regles/rules-modal';
 import { cn } from '@/lib/utils';
@@ -44,6 +38,18 @@ export function RightSidebar({ children, tasks }: RightSidebarProps) {
   useEffect(() => {
     fetchRuleSets();
   }, []);
+
+  const fetchCalendars = async () => {
+    const response = await fetch('/api/get-calendar');
+    const data = await response.json();
+    return data;
+  };
+
+  const getCalendarId = async () => {
+    const response = await fetch('/api/get-calendar');
+    const data = await response.json();
+    return data[0].id;
+  };
 
   const fetchRuleSets = async () => {
     try {
@@ -79,19 +85,19 @@ export function RightSidebar({ children, tasks }: RightSidebarProps) {
   // Chat logic
 
   const { messages, input, handleInputChange, handleSubmit } = useChat({
-    key: process.env.OPENAI_API_KEY || ''
+    key: process.env.OPENAI_API_KEY || '',
   });
 
   // Generate logic
   const [showGenerateModal, setShowGenerateModal] = useState(false);
-  const handleGenerate = async (taskId:string, ruleSetId:string) => {
+  const handleGenerate = async (taskId: string, ruleSetId: string) => {
     try {
       const response = await fetch('/api/generate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({taskId: taskId, ruleSetId: ruleSetId}),
+        body: JSON.stringify({ taskId: taskId, ruleSetId: ruleSetId }),
       });
       if (!response.ok) throw new Error('Failed to generate');
       const data = await response.json();
@@ -111,27 +117,27 @@ export function RightSidebar({ children, tasks }: RightSidebarProps) {
 
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
         <SheetContent side="right" className="w-64 p-0">
-            <SheetHeader className="p-4 border-b">
+          <SheetHeader className="p-4 border-b">
             <SheetTitle>
-              {showRules ? 'Règles d\'Agenda' : showChat ? 'Chat' : ''}
+              {showRules ? "Règles d'Agenda" : showChat ? 'Chat' : ''}
             </SheetTitle>
-            </SheetHeader>
+          </SheetHeader>
           <SheetHeader className="p-4 border-b">
             <Tabs
               defaultValue={showRules ? 'rules' : showChat ? 'chat' : 'rules'}
               className="w-full"
               onValueChange={(value) => {
-              setShowChat(value === 'chat');
-              setShowRules(value === 'rules');
+                setShowChat(value === 'chat');
+                setShowRules(value === 'rules');
               }}
             >
               <TabsList className="flex space-x-2">
-              <TabsTrigger value="rules" className="w-full">
-                Règles
-              </TabsTrigger>
-              <TabsTrigger value="chat" className="w-full">
-                Chat
-              </TabsTrigger>
+                <TabsTrigger value="rules" className="w-full">
+                  Règles
+                </TabsTrigger>
+                <TabsTrigger value="chat" className="w-full">
+                  Chat
+                </TabsTrigger>
               </TabsList>
             </Tabs>
           </SheetHeader>
@@ -199,8 +205,7 @@ export function RightSidebar({ children, tasks }: RightSidebarProps) {
             </ScrollArea>
           ) : (
             <ScrollArea>
-
-              {messages.map(message => (
+              {messages.map((message) => (
                 <div key={message.id}>
                   {message.role === 'user' ? 'User: ' : 'AI: '}
                   {message.content}
@@ -208,35 +213,27 @@ export function RightSidebar({ children, tasks }: RightSidebarProps) {
               ))}
 
               <form onSubmit={handleSubmit}>
-                <Input name="prompt" value={input} onChange={handleInputChange} />
+                <Input
+                  name="prompt"
+                  value={input}
+                  onChange={handleInputChange}
+                />
                 <button type="submit">Submit</button>
               </form>
             </ScrollArea>
           )}
-          
 
-          {showGenerateModal && (
-            <GenerateModal
-              tasks={tasks}
-              ruleSets ={ruleSets}
-              onOpenChange={setShowGenerateModal}
-              onGenerate={handleGenerate}
-              onSubmit={() => setShowGenerateModal(false)}
-            />
-          )}
           <Button
-              variant="outline"
-              className="justify-start w-full gap-2 mt-4"
-              onClick={() => {
-                setShowGenerateModal(true);
-              }}
-            >
-              <Plus className="w-4 h-4" />
-              Générer
-            </Button>
+            variant="outline"
+            className="justify-start w-full gap-2 mt-4"
+            onClick={() => {
+              setShowGenerateModal(true);
+            }}
+          >
+            <Plus className="w-4 h-4" />
+            Générer
+          </Button>
         </SheetContent>
-          
-
       </Sheet>
 
       <Button

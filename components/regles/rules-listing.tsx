@@ -1,52 +1,63 @@
 'use client';
 
 import { useState } from 'react';
-import { useRules } from '../context/rules-context';
+import { useRules } from '@/context/rules-context';
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { toast } from '@/hooks/use-toast';
-import {
-  ChevronDown,
-  ChevronRight,
-  Plus,
-  Calendar,
-  Gauge,
-  Heart,
-  Layers,
-  Clock,
-  Edit,
-} from 'lucide-react';
-import { format } from 'date-fns';
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { toast } from '@/components/ui/use-toast';
+import { RulesModal } from './rules-modal';
+import {
+  ChevronDown,
+  ChevronRight,
+  Edit,
+  Eye,
+  Plus,
+  Trash2,
+  Clock,
+  Calendar,
+  LayoutGrid,
+  Repeat,
+} from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 export function RulesListing() {
-  const { ruleSets, createNewRuleSet, setActiveRuleSet } = useRules();
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [newRuleSetName, setNewRuleSetName] = useState('');
+  const { ruleSets, createNewRuleSet, deleteRuleSet, setActiveRuleSet } =
+    useRules();
   const [expandedSections, setExpandedSections] = useState<
-    Record<string, Record<string, boolean>>
+    Record<string, Set<string>>
   >({});
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [newRuleSetName, setNewRuleSetName] = useState('');
+  const [selectedRuleSet, setSelectedRuleSet] = useState<any>(null);
+  const [viewMode, setViewMode] = useState<'view' | 'edit'>('view');
 
   const handleCreateNew = () => {
     if (!newRuleSetName.trim()) {
@@ -60,7 +71,7 @@ export function RulesListing() {
 
     createNewRuleSet(newRuleSetName);
     setNewRuleSetName('');
-    setIsDialogOpen(false);
+    setIsCreateModalOpen(false);
 
     toast({
       title: 'Rule set created',
@@ -68,427 +79,287 @@ export function RulesListing() {
     });
   };
 
-  const toggleSection = (ruleSetId: string, section: string) => {
-    setExpandedSections((prev) => {
-      const ruleSetSections = prev[ruleSetId] || {};
-      return {
-        ...prev,
-        [ruleSetId]: {
-          ...ruleSetSections,
-          [section]: !ruleSetSections[section],
-        },
-      };
+  const handleDeleteRuleSet = (ruleSetId: string, name: string) => {
+    deleteRuleSet(ruleSetId);
+    toast({
+      title: 'Rule set deleted',
+      description: `"${name}" has been deleted.`,
     });
   };
 
-  // Format time for display
+  const toggleSection = (ruleSetId: string, section: string) => {
+    setExpandedSections((prev) => {
+      const newState = { ...prev };
+      if (!newState[ruleSetId]) {
+        newState[ruleSetId] = new Set();
+      }
+
+      if (newState[ruleSetId].has(section)) {
+        newState[ruleSetId].delete(section);
+      } else {
+        newState[ruleSetId].add(section);
+      }
+
+      return newState;
+    });
+  };
+
+  const isSectionExpanded = (ruleSetId: string, section: string): boolean => {
+    return expandedSections[ruleSetId]?.has(section) || false;
+  };
+
   const formatTime = (time: string) => {
-    const [hours, minutes] = time.split(':');
-    const hour = Number.parseInt(hours);
-    const ampm = hour >= 12 ? 'PM' : 'AM';
-    const hour12 = hour % 12 || 12;
-    return `${hour12}:${minutes} ${ampm}`;
+    if (!time) return 'Not set';
+    return time;
+  };
+
+  const openViewModal = (ruleSet: any) => {
+    setSelectedRuleSet(ruleSet);
+    setViewMode('view');
+    setIsViewModalOpen(true);
+  };
+
+  const openEditModal = (ruleSet: any) => {
+    setSelectedRuleSet(ruleSet);
+    setViewMode('edit');
+    setIsEditModalOpen(true);
+  };
+
+  const refreshRuleSets = () => {
+    // This will be called after saving to refresh the view
+    setIsEditModalOpen(false);
+    setIsViewModalOpen(false);
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">Your Rule Sets</h2>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-semibold">My Rule Sets</h2>
+        <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
           <DialogTrigger asChild>
             <Button className="flex items-center gap-2">
-              <Plus className="h-4 w-4" />
-              Create New Rule Set
+              <Plus className="w-4 h-4" />
+              Create Rule Set
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Create New Rule Set</DialogTitle>
-              <DialogDescription>
-                Enter a name for your new rule set.
-              </DialogDescription>
+              <p className="text-sm text-muted-foreground">
+                Enter a name for your new rule set and configure it.
+              </p>
             </DialogHeader>
-            <Input
-              value={newRuleSetName}
-              onChange={(e) => setNewRuleSetName(e.target.value)}
-              placeholder="Rule Set Name"
-              className="mt-4"
-            />
-            <DialogFooter className="mt-4">
-              <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+            <div className="py-4 space-y-4">
+              <div className="space-y-2">
+                <Input
+                  placeholder="Rule Set Name"
+                  value={newRuleSetName}
+                  onChange={(e) => setNewRuleSetName(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end space-x-2">
+              <Button
+                variant="outline"
+                onClick={() => setIsCreateModalOpen(false)}
+              >
                 Cancel
               </Button>
-              <Button onClick={handleCreateNew}>Create</Button>
-            </DialogFooter>
+              <Button onClick={handleCreateNew}>Create & Configure</Button>
+            </div>
           </DialogContent>
         </Dialog>
       </div>
 
-      <div className="grid gap-4">
-        {ruleSets.map((ruleSet) => {
-          const rules = ruleSet.rules;
-
-          // Check if any rules are set in each section
-          const hasGeneralRules = Object.values(rules.generalConstraints).some(
-            (value) => value,
-          );
-          const hasAvailabilityRules = Object.entries(rules.availability).some(
-            ([_, value]) => value.available,
-          );
-          const hasWorkloadRules = Object.values(rules.workload).some(
-            (value) => value !== 0,
-          );
-
-          const hasPreferenceRules =
-            Object.values(rules.preferences.preferredDays).some(
-              (value) => value,
-            ) ||
-            rules.preferences.preferredTimeOfDay !== 'no-preference' ||
-            rules.preferences.lunchBreak.enabled ||
-            rules.preferences.focusTime.enabled;
-
-          const hasOverlappingRules =
-            rules.overlapping.allowOverlapping ||
-            rules.overlapping.maxRecurrences !== 'unlimited' ||
-            rules.overlapping.limitConsecutiveRecurrences;
-
-          // Get available days
-          const availableDays = Object.entries(rules.availability)
-            .filter(([_, value]) => value.available)
-            .map(([day]) => day);
-
-          // Get preferred days
-          const preferredDays = Object.entries(rules.preferences.preferredDays)
-            .filter(([_, value]) => value)
-            .map(([day]) => day.charAt(0).toUpperCase() + day.slice(1));
-
-          return (
-            <Card key={ruleSet.id} className="overflow-hidden">
-              <CardHeader className="bg-muted/50">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <CardTitle>{ruleSet.name}</CardTitle>
-                    <CardDescription>
-                      Created{' '}
-                      {format(new Date(ruleSet.createdAt), 'MMMM d, yyyy')}
-                      {ruleSet.updatedAt !== ruleSet.createdAt &&
-                        ` • Updated ${format(new Date(ruleSet.updatedAt), 'MMMM d, yyyy')}`}
-                    </CardDescription>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex items-center gap-1"
-                    onClick={() => setActiveRuleSet(ruleSet.id)}
-                  >
-                    <Edit className="h-3.5 w-3.5" />
-                    Edit
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent className="pt-6 space-y-4">
-                {hasGeneralRules && (
-                  <Collapsible
-                    open={expandedSections[ruleSet.id]?.general}
-                    onOpenChange={() => toggleSection(ruleSet.id, 'general')}
-                  >
-                    <CollapsibleTrigger asChild>
-                      <div className="flex items-center gap-2 cursor-pointer hover:text-primary">
-                        {expandedSections[ruleSet.id]?.general ? (
-                          <ChevronDown className="h-4 w-4" />
-                        ) : (
-                          <ChevronRight className="h-4 w-4" />
-                        )}
-                        <div className="flex items-center gap-2">
-                          <Layers className="h-4 w-4 text-primary" />
-                          <span className="font-medium">General Settings</span>
-                        </div>
-                      </div>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent className="pl-6 mt-2 space-y-2">
-                      <div className="flex flex-wrap gap-2">
-                        {rules.generalConstraints.allowOverrides && (
-                          <Badge
-                            variant="outline"
-                            className="cursor-pointer hover:bg-accent"
-                            onClick={() => {
-                              setActiveRuleSet(ruleSet.id);
-                              // Allow time for the rule set to be set active
-                              setTimeout(
-                                () =>
-                                  document
-                                    .getElementById('general-tab')
-                                    ?.click(),
-                                100,
-                              );
-                            }}
-                          >
-                            Allow Priority Overrides
-                          </Badge>
-                        )}
-                        {rules.generalConstraints.respectHolidays && (
-                          <Badge
-                            variant="outline"
-                            className="cursor-pointer hover:bg-accent"
-                            onClick={() => {
-                              setActiveRuleSet(ruleSet.id);
-                              setTimeout(
-                                () =>
-                                  document
-                                    .getElementById('general-tab')
-                                    ?.click(),
-                                100,
-                              );
-                            }}
-                          >
-                            Respect Holidays
-                          </Badge>
-                        )}
-                        {rules.generalConstraints.autoAdjustWorkload && (
-                          <Badge
-                            variant="outline"
-                            className="cursor-pointer hover:bg-accent"
-                            onClick={() => {
-                              setActiveRuleSet(ruleSet.id);
-                              setTimeout(
-                                () =>
-                                  document
-                                    .getElementById('general-tab')
-                                    ?.click(),
-                                100,
-                              );
-                            }}
-                          >
-                            Auto-adjust Workload
-                          </Badge>
-                        )}
-                        {rules.generalConstraints.prioritizeDeadlines && (
-                          <Badge
-                            variant="outline"
-                            className="cursor-pointer hover:bg-accent"
-                            onClick={() => {
-                              setActiveRuleSet(ruleSet.id);
-                              setTimeout(
-                                () =>
-                                  document
-                                    .getElementById('general-tab')
-                                    ?.click(),
-                                100,
-                              );
-                            }}
-                          >
-                            Prioritize Deadlines
-                          </Badge>
-                        )}
-                      </div>
-                    </CollapsibleContent>
-                  </Collapsible>
-                )}
-
-                {/* Similar updates for other sections */}
-                {hasAvailabilityRules && (
-                  <Collapsible
-                    open={expandedSections[ruleSet.id]?.availability}
-                    onOpenChange={() =>
-                      toggleSection(ruleSet.id, 'availability')
-                    }
-                  >
-                    <CollapsibleTrigger asChild>
-                      <div className="flex items-center gap-2 cursor-pointer hover:text-primary">
-                        {expandedSections[ruleSet.id]?.availability ? (
-                          <ChevronDown className="h-4 w-4" />
-                        ) : (
-                          <ChevronRight className="h-4 w-4" />
-                        )}
-                        <div className="flex items-center gap-2">
-                          <Calendar className="h-4 w-4 text-primary" />
-                          <span className="font-medium">Availability</span>
-                        </div>
-                      </div>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent className="pl-6 mt-2 space-y-2">
-                      <div className="flex flex-wrap gap-2">
-                        {availableDays.length > 0 && (
-                          <Badge
-                            variant="outline"
-                            className="cursor-pointer hover:bg-accent"
-                            onClick={() => {
-                              setActiveRuleSet(ruleSet.id);
-                              setTimeout(
-                                () =>
-                                  document
-                                    .getElementById('availability-tab')
-                                    ?.click(),
-                                100,
-                              );
-                            }}
-                          >
-                            Available: {availableDays.join(', ')}
-                          </Badge>
-                        )}
-                        {availableDays.length > 0 &&
-                          rules.availability[availableDays[0]].timeBlocks
-                            .length > 0 && (
-                            <Badge
-                              variant="outline"
-                              className="cursor-pointer hover:bg-accent"
-                              onClick={() => {
-                                setActiveRuleSet(ruleSet.id);
-                                setTimeout(
-                                  () =>
-                                    document
-                                      .getElementById('availability-tab')
-                                      ?.click(),
-                                  100,
-                                );
-                              }}
-                            >
-                              Hours:{' '}
-                              {formatTime(
-                                rules.availability[availableDays[0]]
-                                  .timeBlocks[0].startTime,
-                              )}{' '}
-                              -{' '}
-                              {formatTime(
-                                rules.availability[availableDays[0]]
-                                  .timeBlocks[0].endTime,
-                              )}
-                            </Badge>
-                          )}
-                      </div>
-                    </CollapsibleContent>
-                  </Collapsible>
-                )}
-
-                {/* Continue with other sections... */}
-                {hasWorkloadRules && (
-                  <Collapsible
-                    open={expandedSections[ruleSet.id]?.workload}
-                    onOpenChange={() => toggleSection(ruleSet.id, 'workload')}
-                  >
-                    <CollapsibleTrigger asChild>
-                      <div className="flex items-center gap-2 cursor-pointer hover:text-primary">
-                        {expandedSections[ruleSet.id]?.workload ? (
-                          <ChevronDown className="h-4 w-4" />
-                        ) : (
-                          <ChevronRight className="h-4 w-4" />
-                        )}
-                        <div className="flex items-center gap-2">
-                          <Gauge className="h-4 w-4 text-primary" />
-                          <span className="font-medium">Workload Limits</span>
-                        </div>
-                      </div>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent className="pl-6 mt-2 space-y-2">
-                      <div className="flex flex-wrap gap-2">
-                        {rules.workload.maxEventsPerDay > 0 && (
-                          <Badge
-                            variant="outline"
-                            className="cursor-pointer hover:bg-accent"
-                            onClick={() => {
-                              setActiveRuleSet(ruleSet.id);
-                              setTimeout(
-                                () =>
-                                  document
-                                    .getElementById('workload-tab')
-                                    ?.click(),
-                                100,
-                              );
-                            }}
-                          >
-                            Max {rules.workload.maxEventsPerDay} events/day
-                          </Badge>
-                        )}
-                        {/* Other workload badges... */}
-                      </div>
-                    </CollapsibleContent>
-                  </Collapsible>
-                )}
-
-                {hasPreferenceRules && (
-                  <Collapsible
-                    open={expandedSections[ruleSet.id]?.preferences}
-                    onOpenChange={() =>
-                      toggleSection(ruleSet.id, 'preferences')
-                    }
-                  >
-                    <CollapsibleTrigger asChild>
-                      <div className="flex items-center gap-2 cursor-pointer hover:text-primary">
-                        {expandedSections[ruleSet.id]?.preferences ? (
-                          <ChevronDown className="h-4 w-4" />
-                        ) : (
-                          <ChevronRight className="h-4 w-4" />
-                        )}
-                        <div className="flex items-center gap-2">
-                          <Heart className="h-4 w-4 text-primary" />
-                          <span className="font-medium">Preferences</span>
-                        </div>
-                      </div>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent className="pl-6 mt-2 space-y-2">
-                      <div className="flex flex-wrap gap-2">
-                        {/* Preference badges... */}
-                      </div>
-                    </CollapsibleContent>
-                  </Collapsible>
-                )}
-
-                {hasOverlappingRules && (
-                  <Collapsible
-                    open={expandedSections[ruleSet.id]?.overlapping}
-                    onOpenChange={() =>
-                      toggleSection(ruleSet.id, 'overlapping')
-                    }
-                  >
-                    <CollapsibleTrigger asChild>
-                      <div className="flex items-center gap-2 cursor-pointer hover:text-primary">
-                        {expandedSections[ruleSet.id]?.overlapping ? (
-                          <ChevronDown className="h-4 w-4" />
-                        ) : (
-                          <ChevronRight className="h-4 w-4" />
-                        )}
-                        <div className="flex items-center gap-2">
-                          <Clock className="h-4 w-4 text-primary" />
-                          <span className="font-medium">
-                            Overlapping & Recurrence
-                          </span>
-                        </div>
-                      </div>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent className="pl-6 mt-2 space-y-2">
-                      <div className="flex flex-wrap gap-2">
-                        {/* Overlapping badges... */}
-                      </div>
-                    </CollapsibleContent>
-                  </Collapsible>
-                )}
-
-                {!hasGeneralRules &&
-                  !hasAvailabilityRules &&
-                  !hasWorkloadRules &&
-                  !hasPreferenceRules &&
-                  !hasOverlappingRules && (
-                    <p className="text-sm text-muted-foreground italic">
-                      No rules configured yet
-                    </p>
-                  )}
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-
-      {ruleSets.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-12 text-center">
-          <div className="max-w-md space-y-4">
-            <h3 className="text-xl font-semibold">No Rule Sets Created Yet</h3>
-            <p className="text-muted-foreground">
-              Create your first rule set to define how events should be
-              automatically scheduled in your calendar.
+      {ruleSets.length === 0 ? (
+        <Card className="bg-muted/50">
+          <CardContent className="flex flex-col items-center justify-center py-8 text-center">
+            <p className="mb-4 text-muted-foreground">
+              You don't have any rule sets yet. Create one to get started.
             </p>
-          </div>
+            <Button
+              variant="outline"
+              onClick={() => setIsCreateModalOpen(true)}
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Create Your First Rule Set
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          {ruleSets.map((ruleSet: any) => (
+            <Card key={ruleSet.id} className="overflow-hidden">
+              <CardHeader className="pb-3 bg-muted/20">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-lg">{ruleSet.name}</CardTitle>
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => openViewModal(ruleSet)}
+                      title="View Rule Set"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => openEditModal(ruleSet)}
+                      title="Edit Rule Set"
+                    >
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                          <ChevronDown className="w-4 h-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onClick={() => openViewModal(ruleSet)}
+                        >
+                          View Details
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => openEditModal(ruleSet)}
+                        >
+                          Edit Rule Set
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className="text-destructive"
+                          onClick={() =>
+                            handleDeleteRuleSet(ruleSet.id, ruleSet.name)
+                          }
+                        >
+                          Delete Rule Set
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
+                <CardDescription className="text-xs">
+                  Last updated{' '}
+                  {new Date(ruleSet.updatedAt).toLocaleDateString()}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-0">
+                <Collapsible className="border-t">
+                  <CollapsibleTrigger
+                    className="flex items-center justify-between w-full p-4 text-left"
+                    onClick={() => toggleSection(ruleSet.id, 'summary')}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-primary" />
+                      <span className="font-medium">Résumé des règles</span>
+                    </div>
+                    {isSectionExpanded(ruleSet.id, 'summary') ? (
+                      <ChevronDown className="w-4 h-4" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4" />
+                    )}
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="p-4 pt-0 border-t bg-muted/20">
+                    <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <dt className="text-sm font-medium text-muted-foreground">
+                          Max Events Per Day
+                        </dt>
+                        <dd className="text-sm font-semibold">
+                          {ruleSet.maxEventsPerDay || 'Not set'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-sm font-medium text-muted-foreground">
+                          Min Gap Between Events
+                        </dt>
+                        <dd className="text-sm font-semibold">
+                          {ruleSet.minGapBetweenEvents
+                            ? `${ruleSet.minGapBetweenEvents} minutes`
+                            : 'Not set'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-sm font-medium text-muted-foreground">
+                          Max Consecutive Hours
+                        </dt>
+                        <dd className="text-sm font-semibold">
+                          {ruleSet.maxConsecutiveHours || 'Not set'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-sm font-medium text-muted-foreground">
+                          Max Hours Per Week
+                        </dt>
+                        <dd className="text-sm font-semibold">
+                          {ruleSet.maxHoursPerWeek || 'Not set'}
+                        </dd>
+                      </div>
+                    </dl>
+                  </CollapsibleContent>
+                </Collapsible>
+
+                <Collapsible className="border-t">
+                  <CollapsibleTrigger
+                    className="flex items-center justify-between w-full p-4 text-left"
+                    onClick={() => toggleSection(ruleSet.id, 'availability')}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-primary" />
+                      <span className="font-medium">Disponibilité</span>
+                    </div>
+                    {isSectionExpanded(ruleSet.id, 'availability') ? (
+                      <ChevronDown className="w-4 h-4" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4" />
+                    )}
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="p-4 pt-0 border-t bg-muted/20">
+                    {ruleSet.timeBlocks && ruleSet.timeBlocks.length > 0 ? (
+                      <div className="space-y-2">
+                        {ruleSet.timeBlocks.map((block: any, index: number) => (
+                          <div key={index} className="flex justify-between">
+                            <span className="capitalize">{block.day}</span>
+                            <span>
+                              {formatTime(block.startTime)} -{' '}
+                              {formatTime(block.endTime)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        Aucune plage horaire définie
+                      </p>
+                    )}
+                  </CollapsibleContent>
+                </Collapsible>
+              </CardContent>
+              <CardFooter className="p-2 border-t bg-muted/20"></CardFooter>
+            </Card>
+          ))}
         </div>
       )}
+
+      {/* View-only Modal */}
+      <RulesModal
+        isOpen={isViewModalOpen}
+        onClose={() => setIsViewModalOpen(false)}
+        ruleSet={selectedRuleSet}
+        onSave={refreshRuleSets}
+        readOnly={true}
+      />
+
+      {/* Edit Modal */}
+      <RulesModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        ruleSet={selectedRuleSet}
+        onSave={refreshRuleSets}
+        readOnly={false}
+      />
     </div>
   );
 }

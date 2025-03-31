@@ -13,20 +13,19 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Input } from '@/components/ui/input';
-import { toast } from '@/hooks/use-toast';
-import { useRules } from '../context/rules-context';
+import { toast } from '@/components/ui/use-toast';
+import { useRules } from '@/context/rules-context';
 import { Save } from 'lucide-react';
 
 export function WorkloadLimits() {
   const { activeRuleSet, updateWorkload } = useRules();
 
-  // Default workload settings
+  // Define the default workload values
   const defaultWorkload = {
     maxEventsPerDay: 0,
     minGapBetweenEvents: 0,
     maxConsecutiveHours: 0,
     maxHoursPerWeek: 0,
-    stressLevel: 0,
   };
 
   const [localWorkload, setLocalWorkload] = useState(
@@ -209,30 +208,6 @@ export function WorkloadLimits() {
             Set a weekly limit for total scheduled event hours.
           </p>
         </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="stress-level">Stress Tolerance Level</Label>
-          <div className="space-y-4">
-            <Slider
-              id="stress-level"
-              value={[localWorkload.stressLevel]}
-              min={0}
-              max={100}
-              step={10}
-              onValueChange={(value) =>
-                handleNumberChange('stressLevel', value[0])
-              }
-            />
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>Low Stress</span>
-              <span>Medium</span>
-              <span>High Stress</span>
-            </div>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Indicate your tolerance for busy schedules and tight deadlines.
-          </p>
-        </div>
       </CardContent>
       <CardFooter>
         <Button
@@ -240,7 +215,7 @@ export function WorkloadLimits() {
           disabled={!hasChanges}
           className="flex items-center gap-2"
         >
-          <Save className="h-4 w-4" />
+          <Save className="w-4 h-4" />
           Save Changes
         </Button>
       </CardFooter>

@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import { useRules } from '@/context/rules-context';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BasicRulesView } from '@/components/regles/basic-rules-view';
-import { AdvancedRulesView } from '@/components/regles/advanced-rules-view';
 
 export function RulesLayout() {
   const { activeRuleSet, ruleSets, setActiveRuleSet } = useRules();
@@ -40,10 +39,7 @@ export function RulesLayout() {
               <TabsTrigger value="advanced">Paramètres Avancés</TabsTrigger>
             </TabsList>
             <TabsContent value="basic" className="mt-6">
-              <BasicRulesView />
-            </TabsContent>
-            <TabsContent value="advanced" className="mt-6">
-              <AdvancedRulesView />
+              <BasicRulesView ruleSet={activeRuleSet} />
             </TabsContent>
           </Tabs>
         </div>

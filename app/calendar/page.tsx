@@ -18,6 +18,8 @@ import {
   FrontEndCalendar,
   FrontEndEvent,
   FrontEndTask,
+  FrontEndGeneratedEvent,
+  FrontEndGeneratedTask,
 } from '@/types/calendus-type';
 import { useUser } from '@clerk/nextjs';
 import { CalendarMonthGrid } from '@/components/calendar-month-view';
@@ -35,12 +37,17 @@ import { RequestUpdateTaskPayload } from '../api/task-update/route';
 import { RequestDeleteTaskPayload } from '../api/task-delete/route';
 import { RequestUpdateEventPayload } from '../api/event-update/route';
 import { RequestDeleteEventPayload } from '../api/event-delete/route';
+import { RequestDeleteGeneratedTaskPayload } from '../api/generated-task-delete/route';
 import { useRouter } from 'next/navigation';
 import { RightSidebar } from '@/components/right-sidebar';
+import { useToast } from '@/components/ui/use-toast';
 
 export default function CalendarPage() {
   const [events, setEvents] = useState([] as FrontEndEvent[]);
   const [tasks, setTasks] = useState([] as FrontEndTask[]);
+  const [generatedEvents, setGeneratedEvents] = useState(
+    [] as FrontEndGeneratedEvent[],
+  );
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [currentWeek, setCurrentWeek] = useState(new Date());
   const [currentDay, setCurrentDay] = useState(new Date());
@@ -61,6 +68,13 @@ export default function CalendarPage() {
   const router = useRouter();
   const { user, isLoaded } = useUser();
   const [loading, setLoading] = useState(true);
+  const [currentCalendarId, setCurrentCalendarId] = useState<
+    string | undefined
+  >(undefined);
+  const [userCalendars, setUserCalendars] = useState<
+    { id: string; name: string; description: string | null }[]
+  >([]);
+  const { toast } = useToast();
 
   /*
    * Section for API calls
@@ -198,73 +212,252 @@ export default function CalendarPage() {
         body: JSON.stringify(arg),
       }).then((res) => res.json()),
   );
+
+  const { trigger: triggerGeneratedTaskDelete } = useSWRMutation<
+    FrontEndCalendar,
+    Error,
+    string,
+    RequestDeleteGeneratedTaskPayload
+  >(
+    '/api/generated-task-delete',
+    (
+      url: string,
+      { arg }: { arg: RequestDeleteGeneratedTaskPayload },
+    ): Promise<FrontEndCalendar> =>
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(arg),
+      }).then((res) => res.json()),
+  );
+
+  const { trigger: triggerGenerateCalendar } = useSWRMutation<
+    FrontEndCalendar,
+    Error,
+    string,
+    RequestGetCalendarPayload
+  >(
+    '/api/generate-calendar',
+    (url: string, { arg }: { arg: RequestGetCalendarPayload }) =>
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(arg),
+      }).then((res) => res.json()),
+  );
   /*
    * End of section for API calls
    */
 
   useEffect(() => {
     if (!isSignedIn) {
-      router.push('/landing');
+      router.push('/');
     }
   }, [isSignedIn, router]);
 
+  // Fetch user calendars
+  const fetchUserCalendars = async () => {
+    try {
+      const response = await fetch('/api/user-calendars');
+      if (!response.ok) {
+        throw new Error('Failed to fetch user calendars');
+      }
+      const data = await response.json();
+      console.log('User calendars:', data.calendars);
+      setUserCalendars(data.calendars || []);
+    } catch (error) {
+      console.error('Error fetching user calendars:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to load calendars',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  // Update refreshCalendarData to add toast notifications
+  const refreshCalendarData = async (specificCalendarId?: string) => {
+    try {
+      setLoading(true);
+      const calendarData = await triggerCalendarGet({
+        calendarId: specificCalendarId,
+      });
+      console.log('Calendar data refreshed:', calendarData);
+      setEvents(calendarData.events || []);
+      setTasks(calendarData.tasks || []);
+      setGeneratedEvents(calendarData.generatedEvents || []);
+      console.log(
+        'Generated events:',
+        calendarData.generatedEvents?.length || 0,
+      );
+
+      // Store the current calendar ID
+      setCurrentCalendarId(calendarData.CalendarId);
+
+      // Only show toast when explicitly switching calendars
+      if (
+        specificCalendarId &&
+        specificCalendarId !== calendarData.CalendarId
+      ) {
+        toast({
+          title: 'Calendar Changed',
+          description: `Switched to ${calendarData.name || 'calendar'}`,
+        });
+      }
+    } catch (error) {
+      console.error('Error refreshing calendar data:', error);
+      setEvents([]);
+      setTasks([]);
+      setGeneratedEvents([]);
+      toast({
+        title: 'Error',
+        description: 'Failed to load calendar data',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Add effect to check for active calendar changes
+  useEffect(() => {
+    const checkActiveCalendar = async () => {
+      if (isLoaded && user) {
+        try {
+          // This API call will use the current active calendar
+          await refreshCalendarData();
+        } catch (error) {
+          console.error('Error checking active calendar:', error);
+        }
+      }
+    };
+
+    // Initial check
+    checkActiveCalendar();
+
+    // Set up polling to check for active calendar changes
+    const intervalId = setInterval(checkActiveCalendar, 60000); // Check every 10 seconds
+
+    return () => clearInterval(intervalId);
+  }, [isLoaded, user]);
+
+  // Replace the fetch calendar function with the new refresh function
   useEffect(() => {
     const fetchCalendar = async () => {
-      if (isLoaded) {
-        if (user) {
-          console.log('User loaded:', user.id);
-
-          setCurrentMonth(new Date());
-          setSelectedDate(new Date());
-          try {
-            const data = await triggerUserUpsert();
-            console.log('User upserted successfully:', data);
-            const calendarData = await triggerCalendarGet({});
-            console.log('Calendar data loaded successfully:', calendarData);
-            setEvents(calendarData.events);
-            setTasks(calendarData.tasks);
-          } catch (error) {
-            console.error('Error upserting user or loading calendar:', error);
-            setEvents([]);
-            setTasks([]);
-          } finally {
-            setLoading(false);
-          }
+      if (isLoaded && user) {
+        console.log('User loaded:', user.id);
+        setCurrentMonth(new Date());
+        setSelectedDate(new Date());
+        try {
+          const data = await triggerUserUpsert();
+          console.log('User upserted successfully:', data);
+          await refreshCalendarData();
+        } catch (error) {
+          console.error('Error upserting user or loading calendar:', error);
+          setEvents([]);
+          setTasks([]);
+        } finally {
+          setLoading(false);
         }
       }
     };
     fetchCalendar();
-  }, [isLoaded, user, triggerUserUpsert, triggerCalendarGet]);
+  }, [isLoaded, user, triggerUserUpsert]);
 
+  // Handle calendar change
+  const handleCalendarChange = (calendarId: string) => {
+    console.log('Switching to calendar:', calendarId);
+    setCurrentCalendarId(calendarId);
+
+    // Find the calendar name for the toast
+    const calendar = userCalendars.find((cal) => cal.id === calendarId);
+    toast({
+      title: 'Switching Calendar',
+      description: `Loading ${calendar?.name || 'calendar'}`,
+    });
+  };
+
+  // Add notifications to event submission
   const handleEventFormSubmit = async (event: FrontEndEvent) => {
     setLoading(true);
 
-    if (selectedEvent) {
-      const response = await triggerEventUpdate({
-        FrontEndEvent: event,
+    try {
+      if (selectedEvent) {
+        const response = await triggerEventUpdate({
+          FrontEndEvent: event,
+          calendarId: currentCalendarId,
+        });
+        console.log('Event updated successfully:', response);
+        setEvents(response.events);
+        setSelectedEvent(null);
+        toast({
+          title: 'Event Updated',
+          description: `Successfully updated "${event.title}"`,
+        });
+      } else {
+        const response = await triggerEventAdd({
+          FrontEndEvent: event,
+          calendarId: currentCalendarId,
+        });
+        console.log('Calendar data updated successfully:', response);
+        setEvents(response.events);
+        toast({
+          title: 'Event Created',
+          description: `Successfully created "${event.title}"`,
+        });
+      }
+    } catch (error) {
+      console.error('Error saving event:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to save event',
+        variant: 'destructive',
       });
-      console.log('Event updated successfully:', response);
-      setEvents(response.events);
-      setSelectedEvent(null);
-    } else {
-      const response = await triggerEventAdd({
-        FrontEndEvent: event,
-      });
-      console.log('Calendar data updated successfully:', response);
-      setEvents(response.events);
     }
+
     setLoading(false);
     setEventFormOpen(false);
     setDayDetailOpen(false);
   };
 
+  // Add notifications to task submission
   const handleTaskFormSubmit = async (task: FrontEndTask) => {
     setLoading(true);
-    const response = await triggerTaskAdd({
-      FrontEndTask: task,
-    });
-    console.log('Calendar data updated with new task:', response);
-    setTasks(response.tasks);
+
+    try {
+      // Ensure startBeforeDeadline is a number
+      const newTask = {
+        ...task,
+        startBeforeDeadline: Number(task.startBeforeDeadline || 0),
+      };
+
+      console.log('Creating task with data:', newTask);
+      console.log(
+        'StartBeforeDeadline value:',
+        newTask.startBeforeDeadline,
+        'type:',
+        typeof newTask.startBeforeDeadline,
+      );
+
+      const response = await triggerTaskAdd({
+        FrontEndTask: newTask,
+        calendarId: currentCalendarId,
+      });
+      console.log('Calendar data updated with new task:', response);
+      setTasks(response.tasks);
+      toast({
+        title: 'Task Created',
+        description: `Successfully created "${task.title}"`,
+      });
+    } catch (error) {
+      console.error('Error creating task:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to create task',
+        variant: 'destructive',
+      });
+    }
+
     setLoading(false);
     setTaskFormOpen(false);
     setDayDetailOpen(false);
@@ -272,8 +465,25 @@ export default function CalendarPage() {
 
   const handleTaskUpdate = async (task: FrontEndTask) => {
     setLoading(true);
+
+    // Ensure dueDate is properly formatted and startBeforeDeadline is a number
+    const updatedTask = {
+      ...task,
+      dueDate: new Date(task.dueDate),
+      startBeforeDeadline: Number(task.startBeforeDeadline || 0),
+    };
+
+    console.log('Updating task with data:', updatedTask);
+    console.log(
+      'StartBeforeDeadline value:',
+      updatedTask.startBeforeDeadline,
+      'type:',
+      typeof updatedTask.startBeforeDeadline,
+    );
+
     const response = await triggerTaskUpdate({
-      FrontEndTask: task,
+      FrontEndTask: updatedTask,
+      calendarId: currentCalendarId,
     });
     console.log('Task updated successfully:', response);
     setTasks(response.tasks);
@@ -288,6 +498,7 @@ export default function CalendarPage() {
     setLoading(true);
     const response = await triggerTaskDelete({
       taskId: taskId,
+      calendarId: currentCalendarId,
     });
     console.log('Task deleted successfully:', response);
     setTasks(response.tasks);
@@ -324,6 +535,13 @@ export default function CalendarPage() {
 
   const openTaskEditForm = () => {
     if (selectedTask) {
+      console.log('Opening task edit form with task:', selectedTask);
+      console.log(
+        'Task startBeforeDeadline value:',
+        selectedTask.startBeforeDeadline,
+        'type:',
+        typeof selectedTask.startBeforeDeadline,
+      );
       setTaskFormOpen(true);
       setTaskDetailOpen(false);
     }
@@ -385,26 +603,62 @@ export default function CalendarPage() {
   });
 
   const getEventsForDay = (day: Date): FrontEndEvent[] => {
-    return events.filter((event) => {
-      const eventStart = new Date(event.start);
-      const eventEnd = new Date(event.end);
+    const regularEvents =
+      !events || !Array.isArray(events)
+        ? []
+        : events.filter((event) => {
+            const eventStart = new Date(event.start);
+            const eventEnd = new Date(event.end);
 
-      return (
-        isSameDay(eventStart, day) ||
-        isSameDay(eventEnd, day) ||
-        (day > eventStart && day < eventEnd)
-      );
-    });
+            return (
+              isSameDay(eventStart, day) ||
+              isSameDay(eventEnd, day) ||
+              (day > eventStart && day < eventEnd)
+            );
+          });
+
+    const generated =
+      !generatedEvents || !Array.isArray(generatedEvents)
+        ? []
+        : generatedEvents.filter((event) => {
+            const eventStart = new Date(event.start);
+            const eventEnd = new Date(event.end);
+
+            return (
+              isSameDay(eventStart, day) ||
+              isSameDay(eventEnd, day) ||
+              (day > eventStart && day < eventEnd)
+            );
+          });
+
+    // Convert generated events to regular FrontEndEvent format
+    const convertedGeneratedEvents = generated.map(
+      (event) =>
+        ({
+          id: event.id,
+          title: event.title,
+          start: event.start,
+          end: event.end,
+          description: event.description || '',
+          location: event.location || '',
+          attendees: event.attendees || [],
+          color: event.color || 'bg-blue-500',
+          type: event.type || 'OTHER',
+        }) as FrontEndEvent,
+    );
+
+    return [...regularEvents, ...convertedGeneratedEvents];
   };
 
   const getTasksForDay = (day: Date): FrontEndTask[] => {
-    if (tasks) {
-      return tasks.filter((task) => {
-        const taskDate = new Date(task.dueDate);
-        return isSameDay(taskDate, day);
-      });
+    if (!tasks || !Array.isArray(tasks)) {
+      return [];
     }
-    return [];
+
+    return tasks.filter((task) => {
+      const taskDate = new Date(task.dueDate);
+      return isSameDay(taskDate, day);
+    });
   };
 
   useEffect(() => {
@@ -459,6 +713,7 @@ export default function CalendarPage() {
     setLoading(true);
     const response = await triggerEventDelete({
       eventId: eventId,
+      calendarId: currentCalendarId,
     });
     console.log('Event deleted successfully:', response);
     setEvents(response.events);
@@ -470,6 +725,82 @@ export default function CalendarPage() {
     }
     setSelectedEvent(null);
   };
+
+  const handleGeneratedTaskDelete = async (
+    taskToDelete?: FrontEndGeneratedTask,
+  ) => {
+    const taskId = taskToDelete?.id;
+    if (!taskId) return;
+
+    setLoading(true);
+    const response = await triggerGeneratedTaskDelete({
+      taskId: taskId,
+      calendarId: currentCalendarId,
+    });
+    console.log('Generated task deleted successfully:', response);
+    setGeneratedEvents(response.generatedEvents);
+    setLoading(false);
+
+    setTaskDetailOpen(false);
+    if (dayDetailOpen) {
+      setDayDetailOpen(false);
+    }
+    setSelectedTask(null);
+  };
+
+  const handleGenerateCalendar = async () => {
+    setLoading(true);
+    try {
+      const response = await triggerGenerateCalendar({
+        calendarId: currentCalendarId,
+      });
+      console.log('Calendar generated successfully:', response);
+      
+      // Update all calendar data from the response
+      setEvents(response.events || []);
+      setTasks(response.tasks || []);
+      setGeneratedEvents(response.generatedEvents || []);
+      
+      toast({
+        title: 'Calendar Generated',
+        description: 'Your calendar has been successfully generated',
+      });
+    } catch (error) {
+      console.error('Error generating calendar:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to generate calendar',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+      // Refresh the entire calendar data to ensure everything is in sync
+      await refreshCalendarData(currentCalendarId);
+    }
+  };
+
+  // Update the useEffect for data loading
+  useEffect(() => {
+    if (isLoaded && user) {
+      // Fetch user calendars and initial calendar data
+      fetchUserCalendars();
+      refreshCalendarData();
+
+      // Set up polling interval
+      const intervalId = setInterval(() => {
+        refreshCalendarData(currentCalendarId);
+      }, 3600000); // Poll every hour
+
+      return () => clearInterval(intervalId);
+    }
+  }, [isLoaded, user]);
+
+  // Add this effect to update data when calendar changes
+  useEffect(() => {
+    if (currentCalendarId) {
+      refreshCalendarData(currentCalendarId);
+    }
+  }, [currentCalendarId]);
 
   if (loading) {
     return (
@@ -483,18 +814,20 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-57px)]">
+    <div className="flex w-full h-screen">
       <Sidebar
         open={sidebarOpen}
         setOpen={setSidebarOpen}
         currentView={currentView}
         onViewChange={setCurrentView}
+        onCalendarChange={handleCalendarChange}
+        calendars={userCalendars}
+        currentCalendarId={currentCalendarId}
+        onGenerateComplete={() => refreshCalendarData(currentCalendarId)}
       />
 
-      <RightSidebar
-      tasks={tasks}
-      >
-        <main className="flex flex-col flex-1 overflow-hidden">
+      <RightSidebar tasks={tasks}>
+        <main className="flex flex-col flex-1 h-screen overflow-hidden">
           <div className="flex flex-col h-full">
             {/* Calendar Header */}
             <header className="flex items-center justify-between w-full p-4 border-b shrink-0">

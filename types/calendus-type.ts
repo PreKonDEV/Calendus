@@ -29,6 +29,7 @@ export type FrontEndTask = {
   color: FrontEndEventColor;
   durationInHours: number | null;
   type: EventTaskType;
+  startBeforeDeadline: number; // Number of weeks before deadline to start the task
 };
 
 export type FrontEndGeneratedEvent = FrontEndEvent;
@@ -86,6 +87,7 @@ export type BackendTask = {
   completed: boolean;
   durationInHours: number | null;
   type: EventTaskType;
+  startBeforeDeadline: number; // Number of weeks before deadline to start the task
 };
 
 export type BackendCalendar = {
@@ -111,58 +113,27 @@ export interface SimplifiedClerkUser {
 }
 
 export type TimeBlock = {
+  id: string;
   day: string;
   startTime: string;
   endTime: string;
-}
-
-export type PreferredDay = {
-  id: string;
-  day: string;
-  preferred: boolean;
-}
+  available: boolean;
+  ruleSetId: string;
+};
 
 export type RuleSet = {
   id: string;
   name: string;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: string;
+  updatedAt: string;
   userId: string;
-
-  // General Constraints
-  allowOverrides: boolean;
-  respectHolidays: boolean;
-  autoAdjustWorkload: boolean;
-  prioritizeDeadlines: boolean;
 
   // Workload Limits
   maxEventsPerDay: number;
   minGapBetweenEvents: number;
   maxConsecutiveHours: number;
   maxHoursPerWeek: number;
-  stressLevel: number;
-
-  // Preferences
-  preferredTimeOfDay: string;
-
-  // Lunch Break Settings
-  lunchBreakEnabled: boolean;
-  lunchBreakStart?: string | null;
-  lunchBreakEnd?: string | null;
-
-  // Focus Time Settings
-  focusTimeEnabled: boolean;
-  focusTimeStart?: string | null;
-  focusTimeEnd?: string | null;
-
-  // Overlapping & Recurrence Settings
-  allowOverlapping: boolean;
-  overlapStrategy: string;
-  maxRecurrences: string;
-  limitConsecutiveRecurrences: boolean;
-  maxConsecutiveRecurrences: string;
 
   // Relationships
-  preferredDays: PreferredDay[];
   timeBlocks: TimeBlock[];
-}
+};
