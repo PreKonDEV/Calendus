@@ -4,8 +4,6 @@ import { render, screen } from '@testing-library/react';
 import { CalendarDayView } from '../../components/calendar-day-view';
 import { FrontEndEvent } from '@/types/calendus-type';
 
-// Mock any necessary providers or contexts
-
 describe('CalendarDayView Component', () => {
   it('renders without crashing', () => {
     render(
