@@ -26,6 +26,7 @@ import { CalendarMonthGrid } from '@/components/calendar-month-view';
 import { CalendarWeekView } from '@/components/calendar-week-view';
 import { CalendarDayView } from '@/components/calendar-day-view';
 import { CalendarTaskView } from '@/components/calendar-task-view';
+import { CalendarGeneratedView } from '@/components/calendar-generated-view';
 import useSWRMutation from 'swr/mutation';
 import { RequestGetCalendarPayload } from '@/app/api/get-calendar/route';
 import { EventForm } from '@/components/event-form';
@@ -55,7 +56,7 @@ export default function CalendarPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dayDetailOpen, setDayDetailOpen] = useState(false);
   const [currentView, setCurrentView] = useState<
-    'month' | 'week' | 'day' | 'tasks'
+    'month' | 'week' | 'day' | 'tasks' | 'generated'
   >('month');
   const [eventFormOpen, setEventFormOpen] = useState(false);
   const [taskFormOpen, setTaskFormOpen] = useState(false);
@@ -650,6 +651,23 @@ export default function CalendarPage() {
     return [...regularEvents, ...convertedGeneratedEvents];
   };
 
+  const getGeneratedEventsForDay = (day: Date): FrontEndGeneratedEvent[] => {
+    if (!generatedEvents || !Array.isArray(generatedEvents)) {
+      return [];
+    }
+
+    return generatedEvents.filter((event) => {
+      const eventStart = new Date(event.start);
+      const eventEnd = new Date(event.end);
+
+      return (
+        isSameDay(eventStart, day) ||
+        isSameDay(eventEnd, day) ||
+        (day > eventStart && day < eventEnd)
+      );
+    });
+  };
+
   const getTasksForDay = (day: Date): FrontEndTask[] => {
     if (!tasks || !Array.isArray(tasks)) {
       return [];
@@ -969,6 +987,15 @@ export default function CalendarPage() {
                   tasks={tasks}
                   handleTaskClick={handleTaskClick}
                   handleTaskCompletionToggle={handleTaskCompletionToggle}
+                />
+              )}
+              {currentView === 'generated' && (
+                <CalendarGeneratedView
+                  calendarDays={calendarDays}
+                  currentMonth={currentMonth}
+                  getGeneratedEventsForDay={getGeneratedEventsForDay}
+                  handleDateClick={handleDateClick}
+                  handleEventClick={handleEventClick}
                 />
               )}
             </div>
