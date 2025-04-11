@@ -26,6 +26,7 @@ import { CalendarMonthGrid } from '@/components/calendar-month-view';
 import { CalendarWeekView } from '@/components/calendar-week-view';
 import { CalendarDayView } from '@/components/calendar-day-view';
 import { CalendarTaskView } from '@/components/calendar-task-view';
+import { CalendarGeneratedView } from '@/components/calendar-generated-view';
 import useSWRMutation from 'swr/mutation';
 import { RequestGetCalendarPayload } from '@/app/api/get-calendar/route';
 import { EventForm } from '@/components/event-form';
@@ -55,7 +56,7 @@ export default function CalendarPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dayDetailOpen, setDayDetailOpen] = useState(false);
   const [currentView, setCurrentView] = useState<
-    'month' | 'week' | 'day' | 'tasks'
+    'month' | 'week' | 'day' | 'tasks' | 'generated'
   >('month');
   const [eventFormOpen, setEventFormOpen] = useState(false);
   const [taskFormOpen, setTaskFormOpen] = useState(false);
@@ -644,10 +645,29 @@ export default function CalendarPage() {
           attendees: event.attendees || [],
           color: event.color || 'bg-blue-500',
           type: event.type || 'OTHER',
+          generated: true, // Set the generated flag to true
         }) as FrontEndEvent,
     );
 
     return [...regularEvents, ...convertedGeneratedEvents];
+  };
+
+  const getGeneratedEventsForDay = (day: Date): FrontEndGeneratedEvent[] => {
+    if (!generatedEvents || !Array.isArray(generatedEvents)) {
+      return [];
+    }
+
+    return generatedEvents.filter((event) => {
+      const eventStart = new Date(event.start);
+      const eventEnd = new Date(event.end);
+      event.generated = true; // Ensure the generated flag is set to block click events
+
+      return (
+        isSameDay(eventStart, day) ||
+        isSameDay(eventEnd, day) ||
+        (day > eventStart && day < eventEnd)
+      );
+    });
   };
 
   const getTasksForDay = (day: Date): FrontEndTask[] => {
@@ -672,7 +692,7 @@ export default function CalendarPage() {
         return;
       }
 
-      if (currentView === 'month') {
+      if (currentView === 'month' || currentView === 'generated') {
         if (e.key === 'ArrowLeft') {
           prevMonth();
         } else if (e.key === 'ArrowRight') {
@@ -701,9 +721,17 @@ export default function CalendarPage() {
   }, [currentView, dayDetailOpen, taskDetailOpen]);
 
   const handleEventClick = (event: FrontEndEvent) => {
-    setSelectedEvent(event);
-    setEventFormOpen(true);
-    setDayDetailOpen(false);
+    // Check if this is a generated event using the generated flag directly
+    if (!event.generated) {
+      // For regular events, open the edit form
+      setSelectedEvent(event);
+      setEventFormOpen(true);
+      setDayDetailOpen(false);
+    } else {
+      // For generated events, just show info without opening the edit form
+      setDayDetailOpen(true);
+      setSelectedDate(new Date(event.start));
+    }
   };
 
   const handleEventDelete = async (eventToDelete?: FrontEndEvent) => {
@@ -930,6 +958,28 @@ export default function CalendarPage() {
                     </div>
                   </div>
                 )}
+                {currentView === 'generated' && (
+                  <div className="flex items-center justify-between w-full">
+                    <h1 className="text-xl font-bold">
+                      Generated Events - {format(currentMonth, 'MMMM yyyy')}
+                    </h1>
+                    <div className="flex items-center gap-1 mr-4">
+                      <Button variant="default" size="icon" onClick={prevMonth}>
+                        <ChevronLeft className="w-4 h-4" />
+                      </Button>
+                      <Button variant="default" size="icon" onClick={nextMonth}>
+                        <ChevronRight className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="default"
+                        className="ml-2"
+                        onClick={() => setCurrentMonth(new Date())}
+                      >
+                        Today
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
             </header>
             {/* Wrap calendar view in flex-1 container */}
@@ -969,6 +1019,15 @@ export default function CalendarPage() {
                   tasks={tasks}
                   handleTaskClick={handleTaskClick}
                   handleTaskCompletionToggle={handleTaskCompletionToggle}
+                />
+              )}
+              {currentView === 'generated' && (
+                <CalendarGeneratedView
+                  calendarDays={calendarDays}
+                  currentMonth={currentMonth}
+                  getGeneratedEventsForDay={getGeneratedEventsForDay}
+                  handleDateClick={handleDateClick}
+                  handleEventClick={handleEventClick}
                 />
               )}
             </div>

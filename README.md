@@ -1,34 +1,39 @@
 # Calendus
 
 ## Description
+
 Calendus est une application web de gestion de calendrier intelligente qui permet aux utilisateurs de créer, gérer et optimiser leur emploi du temps. L'application offre des fonctionnalités avancées comme la génération automatique d'emplois du temps optimisés selon des règles personnalisables, la gestion d'événements et de tâches.
 
 Ce projet a été développé dans le cadre du cours INM5151 - Projet d'analyse et de modélisation, sous la supervision du professeur [Serge Dogny] à l'Université du Québec à Montréal (UQAM).
 
-
 ## Auteur
+
 Lemire Lohan
 Potvin Alexis
 Lambert Nathan
 Delisle-Arnold Gwendal
 
-
 ## Fonctionnement
 
 ### Prérequis
+
 Avant de pouvoir exécuter le projet, assurez-vous d'avoir installé :
+
 - Node.js (v18 ou plus récent)
 - npm (v8 ou plus récent)
 - Un accès à une base de données PostgreSQL (pour le développement local)
 
 ### Installation
+
 1. Clonez le dépôt :
+
    ```bash
    git clone [URL du dépôt]
    cd calendus-2025
    ```
 
 2. Installez les dépendances :
+
    ```bash
    npm install
    ```
@@ -38,18 +43,22 @@ Avant de pouvoir exécuter le projet, assurez-vous d'avoir installé :
    - Ajoutez les variables nécessaires
 
 ### Démarrage du serveur de développement
+
 ```bash
 npm run dev
 ```
+
 L'application sera accessible à l'adresse `http://localhost:3000`.
 
 ### Construction pour la production
+
 ```bash
 npm run build
 npm run start
 ```
 
 ## Tests
+
 Le projet utilise Jest comme framework de test. Pour exécuter les tests :
 
 ```bash
@@ -63,6 +72,7 @@ npm run test:watch
 Les tests couvrent les composants React, les API et les utilitaires du projet.
 
 ## Dépendances
+
 Le projet utilise plusieurs bibliothèques et technologies :
 
 - [Next.js](https://nextjs.org/) - Framework React pour le développement web
@@ -77,6 +87,7 @@ Le projet utilise plusieurs bibliothèques et technologies :
 - [Jest](https://jestjs.io/) - Framework de test JavaScript
 
 ### Dépendances principales
+
 ```json
 {
   "@clerk/nextjs": "^6.12.4",
@@ -93,6 +104,7 @@ Le projet utilise plusieurs bibliothèques et technologies :
 Vous pouvez consulter toutes les dépendances dans le fichier `package.json`.
 
 ## Références
+
 - [Documentation Next.js](https://nextjs.org/docs)
 - [Documentation Prisma](https://www.prisma.io/docs)
 - [Documentation Clerk](https://clerk.dev/docs)

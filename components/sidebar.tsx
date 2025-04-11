@@ -30,8 +30,10 @@ import { toast } from '@/components/ui/use-toast';
 interface SidebarProps {
   open: boolean;
   setOpen: (open: boolean) => void;
-  currentView?: 'month' | 'week' | 'day' | 'tasks';
-  onViewChange?: (view: 'month' | 'week' | 'day' | 'tasks') => void;
+  currentView?: 'month' | 'week' | 'day' | 'tasks' | 'generated';
+  onViewChange?: (
+    view: 'month' | 'week' | 'day' | 'tasks' | 'generated',
+  ) => void;
   onCalendarChange?: (calendarId: string) => void;
   calendars?: { id: string; name: string; description: string | null }[];
   currentCalendarId?: string;
@@ -87,7 +89,9 @@ export function Sidebar({
       });
   };
 
-  const handleViewChange = (view: 'month' | 'week' | 'day' | 'tasks') => {
+  const handleViewChange = (
+    view: 'month' | 'week' | 'day' | 'tasks' | 'generated',
+  ) => {
     if (onViewChange) {
       onViewChange(view);
     }
@@ -409,6 +413,20 @@ export function Sidebar({
                   >
                     <CheckSquare className="w-4 h-4" />
                     Tasks
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => handleViewChange('generated')}
+                    className={cn(
+                      'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground',
+                      currentView === 'generated'
+                        ? 'bg-accent text-accent-foreground font-medium'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    <Calendar className="w-4 h-4" />
+                    Generated
                   </button>
                 </li>
               </ul>

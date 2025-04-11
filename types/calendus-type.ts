@@ -18,6 +18,7 @@ export interface FrontEndEvent {
   location?: string;
   attendees?: FrontEndAttendee[];
   type: EventTaskType;
+  generated?: boolean; // Flag to identify generated events
 }
 
 export type FrontEndTask = {

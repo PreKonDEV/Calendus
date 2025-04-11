@@ -60,6 +60,8 @@ export function DayDetailDialog({
       { name: 'Alex', avatar: '/placeholder.svg?height=32&width=32' },
       { name: 'Sam', avatar: '/placeholder.svg?height=32&width=32' },
     ],
+    // to remove button for generated events
+    isGenerated: event.generated === true,
   }));
 
   const sortedTasks = [...tasks].sort((a, b) => {
@@ -134,32 +136,35 @@ export function DayDetailDialog({
                         </p>
                       </div>
 
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="flex-1"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleEventClick(event);
-                          }}
-                        >
-                          <Edit className="w-3 h-3 mr-2" />
-                          Edit
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="flex-1 text-destructive hover:text-destructive"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleEventDelete(event);
-                          }}
-                        >
-                          <Trash2 className="w-3 h-3 mr-2" />
-                          Supprimer
-                        </Button>
-                      </div>
+                      {/* Only show edit and delete buttons for non-generated events */}
+                      {!event.isGenerated && (
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="flex-1"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleEventClick(event);
+                            }}
+                          >
+                            <Edit className="w-3 h-3 mr-2" />
+                            Edit
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="flex-1 text-destructive hover:text-destructive"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleEventDelete(event);
+                            }}
+                          >
+                            <Trash2 className="w-3 h-3 mr-2" />
+                            Supprimer
+                          </Button>
+                        </div>
+                      )}
 
                       <Separator />
                     </div>
