@@ -690,7 +690,7 @@ export default function CalendarPage() {
         return;
       }
 
-      if (currentView === 'month') {
+      if (currentView === 'month' || currentView === 'generated') {
         if (e.key === 'ArrowLeft') {
           prevMonth();
         } else if (e.key === 'ArrowRight') {
@@ -944,6 +944,28 @@ export default function CalendarPage() {
                     <div className="flex items-center gap-1 mr-4">
                       <Button variant="default" onClick={openTaskForm}>
                         Add Task
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {currentView === 'generated' && (
+                  <div className="flex items-center justify-between w-full">
+                    <h1 className="text-xl font-bold">
+                      Generated Events - {format(currentMonth, 'MMMM yyyy')}
+                    </h1>
+                    <div className="flex items-center gap-1 mr-4">
+                      <Button variant="default" size="icon" onClick={prevMonth}>
+                        <ChevronLeft className="w-4 h-4" />
+                      </Button>
+                      <Button variant="default" size="icon" onClick={nextMonth}>
+                        <ChevronRight className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="default"
+                        className="ml-2"
+                        onClick={() => setCurrentMonth(new Date())}
+                      >
+                        Today
                       </Button>
                     </div>
                   </div>
