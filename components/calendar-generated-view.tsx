@@ -193,16 +193,15 @@ export function CalendarGeneratedView({
 
                       {(() => {
                         const totalEvents = dayEvents.length;
-                        const multiDayEventsCount = dayEvents.filter(
-                          (event) => isMultiDayEvent(event),
+                        const multiDayEventsCount = dayEvents.filter((event) =>
+                          isMultiDayEvent(event),
                         ).length;
                         const singleDayEventsCount =
                           totalEvents - multiDayEventsCount;
                         const totalHidden =
                           (singleDayEventsCount > 2
                             ? singleDayEventsCount - 2
-                            : 0) +
-                          multiDayEventsCount;
+                            : 0) + multiDayEventsCount;
 
                         return totalHidden > 0 ? (
                           <div className="px-2 text-xs text-muted-foreground">

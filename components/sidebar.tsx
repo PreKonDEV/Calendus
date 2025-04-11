@@ -31,7 +31,9 @@ interface SidebarProps {
   open: boolean;
   setOpen: (open: boolean) => void;
   currentView?: 'month' | 'week' | 'day' | 'tasks' | 'generated';
-  onViewChange?: (view: 'month' | 'week' | 'day' | 'tasks' | 'generated') => void;
+  onViewChange?: (
+    view: 'month' | 'week' | 'day' | 'tasks' | 'generated',
+  ) => void;
   onCalendarChange?: (calendarId: string) => void;
   calendars?: { id: string; name: string; description: string | null }[];
   currentCalendarId?: string;
@@ -87,7 +89,9 @@ export function Sidebar({
       });
   };
 
-  const handleViewChange = (view: 'month' | 'week' | 'day' | 'tasks' | 'generated') => {
+  const handleViewChange = (
+    view: 'month' | 'week' | 'day' | 'tasks' | 'generated',
+  ) => {
     if (onViewChange) {
       onViewChange(view);
     }

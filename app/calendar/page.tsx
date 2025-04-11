@@ -645,6 +645,7 @@ export default function CalendarPage() {
           attendees: event.attendees || [],
           color: event.color || 'bg-blue-500',
           type: event.type || 'OTHER',
+          generated: true, // Set the generated flag to true
         }) as FrontEndEvent,
     );
 
@@ -659,6 +660,7 @@ export default function CalendarPage() {
     return generatedEvents.filter((event) => {
       const eventStart = new Date(event.start);
       const eventEnd = new Date(event.end);
+      event.generated = true; // Ensure the generated flag is set to block click events
 
       return (
         isSameDay(eventStart, day) ||
@@ -719,9 +721,17 @@ export default function CalendarPage() {
   }, [currentView, dayDetailOpen, taskDetailOpen]);
 
   const handleEventClick = (event: FrontEndEvent) => {
-    setSelectedEvent(event);
-    setEventFormOpen(true);
-    setDayDetailOpen(false);
+    // Check if this is a generated event using the generated flag directly
+    if (!event.generated) {
+      // For regular events, open the edit form
+      setSelectedEvent(event);
+      setEventFormOpen(true);
+      setDayDetailOpen(false);
+    } else {
+      // For generated events, just show info without opening the edit form
+      setDayDetailOpen(true);
+      setSelectedDate(new Date(event.start));
+    }
   };
 
   const handleEventDelete = async (eventToDelete?: FrontEndEvent) => {
