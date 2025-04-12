@@ -8,6 +8,7 @@ import {
   Upload,
   User,
   LogOut,
+  BarChart,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -30,9 +31,9 @@ import { toast } from '@/components/ui/use-toast';
 interface SidebarProps {
   open: boolean;
   setOpen: (open: boolean) => void;
-  currentView?: 'month' | 'week' | 'day' | 'tasks' | 'generated';
+  currentView?: 'month' | 'week' | 'day' | 'tasks' | 'generated' | 'statistics';
   onViewChange?: (
-    view: 'month' | 'week' | 'day' | 'tasks' | 'generated',
+    view: 'month' | 'week' | 'day' | 'tasks' | 'generated' | 'statistics',
   ) => void;
   onCalendarChange?: (calendarId: string) => void;
   calendars?: { id: string; name: string; description: string | null }[];
@@ -90,7 +91,7 @@ export function Sidebar({
   };
 
   const handleViewChange = (
-    view: 'month' | 'week' | 'day' | 'tasks' | 'generated',
+    view: 'month' | 'week' | 'day' | 'tasks' | 'generated' | 'statistics',
   ) => {
     if (onViewChange) {
       onViewChange(view);
@@ -427,6 +428,20 @@ export function Sidebar({
                   >
                     <Calendar className="w-4 h-4" />
                     Generated
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => handleViewChange('statistics')}
+                    className={cn(
+                      'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground',
+                      currentView === 'statistics'
+                        ? 'bg-accent text-accent-foreground font-medium'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    <BarChart className="w-4 h-4" />
+                    Statistics
                   </button>
                 </li>
               </ul>
