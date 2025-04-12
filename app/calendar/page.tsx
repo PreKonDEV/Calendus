@@ -42,6 +42,7 @@ import { RequestDeleteGeneratedTaskPayload } from '../api/generated-task-delete/
 import { useRouter } from 'next/navigation';
 import { RightSidebar } from '@/components/right-sidebar';
 import { useToast } from '@/components/ui/use-toast';
+import { CalendarStatistics } from '@/components/statistics/calendar-statistics';
 
 export default function CalendarPage() {
   const [events, setEvents] = useState([] as FrontEndEvent[]);
@@ -56,7 +57,7 @@ export default function CalendarPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dayDetailOpen, setDayDetailOpen] = useState(false);
   const [currentView, setCurrentView] = useState<
-    'month' | 'week' | 'day' | 'tasks' | 'generated'
+    'month' | 'week' | 'day' | 'tasks' | 'generated' | 'statistics'
   >('month');
   const [eventFormOpen, setEventFormOpen] = useState(false);
   const [taskFormOpen, setTaskFormOpen] = useState(false);
@@ -980,6 +981,11 @@ export default function CalendarPage() {
                     </div>
                   </div>
                 )}
+                {currentView === 'statistics' && (
+                  <div className="flex items-center justify-between w-full">
+                    <h1 className="text-xl font-bold">Calendar Statistics</h1>
+                  </div>
+                )}
               </div>
             </header>
             {/* Wrap calendar view in flex-1 container */}
@@ -1029,6 +1035,15 @@ export default function CalendarPage() {
                   handleDateClick={handleDateClick}
                   handleEventClick={handleEventClick}
                 />
+              )}
+              {currentView === 'statistics' && (
+                <div className="h-full overflow-y-auto p-2">
+                  <CalendarStatistics
+                    events={events}
+                    tasks={tasks}
+                    generatedEvents={generatedEvents}
+                  />
+                </div>
               )}
             </div>
           </div>
