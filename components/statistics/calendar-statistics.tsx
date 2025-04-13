@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf';
 import { PieChart } from 'react-minimal-pie-chart';
 import { Button } from '@/components/ui/button';
 import {
@@ -88,6 +89,7 @@ export function CalendarStatistics({
   generatedEvents = [],
 }: CalendarStatisticsProps) {
   const [statistics, setStatistics] = useState<StatisticsData | null>(null);
+  const [isExporting, setIsExporting] = useState<boolean>(false);
 
   const eventsByTypeRef = useRef<HTMLDivElement>(null);
   const eventsByMonthRef = useRef<HTMLDivElement>(null);
@@ -129,6 +131,84 @@ export function CalendarStatistics({
     }
   };
 
+  const exportAllStatsToPDF = async () => {
+    if (!statistics) return;
+
+    setIsExporting(true);
+
+    try {
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const margin = 10;
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      let currentY = margin;
+
+      pdf.setFontSize(18);
+      pdf.text(
+        'Calendus - Statistics Report',
+        pageWidth / 2,
+        currentY,
+        { align: 'center' },
+      );
+      currentY += 10;
+
+      pdf.setFontSize(10);
+      const today = new Date().toLocaleDateString();
+      pdf.text(`Exported on ${today}`, pageWidth / 2, currentY, { align: 'center' });
+      currentY += 15;
+
+      const charts = [
+        { ref: eventsByTypeRef, title: 'Events by Type' },
+        { ref: eventsByMonthRef, title: 'Events by Month' },
+        { ref: completionRateRef, title: 'Completion Rate' },
+        { ref: timeDistributionRef, title: 'Time Distribution' },
+        { ref: dayDistributionRef, title: 'Day of Week Distribution' },
+      ];
+
+      for (let i = 0; i < charts.length; i++) {
+        const chart = charts[i];
+        if (!chart.ref.current) continue;
+
+        const exportButton = chart.ref.current.querySelector('button');
+        if (exportButton) {
+          exportButton.style.display = 'none';
+        }
+
+        const canvas = await html2canvas(chart.ref.current, {
+          backgroundColor: null,
+          scale: 2,
+        });
+
+        if (exportButton) {
+          exportButton.style.display = '';
+        }
+
+        const imgWidth = pageWidth - margin * 2;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+        if (currentY + imgHeight + 5 > pageHeight - margin) {
+          pdf.addPage();
+          currentY = margin;
+        }
+
+        pdf.setFontSize(12);
+        pdf.text(chart.title, margin, currentY);
+        currentY += 5;
+
+        const imgData = canvas.toDataURL('image/png');
+        pdf.addImage(imgData, 'PNG', margin, currentY, imgWidth, imgHeight);
+
+        currentY += imgHeight + 10;
+      }
+
+      pdf.save('calendus-statistics-report.pdf');
+    } catch (error) {
+      console.error('Erreur lors de l\'exportation du PDF:', error);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   useEffect(() => {
     if (events.length > 0 || tasks.length > 0 || generatedEvents.length > 0) {
       calculateStatistics(events, tasks, generatedEvents);
@@ -140,7 +220,7 @@ export function CalendarStatistics({
     tasks: FrontEndTask[],
     generatedEvents: FrontEndEvent[],
   ) => {
-    // Count events by type
+// Count events by type
     const typeCount: Record<EventTaskType, number> = {
       WORK: 0,
       ENTERTAINMENT: 0,
@@ -149,13 +229,14 @@ export function CalendarStatistics({
       OTHER: 0,
     };
 
-    // Count events by month
+
+// Count events by month
     const monthCount: Record<string, number> = {};
 
     let completed = 0;
     let pending = 0;
 
-    // Time distribution (8 blocks of 3 hours each)
+// Time distribution (8 blocks of 3 hours each)
     let block0to3 = 0;
     let block3to6 = 0;
     let block6to9 = 0;
@@ -165,7 +246,7 @@ export function CalendarStatistics({
     let block18to21 = 0;
     let block21to24 = 0;
 
-    // Day distribution (by day of week)
+// Day distribution (by day of week)
     let monday = 0;
     let tuesday = 0;
     let wednesday = 0;
@@ -175,18 +256,13 @@ export function CalendarStatistics({
     let sunday = 0;
 
     events.forEach((event) => {
-      // Ensure start and end are Date objects
-      const startDate =
-        event.start instanceof Date ? event.start : new Date(event.start);
-
-      // Count by type
+      const startDate = event.start instanceof Date ? event.start : new Date(event.start);
       typeCount[event.type]++;
 
-      // Count by month
       const month = startDate.toLocaleString('default', { month: 'short' });
       monthCount[month] = (monthCount[month] || 0) + 1;
 
-      // Time distribution
+
       const hour = startDate.getHours();
       if (hour >= 0 && hour < 3) {
         block0to3++;
@@ -206,60 +282,6 @@ export function CalendarStatistics({
         block21to24++;
       }
 
-      // Day of week distribution
-      const dayOfWeek = startDate.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
-      switch (dayOfWeek) {
-        case 0:
-          sunday++;
-          break;
-        case 1:
-          monday++;
-          break;
-        case 2:
-          tuesday++;
-          break;
-        case 3:
-          wednesday++;
-          break;
-        case 4:
-          thursday++;
-          break;
-        case 5:
-          friday++;
-          break;
-        case 6:
-          saturday++;
-          break;
-      }
-    });
-
-    // Process generated events for time distribution and day distribution
-    generatedEvents.forEach((event) => {
-      // Ensure start date is a Date object
-      const startDate =
-        event.start instanceof Date ? event.start : new Date(event.start);
-
-      // Time distribution
-      const hour = startDate.getHours();
-      if (hour >= 0 && hour < 3) {
-        block0to3++;
-      } else if (hour >= 3 && hour < 6) {
-        block3to6++;
-      } else if (hour >= 6 && hour < 9) {
-        block6to9++;
-      } else if (hour >= 9 && hour < 12) {
-        block9to12++;
-      } else if (hour >= 12 && hour < 15) {
-        block12to15++;
-      } else if (hour >= 15 && hour < 18) {
-        block15to18++;
-      } else if (hour >= 18 && hour < 21) {
-        block18to21++;
-      } else {
-        block21to24++;
-      }
-
-      // Day of week distribution for generated events
       const dayOfWeek = startDate.getDay();
       switch (dayOfWeek) {
         case 0:
@@ -286,7 +308,58 @@ export function CalendarStatistics({
       }
     });
 
-    // task completion rate
+// Process generated events for time distribution and day distribution
+    generatedEvents.forEach((event) => {
+// Ensure start date is a Date object
+      const startDate =
+        event.start instanceof Date ? event.start : new Date(event.start);
+
+// Time distribution
+      const hour = startDate.getHours();
+      if (hour >= 0 && hour < 3) {
+        block0to3++;
+      } else if (hour >= 3 && hour < 6) {
+        block3to6++;
+      } else if (hour >= 6 && hour < 9) {
+        block6to9++;
+      } else if (hour >= 9 && hour < 12) {
+        block9to12++;
+      } else if (hour >= 12 && hour < 15) {
+        block12to15++;
+      } else if (hour >= 15 && hour < 18) {
+        block15to18++;
+      } else if (hour >= 18 && hour < 21) {
+        block18to21++;
+      } else {
+        block21to24++;
+      }
+
+      const dayOfWeek = startDate.getDay();
+      switch (dayOfWeek) {
+        case 0:
+          sunday++;
+          break;
+        case 1:
+          monday++;
+          break;
+        case 2:
+          tuesday++;
+          break;
+        case 3:
+          wednesday++;
+          break;
+        case 4:
+          thursday++;
+          break;
+        case 5:
+          friday++;
+          break;
+        case 6:
+          saturday++;
+          break;
+      }
+    });
+
     tasks.forEach((task) => {
       if (task.completed) {
         completed++;
@@ -295,7 +368,6 @@ export function CalendarStatistics({
       }
     });
 
-    // date formating
     const eventsByType = Object.entries(typeCount)
       .filter(([_, count]) => count > 0)
       .map(([type, count]) => ({
@@ -348,7 +420,16 @@ export function CalendarStatistics({
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
-      {/* Events by Type */}
+      <div className="md:col-span-2 flex justify-end mb-4">
+        <Button
+          onClick={exportAllStatsToPDF}
+          disabled={isExporting}
+          className="mr-2"
+        >
+          {isExporting ? 'Exporting...' : 'Export to PDF'}
+        </Button>
+      </div>
+
       <Card className="p-4" ref={eventsByTypeRef}>
         <div className="flex justify-between items-center mb-2">
           <h3 className="text-lg font-medium">Events by Type</h3>
@@ -398,7 +479,7 @@ export function CalendarStatistics({
         </TooltipProvider>
       </Card>
 
-      {/* Events by Month */}
+{/* Events by Month */}
       <Card className="p-4" ref={eventsByMonthRef}>
         <div className="flex justify-between items-center mb-2">
           <h3 className="text-lg font-medium">Events by Month</h3>
@@ -450,7 +531,7 @@ export function CalendarStatistics({
         </TooltipProvider>
       </Card>
 
-      {/* Completion Rate */}
+{/* Completion Rate */}
       <Card className="p-4" ref={completionRateRef}>
         <div className="flex justify-between items-center mb-2">
           <h3 className="text-lg font-medium">Completion Rate</h3>
@@ -515,7 +596,7 @@ export function CalendarStatistics({
         </TooltipProvider>
       </Card>
 
-      {/* Time Distribution */}
+{/* Time Distribution */}
       <Card className="p-4" ref={timeDistributionRef}>
         <div className="flex justify-between items-center mb-2">
           <h3 className="text-lg font-medium">Time Distribution</h3>
@@ -710,7 +791,7 @@ export function CalendarStatistics({
         </TooltipProvider>
       </Card>
 
-      {/* Day of Week Distribution */}
+{/* Day of Week Distribution */}
       <Card className="p-4" ref={dayDistributionRef}>
         <div className="flex justify-between items-center mb-2">
           <h3 className="text-lg font-medium">Day of Week Distribution</h3>
