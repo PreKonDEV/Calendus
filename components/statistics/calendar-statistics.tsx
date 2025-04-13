@@ -144,17 +144,16 @@ export function CalendarStatistics({
       let currentY = margin;
 
       pdf.setFontSize(18);
-      pdf.text(
-        'Calendus - Statistics Report',
-        pageWidth / 2,
-        currentY,
-        { align: 'center' },
-      );
+      pdf.text('Calendus - Statistics Report', pageWidth / 2, currentY, {
+        align: 'center',
+      });
       currentY += 10;
 
       pdf.setFontSize(10);
       const today = new Date().toLocaleDateString();
-      pdf.text(`Exported on ${today}`, pageWidth / 2, currentY, { align: 'center' });
+      pdf.text(`Exported on ${today}`, pageWidth / 2, currentY, {
+        align: 'center',
+      });
       currentY += 15;
 
       const charts = [
@@ -203,7 +202,7 @@ export function CalendarStatistics({
 
       pdf.save('calendus-statistics-report.pdf');
     } catch (error) {
-      console.error('Erreur lors de l\'exportation du PDF:', error);
+      console.error("Erreur lors de l'exportation du PDF:", error);
     } finally {
       setIsExporting(false);
     }
@@ -220,7 +219,7 @@ export function CalendarStatistics({
     tasks: FrontEndTask[],
     generatedEvents: FrontEndEvent[],
   ) => {
-// Count events by type
+    // Count events by type
     const typeCount: Record<EventTaskType, number> = {
       WORK: 0,
       ENTERTAINMENT: 0,
@@ -229,14 +228,13 @@ export function CalendarStatistics({
       OTHER: 0,
     };
 
-
-// Count events by month
+    // Count events by month
     const monthCount: Record<string, number> = {};
 
     let completed = 0;
     let pending = 0;
 
-// Time distribution (8 blocks of 3 hours each)
+    // Time distribution (8 blocks of 3 hours each)
     let block0to3 = 0;
     let block3to6 = 0;
     let block6to9 = 0;
@@ -246,7 +244,7 @@ export function CalendarStatistics({
     let block18to21 = 0;
     let block21to24 = 0;
 
-// Day distribution (by day of week)
+    // Day distribution (by day of week)
     let monday = 0;
     let tuesday = 0;
     let wednesday = 0;
@@ -256,12 +254,12 @@ export function CalendarStatistics({
     let sunday = 0;
 
     events.forEach((event) => {
-      const startDate = event.start instanceof Date ? event.start : new Date(event.start);
+      const startDate =
+        event.start instanceof Date ? event.start : new Date(event.start);
       typeCount[event.type]++;
 
       const month = startDate.toLocaleString('default', { month: 'short' });
       monthCount[month] = (monthCount[month] || 0) + 1;
-
 
       const hour = startDate.getHours();
       if (hour >= 0 && hour < 3) {
@@ -308,13 +306,13 @@ export function CalendarStatistics({
       }
     });
 
-// Process generated events for time distribution and day distribution
+    // Process generated events for time distribution and day distribution
     generatedEvents.forEach((event) => {
-// Ensure start date is a Date object
+      // Ensure start date is a Date object
       const startDate =
         event.start instanceof Date ? event.start : new Date(event.start);
 
-// Time distribution
+      // Time distribution
       const hour = startDate.getHours();
       if (hour >= 0 && hour < 3) {
         block0to3++;
@@ -479,7 +477,7 @@ export function CalendarStatistics({
         </TooltipProvider>
       </Card>
 
-{/* Events by Month */}
+      {/* Events by Month */}
       <Card className="p-4" ref={eventsByMonthRef}>
         <div className="flex justify-between items-center mb-2">
           <h3 className="text-lg font-medium">Events by Month</h3>
@@ -531,7 +529,7 @@ export function CalendarStatistics({
         </TooltipProvider>
       </Card>
 
-{/* Completion Rate */}
+      {/* Completion Rate */}
       <Card className="p-4" ref={completionRateRef}>
         <div className="flex justify-between items-center mb-2">
           <h3 className="text-lg font-medium">Completion Rate</h3>
@@ -596,7 +594,7 @@ export function CalendarStatistics({
         </TooltipProvider>
       </Card>
 
-{/* Time Distribution */}
+      {/* Time Distribution */}
       <Card className="p-4" ref={timeDistributionRef}>
         <div className="flex justify-between items-center mb-2">
           <h3 className="text-lg font-medium">Time Distribution</h3>
@@ -791,7 +789,7 @@ export function CalendarStatistics({
         </TooltipProvider>
       </Card>
 
-{/* Day of Week Distribution */}
+      {/* Day of Week Distribution */}
       <Card className="p-4" ref={dayDistributionRef}>
         <div className="flex justify-between items-center mb-2">
           <h3 className="text-lg font-medium">Day of Week Distribution</h3>
