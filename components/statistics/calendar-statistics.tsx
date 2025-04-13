@@ -1,7 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import html2canvas from 'html2canvas';
 import { PieChart } from 'react-minimal-pie-chart';
+import { Button } from '@/components/ui/button';
 import {
   FrontEndEvent,
   EventTaskType,
@@ -86,6 +88,46 @@ export function CalendarStatistics({
   generatedEvents = [],
 }: CalendarStatisticsProps) {
   const [statistics, setStatistics] = useState<StatisticsData | null>(null);
+
+  const eventsByTypeRef = useRef<HTMLDivElement>(null);
+  const eventsByMonthRef = useRef<HTMLDivElement>(null);
+  const completionRateRef = useRef<HTMLDivElement>(null);
+  const timeDistributionRef = useRef<HTMLDivElement>(null);
+  const dayDistributionRef = useRef<HTMLDivElement>(null);
+
+  const exportChartAsPNG = async (
+    ref: React.RefObject<HTMLDivElement>,
+    filename: string,
+  ) => {
+    if (!ref.current) return;
+
+    try {
+      const exportButton = ref.current.querySelector('button');
+
+      if (exportButton) {
+        exportButton.style.display = 'none';
+      }
+
+      const canvas = await html2canvas(ref.current, {
+        backgroundColor: null,
+        scale: 2,
+      });
+
+      if (exportButton) {
+        exportButton.style.display = '';
+      }
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = `${filename}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (error) {
+      console.error('Error exporting chart:', error);
+    }
+  };
 
   useEffect(() => {
     if (events.length > 0 || tasks.length > 0 || generatedEvents.length > 0) {
@@ -307,8 +349,17 @@ export function CalendarStatistics({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
       {/* Events by Type */}
-      <Card className="p-4">
-        <h3 className="text-lg font-medium mb-2">Events by Type</h3>
+      <Card className="p-4" ref={eventsByTypeRef}>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="text-lg font-medium">Events by Type</h3>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => exportChartAsPNG(eventsByTypeRef, 'events-by-type')}
+          >
+            Export PNG
+          </Button>
+        </div>
         <TooltipProvider>
           <PieChart
             data={statistics.eventsByType.map((item) => ({
@@ -348,8 +399,19 @@ export function CalendarStatistics({
       </Card>
 
       {/* Events by Month */}
-      <Card className="p-4">
-        <h3 className="text-lg font-medium mb-2">Events by Month</h3>
+      <Card className="p-4" ref={eventsByMonthRef}>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="text-lg font-medium">Events by Month</h3>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              exportChartAsPNG(eventsByMonthRef, 'events-by-month')
+            }
+          >
+            Export PNG
+          </Button>
+        </div>
         <TooltipProvider>
           <PieChart
             data={statistics.eventsByMonth.map((item) => ({
@@ -389,8 +451,19 @@ export function CalendarStatistics({
       </Card>
 
       {/* Completion Rate */}
-      <Card className="p-4">
-        <h3 className="text-lg font-medium mb-2">Completion Rate</h3>
+      <Card className="p-4" ref={completionRateRef}>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="text-lg font-medium">Completion Rate</h3>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              exportChartAsPNG(completionRateRef, 'completion-rate')
+            }
+          >
+            Export PNG
+          </Button>
+        </div>
         <TooltipProvider>
           <PieChart
             data={[
@@ -443,8 +516,19 @@ export function CalendarStatistics({
       </Card>
 
       {/* Time Distribution */}
-      <Card className="p-4">
-        <h3 className="text-lg font-medium mb-2">Time Distribution</h3>
+      <Card className="p-4" ref={timeDistributionRef}>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="text-lg font-medium">Time Distribution</h3>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              exportChartAsPNG(timeDistributionRef, 'time-distribution')
+            }
+          >
+            Export PNG
+          </Button>
+        </div>
         <TooltipProvider>
           <PieChart
             data={[
@@ -627,8 +711,19 @@ export function CalendarStatistics({
       </Card>
 
       {/* Day of Week Distribution */}
-      <Card className="p-4">
-        <h3 className="text-lg font-medium mb-2">Day of Week Distribution</h3>
+      <Card className="p-4" ref={dayDistributionRef}>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="text-lg font-medium">Day of Week Distribution</h3>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              exportChartAsPNG(dayDistributionRef, 'day-distribution')
+            }
+          >
+            Export PNG
+          </Button>
+        </div>
         <TooltipProvider>
           <PieChart
             data={[
