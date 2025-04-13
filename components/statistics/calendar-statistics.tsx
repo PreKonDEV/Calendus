@@ -1,7 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf';
 import { PieChart } from 'react-minimal-pie-chart';
+import { Button } from '@/components/ui/button';
 import {
   FrontEndEvent,
   EventTaskType,
@@ -86,6 +89,124 @@ export function CalendarStatistics({
   generatedEvents = [],
 }: CalendarStatisticsProps) {
   const [statistics, setStatistics] = useState<StatisticsData | null>(null);
+  const [isExporting, setIsExporting] = useState<boolean>(false);
+
+  const eventsByTypeRef = useRef<HTMLDivElement>(null);
+  const eventsByMonthRef = useRef<HTMLDivElement>(null);
+  const completionRateRef = useRef<HTMLDivElement>(null);
+  const timeDistributionRef = useRef<HTMLDivElement>(null);
+  const dayDistributionRef = useRef<HTMLDivElement>(null);
+
+  const exportChartAsPNG = async (
+    ref: React.RefObject<HTMLDivElement>,
+    filename: string,
+  ) => {
+    if (!ref.current) return;
+
+    try {
+      const exportButton = ref.current.querySelector('button');
+
+      if (exportButton) {
+        exportButton.style.display = 'none';
+      }
+
+      const canvas = await html2canvas(ref.current, {
+        backgroundColor: null,
+        scale: 2,
+      });
+
+      if (exportButton) {
+        exportButton.style.display = '';
+      }
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = `${filename}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (error) {
+      console.error('Error exporting chart:', error);
+    }
+  };
+
+  const exportAllStatsToPDF = async () => {
+    if (!statistics) return;
+
+    setIsExporting(true);
+
+    try {
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const margin = 10;
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      let currentY = margin;
+
+      pdf.setFontSize(18);
+      pdf.text('Calendus - Statistics Report', pageWidth / 2, currentY, {
+        align: 'center',
+      });
+      currentY += 10;
+
+      pdf.setFontSize(10);
+      const today = new Date().toLocaleDateString();
+      pdf.text(`Exported on ${today}`, pageWidth / 2, currentY, {
+        align: 'center',
+      });
+      currentY += 15;
+
+      const charts = [
+        { ref: eventsByTypeRef, title: 'Events by Type' },
+        { ref: eventsByMonthRef, title: 'Events by Month' },
+        { ref: completionRateRef, title: 'Completion Rate' },
+        { ref: timeDistributionRef, title: 'Time Distribution' },
+        { ref: dayDistributionRef, title: 'Day of Week Distribution' },
+      ];
+
+      for (let i = 0; i < charts.length; i++) {
+        const chart = charts[i];
+        if (!chart.ref.current) continue;
+
+        const exportButton = chart.ref.current.querySelector('button');
+        if (exportButton) {
+          exportButton.style.display = 'none';
+        }
+
+        const canvas = await html2canvas(chart.ref.current, {
+          backgroundColor: null,
+          scale: 2,
+        });
+
+        if (exportButton) {
+          exportButton.style.display = '';
+        }
+
+        const imgWidth = pageWidth - margin * 2;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+        if (currentY + imgHeight + 5 > pageHeight - margin) {
+          pdf.addPage();
+          currentY = margin;
+        }
+
+        pdf.setFontSize(12);
+        pdf.text(chart.title, margin, currentY);
+        currentY += 5;
+
+        const imgData = canvas.toDataURL('image/png');
+        pdf.addImage(imgData, 'PNG', margin, currentY, imgWidth, imgHeight);
+
+        currentY += imgHeight + 10;
+      }
+
+      pdf.save('calendus-statistics-report.pdf');
+    } catch (error) {
+      console.error("Erreur lors de l'exportation du PDF:", error);
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   useEffect(() => {
     if (events.length > 0 || tasks.length > 0 || generatedEvents.length > 0) {
@@ -133,18 +254,13 @@ export function CalendarStatistics({
     let sunday = 0;
 
     events.forEach((event) => {
-      // Ensure start and end are Date objects
       const startDate =
         event.start instanceof Date ? event.start : new Date(event.start);
-
-      // Count by type
       typeCount[event.type]++;
 
-      // Count by month
       const month = startDate.toLocaleString('default', { month: 'short' });
       monthCount[month] = (monthCount[month] || 0) + 1;
 
-      // Time distribution
       const hour = startDate.getHours();
       if (hour >= 0 && hour < 3) {
         block0to3++;
@@ -164,8 +280,7 @@ export function CalendarStatistics({
         block21to24++;
       }
 
-      // Day of week distribution
-      const dayOfWeek = startDate.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+      const dayOfWeek = startDate.getDay();
       switch (dayOfWeek) {
         case 0:
           sunday++;
@@ -217,7 +332,6 @@ export function CalendarStatistics({
         block21to24++;
       }
 
-      // Day of week distribution for generated events
       const dayOfWeek = startDate.getDay();
       switch (dayOfWeek) {
         case 0:
@@ -244,7 +358,6 @@ export function CalendarStatistics({
       }
     });
 
-    // task completion rate
     tasks.forEach((task) => {
       if (task.completed) {
         completed++;
@@ -253,7 +366,6 @@ export function CalendarStatistics({
       }
     });
 
-    // date formating
     const eventsByType = Object.entries(typeCount)
       .filter(([_, count]) => count > 0)
       .map(([type, count]) => ({
@@ -306,9 +418,27 @@ export function CalendarStatistics({
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
-      {/* Events by Type */}
-      <Card className="p-4">
-        <h3 className="text-lg font-medium mb-2">Events by Type</h3>
+      <div className="md:col-span-2 flex justify-end mb-4">
+        <Button
+          onClick={exportAllStatsToPDF}
+          disabled={isExporting}
+          className="mr-2"
+        >
+          {isExporting ? 'Exporting...' : 'Export to PDF'}
+        </Button>
+      </div>
+
+      <Card className="p-4" ref={eventsByTypeRef}>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="text-lg font-medium">Events by Type</h3>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => exportChartAsPNG(eventsByTypeRef, 'events-by-type')}
+          >
+            Export PNG
+          </Button>
+        </div>
         <TooltipProvider>
           <PieChart
             data={statistics.eventsByType.map((item) => ({
@@ -348,8 +478,19 @@ export function CalendarStatistics({
       </Card>
 
       {/* Events by Month */}
-      <Card className="p-4">
-        <h3 className="text-lg font-medium mb-2">Events by Month</h3>
+      <Card className="p-4" ref={eventsByMonthRef}>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="text-lg font-medium">Events by Month</h3>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              exportChartAsPNG(eventsByMonthRef, 'events-by-month')
+            }
+          >
+            Export PNG
+          </Button>
+        </div>
         <TooltipProvider>
           <PieChart
             data={statistics.eventsByMonth.map((item) => ({
@@ -389,8 +530,19 @@ export function CalendarStatistics({
       </Card>
 
       {/* Completion Rate */}
-      <Card className="p-4">
-        <h3 className="text-lg font-medium mb-2">Completion Rate</h3>
+      <Card className="p-4" ref={completionRateRef}>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="text-lg font-medium">Completion Rate</h3>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              exportChartAsPNG(completionRateRef, 'completion-rate')
+            }
+          >
+            Export PNG
+          </Button>
+        </div>
         <TooltipProvider>
           <PieChart
             data={[
@@ -443,8 +595,19 @@ export function CalendarStatistics({
       </Card>
 
       {/* Time Distribution */}
-      <Card className="p-4">
-        <h3 className="text-lg font-medium mb-2">Time Distribution</h3>
+      <Card className="p-4" ref={timeDistributionRef}>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="text-lg font-medium">Time Distribution</h3>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              exportChartAsPNG(timeDistributionRef, 'time-distribution')
+            }
+          >
+            Export PNG
+          </Button>
+        </div>
         <TooltipProvider>
           <PieChart
             data={[
@@ -627,8 +790,19 @@ export function CalendarStatistics({
       </Card>
 
       {/* Day of Week Distribution */}
-      <Card className="p-4">
-        <h3 className="text-lg font-medium mb-2">Day of Week Distribution</h3>
+      <Card className="p-4" ref={dayDistributionRef}>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="text-lg font-medium">Day of Week Distribution</h3>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              exportChartAsPNG(dayDistributionRef, 'day-distribution')
+            }
+          >
+            Export PNG
+          </Button>
+        </div>
         <TooltipProvider>
           <PieChart
             data={[
