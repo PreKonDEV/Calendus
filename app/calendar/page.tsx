@@ -1037,6 +1037,7 @@ export default function CalendarPage() {
                   handleDateClick={handleDateClick}
                   handleEventClick={handleEventClick}
                   handleTaskClick={handleTaskClick}
+                  handleEventMove={handleEventMove}
                 />
               )}
               {currentView === 'day' && (
