@@ -722,7 +722,10 @@ export default function CalendarPage() {
   }, [currentView, dayDetailOpen, taskDetailOpen]);
 
   // Ajout de la fonction pour gérer le déplacement d'un événement
-  const handleEventMove = async (movedEvent: FrontEndEvent, targetDate: Date) => {
+  const handleEventMove = async (
+    movedEvent: FrontEndEvent,
+    targetDate: Date,
+  ) => {
     setLoading(true);
     try {
       // Appeler l'API pour mettre à jour l'événement

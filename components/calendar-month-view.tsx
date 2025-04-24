@@ -96,7 +96,10 @@ const DroppableCell: React.FC<DroppableCellProps> = ({
   getEventsForDay,
 }) => {
   // Fonction pour vérifier si deux événements sont en conflit (même heure)
-  const checkEventConflict = (event1: FrontEndEvent, event2: FrontEndEvent): boolean => {
+  const checkEventConflict = (
+    event1: FrontEndEvent,
+    event2: FrontEndEvent,
+  ): boolean => {
     const start1 = new Date(event1.start);
     const end1 = new Date(event1.end);
     const start2 = new Date(event2.start);
@@ -111,60 +114,66 @@ const DroppableCell: React.FC<DroppableCellProps> = ({
     );
   };
 
-  const [{ isOver, canDrop }, drop] = useDrop(() => ({
-    accept: ItemTypes.EVENT,
-    canDrop: (item: DragItem, monitor) => {
-      // Ne pas autoriser le dépôt sur le même jour
-      if (isSameDay(item.sourceDate, day)) {
-        return false;
-      }
-      
-      // Récupérer tous les événements à la date cible
-      const dayEvents = getEventsForDay ? getEventsForDay(day) : [];
-      
-      const daysDifference = differenceInDays(day, item.sourceDate);
-      
-      // Créer un nouvel événement avec les dates mises à jour
-      const potentialNewEvent = {
-        ...item.event,
-        start: addDays(new Date(item.event.start), daysDifference),
-        end: addDays(new Date(item.event.end), daysDifference),
-      };
-      
-      // Vérifier s'il y a des conflits avec les événements existants
-      for (const existingEvent of dayEvents) {
-        if (existingEvent.id === item.event.id) {
-          continue;
-        }
-        
-        // Vérifier s'il y a un conflit d'heure avec cet événement
-        if (checkEventConflict(potentialNewEvent, existingEvent)) {
-          console.log("Conflit détecté avec l'événement:", existingEvent.title);
+  const [{ isOver, canDrop }, drop] = useDrop(
+    () => ({
+      accept: ItemTypes.EVENT,
+      canDrop: (item: DragItem, monitor) => {
+        // Ne pas autoriser le dépôt sur le même jour
+        if (isSameDay(item.sourceDate, day)) {
           return false;
         }
-      }
-      
-      return true;
-    },
-    drop: (item: DragItem) => {
-      // Calculer le nombre de jours entre source et cible
-      const daysDifference = differenceInDays(day, item.sourceDate);
-      
-      // Créer un nouvel événement avec les dates mises à jour
-      const newEvent = {
-        ...item.event,
-        start: addDays(new Date(item.event.start), daysDifference),
-        end: addDays(new Date(item.event.end), daysDifference),
-      };
-      
-      if (handleEventMove) handleEventMove(newEvent, day);
-    },
-    collect: (monitor) => ({
-      isOver: !!monitor.isOver(),
-      canDrop: !!monitor.canDrop(),
+
+        // Récupérer tous les événements à la date cible
+        const dayEvents = getEventsForDay ? getEventsForDay(day) : [];
+
+        const daysDifference = differenceInDays(day, item.sourceDate);
+
+        // Créer un nouvel événement avec les dates mises à jour
+        const potentialNewEvent = {
+          ...item.event,
+          start: addDays(new Date(item.event.start), daysDifference),
+          end: addDays(new Date(item.event.end), daysDifference),
+        };
+
+        // Vérifier s'il y a des conflits avec les événements existants
+        for (const existingEvent of dayEvents) {
+          if (existingEvent.id === item.event.id) {
+            continue;
+          }
+
+          // Vérifier s'il y a un conflit d'heure avec cet événement
+          if (checkEventConflict(potentialNewEvent, existingEvent)) {
+            console.log(
+              "Conflit détecté avec l'événement:",
+              existingEvent.title,
+            );
+            return false;
+          }
+        }
+
+        return true;
+      },
+      drop: (item: DragItem) => {
+        // Calculer le nombre de jours entre source et cible
+        const daysDifference = differenceInDays(day, item.sourceDate);
+
+        // Créer un nouvel événement avec les dates mises à jour
+        const newEvent = {
+          ...item.event,
+          start: addDays(new Date(item.event.start), daysDifference),
+          end: addDays(new Date(item.event.end), daysDifference),
+        };
+
+        if (handleEventMove) handleEventMove(newEvent, day);
+      },
+      collect: (monitor) => ({
+        isOver: !!monitor.isOver(),
+        canDrop: !!monitor.canDrop(),
+      }),
     }),
-  }), [day, handleEventMove]);
-  
+    [day, handleEventMove],
+  );
+
   return (
     <div
       ref={(node) => {
@@ -322,7 +331,7 @@ export function CalendarMonthGrid({
                   const isToday = isSameDay(day, new Date());
 
                   return (
-                    <DroppableCell 
+                    <DroppableCell
                       key={`day-${weekIndex}-${dayIndex}`}
                       day={day}
                       handleDateClick={handleDateClick}
@@ -349,7 +358,7 @@ export function CalendarMonthGrid({
                           .filter((event) => !isMultiDayEvent(event))
                           .slice(0, 2)
                           .map((event) => (
-                            <DraggableEvent 
+                            <DraggableEvent
                               key={event.id}
                               event={event}
                               day={day}
@@ -448,7 +457,8 @@ export function CalendarMonthGrid({
                   let maxSingleDayEvents = 0;
                   for (let i = startPos; i <= endPos; i++) {
                     const cellKey = `${weekIndex}-${i}`;
-                    const singleDayCount = singleDayEventCounts.get(cellKey) || 0;
+                    const singleDayCount =
+                      singleDayEventCounts.get(cellKey) || 0;
                     maxSingleDayEvents = Math.max(
                       maxSingleDayEvents,
                       singleDayCount,

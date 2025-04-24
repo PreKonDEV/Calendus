@@ -1,7 +1,14 @@
 'use client';
 
 import type { FrontEndEvent, FrontEndTask } from '@/types/calendus-type';
-import { startOfWeek, addDays, format, isToday, differenceInMinutes, addMinutes } from 'date-fns';
+import {
+  startOfWeek,
+  addDays,
+  format,
+  isToday,
+  differenceInMinutes,
+  addMinutes,
+} from 'date-fns';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import type { JSX } from 'react/jsx-runtime';
@@ -149,7 +156,10 @@ const DroppableHourCell = ({
   isCurrentDay: boolean;
 }) => {
   // Fonction pour vérifier si deux événements sont en conflit (chevauchement d'heures)
-  const checkEventConflict = (event1: FrontEndEvent, event2: FrontEndEvent): boolean => {
+  const checkEventConflict = (
+    event1: FrontEndEvent,
+    event2: FrontEndEvent,
+  ): boolean => {
     const start1 = new Date(event1.start);
     const end1 = new Date(event1.end);
     const start2 = new Date(event2.start);
@@ -164,92 +174,108 @@ const DroppableHourCell = ({
     );
   };
 
-  const [{ isOver, canDrop }, drop] = useDrop(() => ({
-    accept: ItemTypes.EVENT,
-    canDrop: (item: DragItem) => {
-      // Calculer la nouvelle heure de début et de fin basée sur la cellule cible
-      const sourceDate = new Date(item.sourceDate);
-      sourceDate.setHours(Math.floor(item.sourceHour), Math.round((item.sourceHour % 1) * 60), 0, 0);
-      
-      const targetDate = new Date(day);
-      targetDate.setHours(hour, 0, 0, 0);
-      
-      const minutesDiff = differenceInMinutes(targetDate, sourceDate);
-      
-      const eventStart = new Date(item.event.start);
-      const eventEnd = new Date(item.event.end);
-      
-      const newStart = addMinutes(eventStart, minutesDiff);
-      const newEnd = addMinutes(eventEnd, minutesDiff);
-      
-      // Créer un nouvel événement potentiel avec les heures mises à jour
-      const potentialNewEvent = {
-        ...item.event,
-        start: newStart,
-        end: newEnd,
-      };
-      
-      // Vérifier les conflits avec les événements existants
-      const existingEvents = getEventsForDay(day);
-      
-      const relevantEvents = existingEvents.filter(e => e.id !== item.event.id);
-      
-      for (const existingEvent of relevantEvents) {
-        if (checkEventConflict(potentialNewEvent, existingEvent)) {
-          console.log("Conflit détecté avec l'événement:", existingEvent.title);
-          return false;
-        }
-      }
-      
-      return true;
-    },
-    drop: (item: DragItem) => {
-      if (handleEventMove) {
-        // Créer une nouvelle date cible qui conserve l'heure originale de l'événement
-        const originalEventStart = new Date(item.event.start);
-        const originalEventEnd = new Date(item.event.end);
-        
-        // Calculer la différence en jours entre la date source et la date cible
+  const [{ isOver, canDrop }, drop] = useDrop(
+    () => ({
+      accept: ItemTypes.EVENT,
+      canDrop: (item: DragItem) => {
+        // Calculer la nouvelle heure de début et de fin basée sur la cellule cible
         const sourceDate = new Date(item.sourceDate);
-        sourceDate.setHours(0, 0, 0, 0); // Minuit pour comparer seulement les jours
-        
-        const targetDayDate = new Date(day);
-        targetDayDate.setHours(0, 0, 0, 0); // Minuit pour comparer seulement les jours
-        
-        // Nombre de jours de différence
-        const daysDiff = Math.round((targetDayDate.getTime() - sourceDate.getTime()) / (24 * 60 * 60 * 1000));
-        
-        // Créer de nouvelles dates en préservant l'heure originale mais en changeant le jour
-        const newStartDate = new Date(originalEventStart);
-        newStartDate.setDate(newStartDate.getDate() + daysDiff);
-        
-        const newEndDate = new Date(originalEventEnd);
-        newEndDate.setDate(newEndDate.getDate() + daysDiff);
-        
-        // Créer une copie de l'événement avec les nouvelles dates
-        const updatedEvent = { ...item.event };
-        updatedEvent.start = newStartDate;
-        updatedEvent.end = newEndDate;
-        
-        handleEventMove(updatedEvent, targetDayDate);
-      }
-    },
-    collect: (monitor) => ({
-      isOver: !!monitor.isOver(),
-      canDrop: !!monitor.canDrop(),
+        sourceDate.setHours(
+          Math.floor(item.sourceHour),
+          Math.round((item.sourceHour % 1) * 60),
+          0,
+          0,
+        );
+
+        const targetDate = new Date(day);
+        targetDate.setHours(hour, 0, 0, 0);
+
+        const minutesDiff = differenceInMinutes(targetDate, sourceDate);
+
+        const eventStart = new Date(item.event.start);
+        const eventEnd = new Date(item.event.end);
+
+        const newStart = addMinutes(eventStart, minutesDiff);
+        const newEnd = addMinutes(eventEnd, minutesDiff);
+
+        // Créer un nouvel événement potentiel avec les heures mises à jour
+        const potentialNewEvent = {
+          ...item.event,
+          start: newStart,
+          end: newEnd,
+        };
+
+        // Vérifier les conflits avec les événements existants
+        const existingEvents = getEventsForDay(day);
+
+        const relevantEvents = existingEvents.filter(
+          (e) => e.id !== item.event.id,
+        );
+
+        for (const existingEvent of relevantEvents) {
+          if (checkEventConflict(potentialNewEvent, existingEvent)) {
+            console.log(
+              "Conflit détecté avec l'événement:",
+              existingEvent.title,
+            );
+            return false;
+          }
+        }
+
+        return true;
+      },
+      drop: (item: DragItem) => {
+        if (handleEventMove) {
+          // Créer une nouvelle date cible qui conserve l'heure originale de l'événement
+          const originalEventStart = new Date(item.event.start);
+          const originalEventEnd = new Date(item.event.end);
+
+          // Calculer la différence en jours entre la date source et la date cible
+          const sourceDate = new Date(item.sourceDate);
+          sourceDate.setHours(0, 0, 0, 0); // Minuit pour comparer seulement les jours
+
+          const targetDayDate = new Date(day);
+          targetDayDate.setHours(0, 0, 0, 0); // Minuit pour comparer seulement les jours
+
+          // Nombre de jours de différence
+          const daysDiff = Math.round(
+            (targetDayDate.getTime() - sourceDate.getTime()) /
+              (24 * 60 * 60 * 1000),
+          );
+
+          // Créer de nouvelles dates en préservant l'heure originale mais en changeant le jour
+          const newStartDate = new Date(originalEventStart);
+          newStartDate.setDate(newStartDate.getDate() + daysDiff);
+
+          const newEndDate = new Date(originalEventEnd);
+          newEndDate.setDate(newEndDate.getDate() + daysDiff);
+
+          // Créer une copie de l'événement avec les nouvelles dates
+          const updatedEvent = { ...item.event };
+          updatedEvent.start = newStartDate;
+          updatedEvent.end = newEndDate;
+
+          handleEventMove(updatedEvent, targetDayDate);
+        }
+      },
+      collect: (monitor) => ({
+        isOver: !!monitor.isOver(),
+        canDrop: !!monitor.canDrop(),
+      }),
     }),
-  }), [day, hour, handleEventMove, getEventsForDay]);
+    [day, hour, handleEventMove, getEventsForDay],
+  );
 
   return (
-    <div 
+    <div
       ref={(node) => {
         drop(node);
       }}
       className={cn(
-        'border-b border-muted-foreground/20 relative', 
+        'border-b border-muted-foreground/20 relative',
         isOver && !canDrop ? 'bg-red-100/30 dark:bg-red-900/20' : '',
         isOver && canDrop ? 'bg-blue-100/30 dark:bg-blue-900/20' : '',
-        isCurrentDay && 'bg-accent/10'
+        isCurrentDay && 'bg-accent/10',
       )}
       style={{ height: `${height}px` }}
       onClick={() => {
@@ -503,7 +529,7 @@ export function CalendarWeekView({
                 HOUR_HEIGHT_PX={HOUR_HEIGHT_PX}
                 RIGHT_PADDING_PX={RIGHT_PADDING_PX}
                 isSameDay={isSameDay}
-              />
+              />,
             );
           } catch (error) {
             console.error('Error rendering event:', error);
