@@ -1,10 +1,31 @@
 'use client';
 
 import type { FrontEndEvent, FrontEndTask } from '@/types/calendus-type';
-import { startOfWeek, addDays, format, isToday } from 'date-fns';
+import {
+  startOfWeek,
+  addDays,
+  format,
+  isToday,
+  differenceInMinutes,
+  addMinutes,
+} from 'date-fns';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import type { JSX } from 'react/jsx-runtime';
+import { DndProvider, useDrag, useDrop } from 'react-dnd';
+import { HTML5Backend } from 'react-dnd-html5-backend';
+
+// Définir les types pour le drag and drop
+const ItemTypes = {
+  EVENT: 'event',
+};
+
+interface DragItem {
+  type: string;
+  event: FrontEndEvent;
+  sourceDate: Date;
+  sourceHour: number;
+}
 
 interface CalendarWeekViewProps {
   calendarDays: Date[];
@@ -14,7 +35,259 @@ interface CalendarWeekViewProps {
   handleDateClick: (day: Date) => void;
   handleEventClick?: (event: FrontEndEvent) => void;
   handleTaskClick?: (task: FrontEndTask) => void;
+  handleEventMove?: (event: FrontEndEvent, targetDate: Date) => void;
 }
+
+// Composant pour les événements déplaçables
+const DraggableEvent = ({
+  event,
+  day,
+  startHour,
+  endHour,
+  duration,
+  isMultiDay,
+  color,
+  zIndex,
+  formatTime,
+  handleEventClick,
+  HOUR_HEIGHT_PX,
+  RIGHT_PADDING_PX,
+  isSameDay,
+}: {
+  event: FrontEndEvent;
+  day: Date;
+  startHour: number;
+  endHour: number;
+  duration: number;
+  isMultiDay: boolean;
+  color: string;
+  zIndex: number;
+  formatTime: (date: Date | string) => string;
+  handleEventClick?: (event: FrontEndEvent) => void;
+  HOUR_HEIGHT_PX: number;
+  RIGHT_PADDING_PX: number;
+  isSameDay: (date1: Date, date2: Date) => boolean;
+}) => {
+  const [{ isDragging }, drag] = useDrag(() => ({
+    type: ItemTypes.EVENT,
+    item: {
+      type: ItemTypes.EVENT,
+      event: event,
+      sourceDate: new Date(day),
+      sourceHour: startHour,
+    },
+    collect: (monitor) => ({
+      isDragging: !!monitor.isDragging(),
+    }),
+    canDrag: !event.generated,
+  }));
+
+  let displayText = event.title;
+  let top: number, height: number;
+
+  if (isMultiDay) {
+    const startDate = new Date(event.start);
+    const endDate = new Date(event.end);
+
+    if (isSameDay(startDate, day)) {
+      top = startHour * HOUR_HEIGHT_PX;
+      height = duration * HOUR_HEIGHT_PX;
+      displayText = `${formatTime(startDate)} - ${event.title}`;
+    } else if (isSameDay(endDate, day)) {
+      top = 0;
+      height = endHour * HOUR_HEIGHT_PX;
+      displayText = `${event.title} - ${formatTime(endDate)}`;
+    } else {
+      top = 0;
+      height = HOUR_HEIGHT_PX * 24;
+      displayText = event.title;
+    }
+  } else {
+    top = startHour * HOUR_HEIGHT_PX;
+    height = duration * HOUR_HEIGHT_PX;
+    displayText = `${formatTime(event.start)} - ${event.title}`;
+  }
+
+  return (
+    <div
+      ref={(node) => {
+        drag(node);
+      }}
+      className={cn(
+        'absolute p-1 rounded-md overflow-hidden border border-white/20 cursor-move',
+        color,
+        isDragging ? 'opacity-50' : '',
+      )}
+      style={{
+        top: `${top}px`,
+        height: `${height}px`,
+        left: 0,
+        width: `calc(100% - ${RIGHT_PADDING_PX}px)`,
+        zIndex: isDragging ? 100 : zIndex,
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (handleEventClick) handleEventClick(event);
+      }}
+    >
+      <div className="text-xs text-white truncate">{displayText}</div>
+    </div>
+  );
+};
+
+// Composant pour les cellules horaires du calendrier qui peuvent recevoir des événements
+const DroppableHourCell = ({
+  day,
+  hour,
+  height,
+  children,
+  handleDateClick,
+  handleEventMove,
+  getEventsForDay,
+  isCurrentDay,
+}: {
+  day: Date;
+  hour: number;
+  height: number;
+  children?: React.ReactNode;
+  handleDateClick: (day: Date) => void;
+  handleEventMove?: (event: FrontEndEvent, targetDate: Date) => void;
+  getEventsForDay: (day: Date) => FrontEndEvent[];
+  isCurrentDay: boolean;
+}) => {
+  // Fonction pour vérifier si deux événements sont en conflit (chevauchement d'heures)
+  const checkEventConflict = (
+    event1: FrontEndEvent,
+    event2: FrontEndEvent,
+  ): boolean => {
+    const start1 = new Date(event1.start);
+    const end1 = new Date(event1.end);
+    const start2 = new Date(event2.start);
+    const end2 = new Date(event2.end);
+
+    // Vérifier si les événements se chevauchent
+    return (
+      (start1 <= start2 && end1 > start2) ||
+      (start1 < end2 && end1 >= end2) ||
+      (start2 <= start1 && end2 > start1) ||
+      (start2 < end1 && end2 >= end1)
+    );
+  };
+
+  const [{ isOver, canDrop }, drop] = useDrop(
+    () => ({
+      accept: ItemTypes.EVENT,
+      canDrop: (item: DragItem) => {
+        // Calculer la nouvelle heure de début et de fin basée sur la cellule cible
+        const sourceDate = new Date(item.sourceDate);
+        sourceDate.setHours(
+          Math.floor(item.sourceHour),
+          Math.round((item.sourceHour % 1) * 60),
+          0,
+          0,
+        );
+
+        const targetDate = new Date(day);
+        targetDate.setHours(hour, 0, 0, 0);
+
+        const minutesDiff = differenceInMinutes(targetDate, sourceDate);
+
+        const eventStart = new Date(item.event.start);
+        const eventEnd = new Date(item.event.end);
+
+        const newStart = addMinutes(eventStart, minutesDiff);
+        const newEnd = addMinutes(eventEnd, minutesDiff);
+
+        // Créer un nouvel événement potentiel avec les heures mises à jour
+        const potentialNewEvent = {
+          ...item.event,
+          start: newStart,
+          end: newEnd,
+        };
+
+        // Vérifier les conflits avec les événements existants
+        const existingEvents = getEventsForDay(day);
+
+        const relevantEvents = existingEvents.filter(
+          (e) => e.id !== item.event.id,
+        );
+
+        for (const existingEvent of relevantEvents) {
+          if (checkEventConflict(potentialNewEvent, existingEvent)) {
+            console.log(
+              "Conflit détecté avec l'événement:",
+              existingEvent.title,
+            );
+            return false;
+          }
+        }
+
+        return true;
+      },
+      drop: (item: DragItem) => {
+        if (handleEventMove) {
+          // Créer une nouvelle date cible qui conserve l'heure originale de l'événement
+          const originalEventStart = new Date(item.event.start);
+          const originalEventEnd = new Date(item.event.end);
+
+          // Calculer la différence en jours entre la date source et la date cible
+          const sourceDate = new Date(item.sourceDate);
+          sourceDate.setHours(0, 0, 0, 0); // Minuit pour comparer seulement les jours
+
+          const targetDayDate = new Date(day);
+          targetDayDate.setHours(0, 0, 0, 0); // Minuit pour comparer seulement les jours
+
+          // Nombre de jours de différence
+          const daysDiff = Math.round(
+            (targetDayDate.getTime() - sourceDate.getTime()) /
+              (24 * 60 * 60 * 1000),
+          );
+
+          // Créer de nouvelles dates en préservant l'heure originale mais en changeant le jour
+          const newStartDate = new Date(originalEventStart);
+          newStartDate.setDate(newStartDate.getDate() + daysDiff);
+
+          const newEndDate = new Date(originalEventEnd);
+          newEndDate.setDate(newEndDate.getDate() + daysDiff);
+
+          // Créer une copie de l'événement avec les nouvelles dates
+          const updatedEvent = { ...item.event };
+          updatedEvent.start = newStartDate;
+          updatedEvent.end = newEndDate;
+
+          handleEventMove(updatedEvent, targetDayDate);
+        }
+      },
+      collect: (monitor) => ({
+        isOver: !!monitor.isOver(),
+        canDrop: !!monitor.canDrop(),
+      }),
+    }),
+    [day, hour, handleEventMove, getEventsForDay],
+  );
+
+  return (
+    <div
+      ref={(node) => {
+        drop(node);
+      }}
+      className={cn(
+        'border-b border-muted-foreground/20 relative',
+        isOver && !canDrop ? 'bg-red-100/30 dark:bg-red-900/20' : '',
+        isOver && canDrop ? 'bg-blue-100/30 dark:bg-blue-900/20' : '',
+        isCurrentDay && 'bg-accent/10',
+      )}
+      style={{ height: `${height}px` }}
+      onClick={() => {
+        const clickedDate = new Date(day);
+        clickedDate.setHours(hour, 0, 0, 0);
+        handleDateClick(clickedDate);
+      }}
+    >
+      {children}
+    </div>
+  );
+};
 
 export function CalendarWeekView({
   currentWeek,
@@ -23,6 +296,7 @@ export function CalendarWeekView({
   handleDateClick,
   handleEventClick,
   handleTaskClick,
+  handleEventMove,
 }: CalendarWeekViewProps) {
   const WEEK_START_DAY = 0;
   const WEEK_LENGTH = 7;
@@ -239,80 +513,24 @@ export function CalendarWeekView({
             const color = event.color || 'bg-blue-500';
             const zIndex = 30 - index;
 
-            if (isMultiDay) {
-              const startDate = new Date(event.start);
-              const endDate = new Date(event.end);
-              let displayText = event.title;
-              let top: number, height: number;
-
-              if (isSameDay(startDate, day)) {
-                top = startHour * HOUR_HEIGHT_PX;
-                height = duration * HOUR_HEIGHT_PX;
-                displayText = `${formatTime(startDate)} - ${event.title}`;
-              } else if (isSameDay(endDate, day)) {
-                top = 0;
-                height = endHour * HOUR_HEIGHT_PX;
-                displayText = `${event.title} - ${formatTime(endDate)}`;
-              } else {
-                top = 0;
-                height = HOUR_HEIGHT_PX * HOURS_IN_DAY;
-                displayText = event.title;
-              }
-
-              eventElements.push(
-                <div
-                  key={event.id}
-                  className={cn(
-                    'absolute p-1 rounded-md overflow-hidden border border-white/20 cursor-pointer',
-                    color,
-                  )}
-                  style={{
-                    top: `${top}px`,
-                    height: `${height}px`,
-                    left: 0,
-                    width: `calc(100% - ${RIGHT_PADDING_PX}px)`,
-                    zIndex: zIndex,
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (handleEventClick) handleEventClick(event);
-                  }}
-                >
-                  <div className="text-xs text-white truncate">
-                    {displayText}
-                  </div>
-                </div>,
-              );
-            } else {
-              // Single-day event
-              const top = startHour * HOUR_HEIGHT_PX;
-              const height = duration * HOUR_HEIGHT_PX;
-
-              eventElements.push(
-                <div
-                  key={event.id}
-                  className={cn(
-                    'absolute p-1 rounded-md overflow-hidden border border-white/20 cursor-pointer',
-                    color,
-                  )}
-                  style={{
-                    top: `${top}px`,
-                    height: `${height}px`,
-                    left: 0,
-                    width: `calc(100% - ${RIGHT_PADDING_PX}px)`,
-                    zIndex: zIndex,
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (handleEventClick) handleEventClick(event);
-                  }}
-                >
-                  <div className="text-xs text-white truncate">
-                    {formatTime(event.start)} - {event.title}
-                  </div>
-                </div>,
-              );
-            }
+            eventElements.push(
+              <DraggableEvent
+                key={event.id}
+                event={event}
+                day={day}
+                startHour={startHour}
+                endHour={endHour}
+                duration={duration}
+                isMultiDay={isMultiDay}
+                color={color}
+                zIndex={zIndex}
+                formatTime={formatTime}
+                handleEventClick={handleEventClick}
+                HOUR_HEIGHT_PX={HOUR_HEIGHT_PX}
+                RIGHT_PADDING_PX={RIGHT_PADDING_PX}
+                isSameDay={isSameDay}
+              />,
+            );
           } catch (error) {
             console.error('Error rendering event:', error);
           }
@@ -326,83 +544,26 @@ export function CalendarWeekView({
   };
 
   return (
-    <div className="flex-1 h-[calc(100vh-145px)] overflow-scroll mt-4">
-      <div className="relative h-full mx-auto shadow-sm max-w-7xl bg-card">
-        {/* Header with days of the week */}
-        <div className="sticky top-0 z-30 flex border border-b bg-card">
-          <div
-            className={`w-${TIME_COLUMN_WIDTH} border-r min-w-${TIME_COLUMN_WIDTH}`}
-          />
-          {weekDays.map((day, index) => {
-            let dayName = '';
-            let dayNumber = '';
+    <DndProvider backend={HTML5Backend}>
+      <div className="flex-1 h-[calc(100vh-145px)] overflow-scroll mt-4">
+        <div className="relative h-full mx-auto shadow-sm max-w-7xl bg-card">
+          {/* Header with days of the week */}
+          <div className="sticky top-0 z-30 flex border border-b bg-card">
+            <div
+              className={`w-${TIME_COLUMN_WIDTH} border-r min-w-${TIME_COLUMN_WIDTH}`}
+            />
+            {weekDays.map((day, index) => {
+              let dayName = '';
+              let dayNumber = '';
 
-            try {
-              dayName = format(day, 'EEE');
-              dayNumber = format(day, 'd');
-            } catch (e) {
-              dayName = '---';
-              dayNumber = '--';
-            }
+              try {
+                dayName = format(day, 'EEE');
+                dayNumber = format(day, 'd');
+              } catch (e) {
+                dayName = '---';
+                dayNumber = '--';
+              }
 
-            let isCurrentDay = false;
-            try {
-              isCurrentDay = isToday(day);
-            } catch (e) {
-              isCurrentDay = false;
-            }
-
-            return (
-              <div
-                key={index}
-                className={cn(
-                  'flex-1 p-2 text-center border-r cursor-pointer hover:bg-accent/10 transition-colors',
-                  isCurrentDay && 'bg-accent/20',
-                )}
-                onClick={() => handleDateClick(day)}
-              >
-                <div className="text-sm font-medium">{dayName}</div>
-                <div
-                  className={cn(
-                    `inline-flex items-center justify-center w-${DAY_CIRCLE_SIZE} h-${DAY_CIRCLE_SIZE} text-sm rounded-full`,
-                    isCurrentDay && 'bg-primary text-primary-foreground',
-                  )}
-                >
-                  {dayNumber}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Main grid with hours and events */}
-        <div
-          className={`relative flex h-[calc(100%-${HEADER_HEIGHT_PX}px)] overflow-y-auto border`}
-        >
-          {/* Time labels column */}
-          <div
-            className={`sticky left-0 z-20 bg-card border-r border-border`}
-            style={{
-              width: `${TIME_COLUMN_WIDTH}px`,
-              minWidth: `${TIME_COLUMN_WIDTH}px`,
-            }}
-          >
-            {hours.map((hour) => (
-              <div
-                key={hour}
-                className="flex items-center justify-end border-b"
-                style={{ height: `${HOUR_HEIGHT_PX}px` }}
-              >
-                <div className="px-3 text-xs font-medium text-muted-foreground">
-                  {formatHour(hour)}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Days columns with events */}
-          <div ref={containerRef} className="relative flex flex-1 min-w-0">
-            {weekDays.map((day, dayIndex) => {
               let isCurrentDay = false;
               try {
                 isCurrentDay = isToday(day);
@@ -412,67 +573,131 @@ export function CalendarWeekView({
 
               return (
                 <div
-                  key={dayIndex}
+                  key={index}
                   className={cn(
-                    'relative flex-1 min-w-0 border-r',
-                    isCurrentDay && 'bg-accent/10',
+                    'flex-1 p-2 text-center border-r cursor-pointer hover:bg-accent/10 transition-colors',
+                    isCurrentDay && 'bg-accent/20',
                   )}
+                  onClick={() => handleDateClick(day)}
                 >
-                  {/* Hour grid lines */}
-                  {hours.map((hour) => (
-                    <div
-                      key={hour}
-                      className="border-b border-muted-foreground/20"
-                      style={{ height: `${HOUR_HEIGHT_PX}px` }}
-                    />
-                  ))}
-
-                  {/* Current time indicator */}
-                  {isCurrentDay && (
-                    <div
-                      className="absolute left-0 right-0 z-40 flex items-center pointer-events-none"
-                      style={{ top: `${currentTimeIndicatorTop}px` }}
-                    >
-                      <div className="w-2 h-2 rounded-full bg-primary ml-[-4px]" />
-                      <div className="flex-1 h-[2px] bg-primary" />
-                    </div>
-                  )}
-
-                  {/* Tasks for this day */}
-                  <div className="absolute top-0 right-0 z-10 p-1 space-y-1 max-w-[90%]">
-                    {(() => {
-                      try {
-                        return getTasksForDay(day).map((task) => (
-                          <div
-                            key={task.id}
-                            className={cn(
-                              'rounded px-1.5 py-0.5 text-xs font-medium text-white truncate cursor-pointer',
-                              task.color,
-                              task.completed && 'opacity-50',
-                            )}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (handleTaskClick) handleTaskClick(task);
-                            }}
-                          >
-                            {task.title}
-                          </div>
-                        ));
-                      } catch (error) {
-                        console.error('Error rendering tasks:', error);
-                        return null;
-                      }
-                    })()}
+                  <div className="text-sm font-medium">{dayName}</div>
+                  <div
+                    className={cn(
+                      `inline-flex items-center justify-center w-${DAY_CIRCLE_SIZE} h-${DAY_CIRCLE_SIZE} text-sm rounded-full`,
+                      isCurrentDay && 'bg-primary text-primary-foreground',
+                    )}
+                  >
+                    {dayNumber}
                   </div>
-
-                  {/* Events for this day */}
-                  {renderEventsForDay(day, dayIndex)}
                 </div>
               );
             })}
           </div>
+
+          {/* Main grid with hours and events */}
+          <div
+            className={`relative flex h-[calc(100%-${HEADER_HEIGHT_PX}px)] overflow-y-auto border`}
+          >
+            {/* Time labels column */}
+            <div
+              className={`sticky left-0 z-20 bg-card border-r border-border`}
+              style={{
+                width: `${TIME_COLUMN_WIDTH}px`,
+                minWidth: `${TIME_COLUMN_WIDTH}px`,
+              }}
+            >
+              {hours.map((hour) => (
+                <div
+                  key={hour}
+                  className="flex items-center justify-end border-b"
+                  style={{ height: `${HOUR_HEIGHT_PX}px` }}
+                >
+                  <div className="px-3 text-xs font-medium text-muted-foreground">
+                    {formatHour(hour)}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Days columns with events */}
+            <div ref={containerRef} className="relative flex flex-1 min-w-0">
+              {weekDays.map((day, dayIndex) => {
+                let isCurrentDay = false;
+                try {
+                  isCurrentDay = isToday(day);
+                } catch (e) {
+                  isCurrentDay = false;
+                }
+
+                return (
+                  <div
+                    key={dayIndex}
+                    className={cn(
+                      'relative flex-1 min-w-0 border-r',
+                      isCurrentDay && 'bg-accent/10',
+                    )}
+                  >
+                    {/* Hour grid lines */}
+                    {hours.map((hour) => (
+                      <DroppableHourCell
+                        key={hour}
+                        day={day}
+                        hour={hour}
+                        height={HOUR_HEIGHT_PX}
+                        handleDateClick={handleDateClick}
+                        handleEventMove={handleEventMove}
+                        getEventsForDay={getEventsForDay}
+                        isCurrentDay={isCurrentDay}
+                      />
+                    ))}
+
+                    {/* Current time indicator */}
+                    {isCurrentDay && (
+                      <div
+                        className="absolute left-0 right-0 z-40 flex items-center pointer-events-none"
+                        style={{ top: `${currentTimeIndicatorTop}px` }}
+                      >
+                        <div className="w-2 h-2 rounded-full bg-primary ml-[-4px]" />
+                        <div className="flex-1 h-[2px] bg-primary" />
+                      </div>
+                    )}
+
+                    {/* Tasks for this day */}
+                    <div className="absolute top-0 right-0 z-10 p-1 space-y-1 max-w-[90%]">
+                      {(() => {
+                        try {
+                          return getTasksForDay(day).map((task) => (
+                            <div
+                              key={task.id}
+                              className={cn(
+                                'rounded px-1.5 py-0.5 text-xs font-medium text-white truncate cursor-pointer',
+                                task.color,
+                                task.completed && 'opacity-50',
+                              )}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (handleTaskClick) handleTaskClick(task);
+                              }}
+                            >
+                              {task.title}
+                            </div>
+                          ));
+                        } catch (error) {
+                          console.error('Error rendering tasks:', error);
+                          return null;
+                        }
+                      })()}
+                    </div>
+
+                    {/* Events for this day */}
+                    {renderEventsForDay(day, dayIndex)}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+    </DndProvider>
   );
 }

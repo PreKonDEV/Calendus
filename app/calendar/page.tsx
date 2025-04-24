@@ -721,15 +721,45 @@ export default function CalendarPage() {
     };
   }, [currentView, dayDetailOpen, taskDetailOpen]);
 
+  // Ajout de la fonction pour gérer le déplacement d'un événement
+  const handleEventMove = async (
+    movedEvent: FrontEndEvent,
+    targetDate: Date,
+  ) => {
+    setLoading(true);
+    try {
+      // Appeler l'API pour mettre à jour l'événement
+      const response = await triggerEventUpdate({
+        FrontEndEvent: movedEvent,
+        calendarId: currentCalendarId,
+      });
+      console.log('Event moved successfully:', response);
+      setEvents(response.events);
+      toast({
+        title: 'Event Moved',
+        description: `"${movedEvent.title}" moved to ${format(targetDate, 'MMM d, yyyy')}`,
+      });
+    } catch (error) {
+      console.error('Error moving event:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to move event',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleEventClick = (event: FrontEndEvent) => {
     // Check if this is a generated event using the generated flag directly
     if (!event.generated) {
-      // For regular events, open the edit form
+      // Pour regular events, open the edit form
       setSelectedEvent(event);
       setEventFormOpen(true);
       setDayDetailOpen(false);
     } else {
-      // For generated events, just show info without opening the edit form
+      // Pour generated events, just show info without opening the edit form
       setDayDetailOpen(true);
       setSelectedDate(new Date(event.start));
     }
@@ -998,6 +1028,7 @@ export default function CalendarPage() {
                   getTasksForDay={getTasksForDay}
                   handleDateClick={handleDateClick}
                   handleEventClick={handleEventClick}
+                  handleEventMove={handleEventMove}
                 />
               )}
               {currentView === 'week' && (
@@ -1009,6 +1040,7 @@ export default function CalendarPage() {
                   handleDateClick={handleDateClick}
                   handleEventClick={handleEventClick}
                   handleTaskClick={handleTaskClick}
+                  handleEventMove={handleEventMove}
                 />
               )}
               {currentView === 'day' && (
