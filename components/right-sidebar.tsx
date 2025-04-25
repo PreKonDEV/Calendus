@@ -51,6 +51,15 @@ interface ToolCall {
   args: Record<string, any>;
 }
 
+interface ExtractedRuleInfo {
+  name: string;
+  description?: string;
+  maxEventsPerDay: number;
+  minGapBetweenEvents: number;
+  maxConsecutiveHours: number;
+  maxHoursPerWeek: number;
+}
+
 interface RightSidebarProps {
   children: React.ReactNode;
   tasks: FrontEndTask[];
@@ -138,7 +147,7 @@ export function RightSidebar({
     onFinish: async (message) => {
       // Vérifier si le message de l'IA contient des informations d'événement
       if (
-        message.content.includes('**Événement :**') ||
+        message.content.includes('**Titre :**') ||
         message.content.includes('**Date :**') ||
         message.content.includes('**Heure :**')
       ) {
@@ -150,6 +159,22 @@ export function RightSidebar({
         } catch (error) {
           console.error(
             "Erreur lors de l'extraction des informations d'événement:",
+            error,
+          );
+        }
+      }
+      if (
+        message.content.includes('**Règle :**') ||
+        message.content.includes('**MaxEventsPerDay :**')
+      ) {
+        try {
+          const ruleInfo = extractRuleInfoFromAIResponse(message.content);
+          if (ruleInfo) {
+            await createRuleWithAPI(ruleInfo);
+          }
+        } catch (error) {
+          console.error(
+            "Erreur lors de l'extraction des informations de règle:",
             error,
           );
         }
@@ -315,14 +340,44 @@ export function RightSidebar({
 
     // Essayer de déterminer une couleur en fonction du contexte
     let color = 'bg-blue-500';
-    if (text.match(/travail|réunion|meeting|projet/i)) color = 'bg-blue-500';
-    if (text.match(/déjeuner|dîner|repas|café|restaurant/i))
+    if (
+      title.toLowerCase().includes('réunion') ||
+      title.toLowerCase().includes('meeting')
+    )
+      color = 'bg-blue-500';
+    if (
+      title.toLowerCase().includes('repas') ||
+      title.toLowerCase().includes('déjeuner') ||
+      title.toLowerCase().includes('dîner')
+    )
       color = 'bg-yellow-500';
     if (text.match(/médecin|santé|sport|gym|entraînement/i))
       color = 'bg-green-500';
-    if (text.match(/urgent|important/i)) color = 'bg-red-500';
-    if (text.match(/cours|étude|formation|école/i)) color = 'bg-indigo-500';
-    if (text.match(/famille|ami|social/i)) color = 'bg-purple-500';
+    if (
+      title.toLowerCase().includes('urgent') ||
+      title.toLowerCase().includes('important')
+    )
+      color = 'bg-red-500';
+    if (
+      title.toLowerCase().includes('cours') ||
+      title.toLowerCase().includes('formation')
+    )
+      color = 'bg-indigo-500';
+    if (
+      title.toLowerCase().includes('famille') ||
+      title.toLowerCase().includes('ami')
+    )
+      color = 'bg-purple-500';
+    if (
+      title.toLowerCase().includes('rendez-vous') ||
+      title.toLowerCase().includes('appointment')
+    )
+      color = 'bg-purple-500';
+    if (
+      title.toLowerCase().includes('présentation') ||
+      title.toLowerCase().includes('presentation')
+    )
+      color = 'bg-pink-500';
 
     // Description par défaut
     const description = `Événement créé automatiquement via le Chat AI à partir de: "${text}"`;
@@ -479,6 +534,16 @@ export function RightSidebar({
       title.toLowerCase().includes('ami')
     )
       color = 'bg-purple-500';
+    if (
+      title.toLowerCase().includes('rendez-vous') ||
+      title.toLowerCase().includes('appointment')
+    )
+      color = 'bg-purple-500';
+    if (
+      title.toLowerCase().includes('présentation') ||
+      title.toLowerCase().includes('presentation')
+    )
+      color = 'bg-pink-500';
 
     return {
       title,
@@ -489,6 +554,113 @@ export function RightSidebar({
       location,
       color,
     };
+  };
+
+  // Fonction pour extraire les informations de règle à partir de la réponse de l'IA
+  const extractRuleInfoFromAIResponse = (
+    aiResponse: string,
+  ): ExtractedRuleInfo | null => {
+    // Expression régulière pour extraire les informations structurées
+    const nameRegex = /\*\*Règle :\*\*\s*([^\n]+)/i;
+    const descriptionRegex = /\*\*Description :\*\*\s*([^\n]+)/i;
+    const maxEventsPerDayRegex = /\*\*MaxEventsPerDay :\*\*\s*(\d+)/i;
+    const minGapBetweenEventsRegex = /\*\*MinGapBetweenEvents :\*\*\s*(\d+)/i;
+    const maxConsecutiveHoursRegex = /\*\*MaxConsecutiveHours :\*\*\s*(\d+)/i;
+    const maxHoursPerWeekRegex = /\*\*MaxHoursPerWeek :\*\*\s*(\d+)/i;
+
+    const nameMatch = aiResponse.match(nameRegex);
+    const descriptionMatch = aiResponse.match(descriptionRegex);
+    const maxEventsPerDayMatch = aiResponse.match(maxEventsPerDayRegex);
+    const minGapBetweenEventsMatch = aiResponse.match(minGapBetweenEventsRegex);
+    const maxConsecutiveHoursMatch = aiResponse.match(maxConsecutiveHoursRegex);
+    const maxHoursPerWeekMatch = aiResponse.match(maxHoursPerWeekRegex);
+
+    if (!nameMatch) {
+      return null;
+    }
+
+    // Extraire les valeurs
+    const name = nameMatch[1].trim();
+    const description = descriptionMatch ? descriptionMatch[1].trim() : undefined;
+    const maxEventsPerDay = maxEventsPerDayMatch 
+      ? parseInt(maxEventsPerDayMatch[1]) 
+      : 0;
+    const minGapBetweenEvents = minGapBetweenEventsMatch 
+      ? parseInt(minGapBetweenEventsMatch[1]) 
+      : 0;
+    const maxConsecutiveHours = maxConsecutiveHoursMatch 
+      ? parseInt(maxConsecutiveHoursMatch[1]) 
+      : 0;
+    const maxHoursPerWeek = maxHoursPerWeekMatch 
+      ? parseInt(maxHoursPerWeekMatch[1]) 
+      : 0;
+
+    return {
+      name,
+      description,
+      maxEventsPerDay,
+      minGapBetweenEvents,
+      maxConsecutiveHours,
+      maxHoursPerWeek
+    };
+  };
+
+  // Fonction pour créer une règle en utilisant l'API
+  const createRuleWithAPI = async (
+    ruleInfo: ExtractedRuleInfo,
+  ): Promise<boolean> => {
+    try {
+      setProcessingEvent(true);
+
+      // Préparer les données pour l'API
+      const ruleData = {
+        name: ruleInfo.name,
+        description: ruleInfo.description || "",
+        maxEventsPerDay: ruleInfo.maxEventsPerDay,
+        minGapBetweenEvents: ruleInfo.minGapBetweenEvents,
+        maxConsecutiveHours: ruleInfo.maxConsecutiveHours,
+        maxHoursPerWeek: ruleInfo.maxHoursPerWeek,
+        timeBlocks: [] // Valeur par défaut vide
+      };
+
+      // Envoyer les données à l'API
+      const response = await fetch('/api/rules/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(ruleData),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(`API error: ${errorData.error || response.statusText}`);
+      }
+
+      // Rafraîchir la liste des règles
+      fetchRuleSets();
+
+      // Afficher une notification
+      toast({
+        title: "Règle créée",
+        description: `La règle "${ruleInfo.name}" a été créée avec succès.`,
+      });
+
+      return true;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue';
+      console.error(`Error creating rule: ${errorMessage}`);
+      
+      toast({
+        title: "Erreur",
+        description: `Impossible de créer la règle: ${errorMessage}`,
+        variant: "destructive",
+      });
+      
+      return false;
+    } finally {
+      setProcessingEvent(false);
+    }
   };
 
   // Fonction pour créer un événement en utilisant les tool calls
