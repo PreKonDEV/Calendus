@@ -885,7 +885,10 @@ export default function CalendarPage() {
         onGenerateComplete={() => refreshCalendarData(currentCalendarId)}
       />
 
-      <RightSidebar tasks={tasks}>
+      <RightSidebar 
+        tasks={tasks}
+        onEventCreated={() => refreshCalendarData(currentCalendarId)}
+      >
         <main className="flex flex-col flex-1 h-screen overflow-hidden">
           <div className="flex flex-col h-full">
             {/* Calendar Header */}

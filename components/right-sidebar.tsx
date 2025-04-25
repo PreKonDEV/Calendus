@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { useChat } from '@ai-sdk/react';
 import { Input } from '@/components/ui/input';
+import { SendHorizontal, Loader2, Calendar } from 'lucide-react';
 
 import {
   Sheet,
@@ -13,19 +14,46 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { ChevronLeft, ChevronRight, Plus, Trash2, Edit } from 'lucide-react';
-import { FrontEndTask } from '@/types/calendus-type';
+import { FrontEndEvent, FrontEndTask, FrontEndEventColor } from '@/types/calendus-type';
 import { RulesModal } from '@/components/regles/rules-modal';
 import { cn } from '@/lib/utils';
 import { RuleSet } from '@/types/rules';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { format } from 'date-fns';
+import { format, parse, isValid, addHours } from 'date-fns';
+import { fr } from 'date-fns/locale';
+import { useToast } from '@/components/ui/use-toast';
+
+// Interface pour la payload de création d'événement
+interface RequestAddEventPayload {
+  FrontEndEvent: FrontEndEvent;
+  calendarId?: string;
+}
+
+// Interface pour les informations extraites du texte
+interface ExtractedEventInfo {
+  title: string;
+  date?: Date;
+  startTime?: Date;
+  endTime?: Date;
+  description?: string;
+  location?: string;
+  color?: string;
+}
+
+// Interface pour les tool calls
+interface ToolCall {
+  type: string;
+  name: string;
+  args: Record<string, any>;
+}
 
 interface RightSidebarProps {
   children: React.ReactNode;
   tasks: FrontEndTask[];
+  onEventCreated?: () => void;
 }
 
-export function RightSidebar({ children, tasks }: RightSidebarProps) {
+export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [showRulesModal, setShowRulesModal] = useState(false);
   const [showRules, setShowRules] = useState(true);
@@ -33,6 +61,14 @@ export function RightSidebar({ children, tasks }: RightSidebarProps) {
   const [ruleSets, setRuleSets] = useState<RuleSet[]>([]);
   const [selectedRuleSet, setSelectedRuleSet] = useState<RuleSet | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [processingEvent, setProcessingEvent] = useState(false);
+  const { toast } = useToast();
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   useEffect(() => {
     fetchRuleSets();
@@ -81,11 +117,59 @@ export function RightSidebar({ children, tasks }: RightSidebarProps) {
     setIsOpen(false);
   };
 
-  // Chat logic
-
-  const { messages, input, handleInputChange, handleSubmit } = useChat({
-    key: process.env.OPENAI_API_KEY || '',
+  // Chat logic avec Mistral
+  const { messages, input, handleInputChange, handleSubmit, isLoading: isChatLoading } = useChat({
+    api: '/api/chat',
+    id: 'mistral-chat',
+    onFinish: async (message) => {
+      // Vérifier si le message de l'IA contient des informations d'événement
+      if (message.content.includes("**Événement :**") || 
+          message.content.includes("**Date :**") || 
+          message.content.includes("**Heure :**")) {
+        try {
+          const eventInfo = extractEventInfoFromAIResponse(message.content);
+          if (eventInfo) {
+            await createEventWithToolCall(eventInfo);
+          }
+        } catch (error) {
+          console.error("Erreur lors de l'extraction des informations d'événement:", error);
+        }
+      }
+    }
   });
+
+  const handleChatSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (input.trim()) {
+      // Analyser l'entrée pour voir si c'est une demande de création d'événement
+      const userInput = input.trim();
+      
+      // Si le texte contient des indices de création d'événement
+      const eventKeywords = /crée|ajoute|planifie|programme|organise|nouveau|nouvel|rendez[- ]vous|réunion|événement/i;
+      
+      if (eventKeywords.test(userInput)) {
+        try {
+          // Extraire les informations de l'événement de l'entrée utilisateur
+          const eventInfo = extractEventInfo(userInput);
+          
+          // Soumettre le message au chat avant de créer l'événement
+          await handleSubmit(e);
+          
+        } catch (error) {
+          console.error("Erreur lors du traitement de l'événement:", error);
+          await handleSubmit(e);
+        }
+      } else {
+        await handleSubmit(e);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (showChat && messages.length > 0) {
+      scrollToBottom();
+    }
+  }, [messages, showChat]);
 
   // Generate logic
   const [showGenerateModal, setShowGenerateModal] = useState(false);
@@ -106,6 +190,341 @@ export function RightSidebar({ children, tasks }: RightSidebarProps) {
     }
   };
 
+  // Fonction pour obtenir une couleur
+  const getRandomEventColor = (): FrontEndEventColor => {
+    const colors: FrontEndEventColor[] = [
+      'bg-blue-500',
+      'bg-red-500',
+      'bg-green-500',
+      'bg-yellow-500',
+      'bg-indigo-500',
+      'bg-purple-500',
+      'bg-pink-500',
+    ];
+    
+    return colors[Math.floor(Math.random() * colors.length)];
+  };
+
+  // Fonction pour extraire les informations d'événement à partir du texte
+  const extractEventInfo = (text: string): ExtractedEventInfo => {
+
+    const actionVerbs = /^(crée|ajoute|planifie|programme|organise|nouveau|nouvel|créer|ajouter|planifier|programmer|organiser)(\s+l['e]|\s+un|\s+une|\s+le|\s+la|\s+)?\s*/i;
+    const cleanedText = text.replace(actionVerbs, '');
+    
+    const titleRegex = /^([^,;:]+?)(?=\s+(?:le|à|au|pour|du|en|demain|aujourd'hui|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)|$)/i;
+    const titleMatch = cleanedText.match(titleRegex);
+    const title = titleMatch ? titleMatch[0].trim() : "Nouvel événement";
+
+    const dateRegex = /(?:le|pour|du)\s+(\d{1,2}(?:er)?\s+(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)|(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?:\s+\d{1,2}(?:er)?)?(?:\s+(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre))?)/i;
+    const dateMatch = text.match(dateRegex);
+    
+    const specialDateRegex = /(aujourd'hui|demain)/i;
+    const specialDateMatch = text.match(specialDateRegex);
+
+    const timeRegex = /(?:à|de)\s+(\d{1,2})[h:]?(\d{0,2})(?:\s*(?:à|jusqu'à|jusqu'à|au|->|-)?\s*(\d{1,2})[h:]?(\d{0,2}))?/i;
+    const timeMatch = text.match(timeRegex);
+    
+    let date: Date | undefined = undefined;
+    let startTime: Date | undefined = undefined;
+    let endTime: Date | undefined = undefined;
+
+    if (specialDateMatch) {
+      date = new Date();
+      if (specialDateMatch[0].toLowerCase() === 'demain') {
+        date.setDate(date.getDate() + 1);
+      }
+    }
+    else if (dateMatch) {
+      try {
+        const dateText = dateMatch[1].replace(/(\d{1,2})(?:er)/, '$1');
+        const possibleFormats = [
+          "d MMMM", "EEEE d", "EEEE d MMMM", "d", "EEEE"
+        ];
+        
+        for (const fmt of possibleFormats) {
+          try {
+            const parsedDate = parse(dateText, fmt, new Date(), { locale: fr });
+            if (isValid(parsedDate)) {
+              date = parsedDate;
+              break;
+            }
+          } catch (e) {
+          }
+        }
+      } catch (e) {
+        console.error("Erreur lors du parsing de la date:", e);
+      }
+    }
+
+    // Traitement des heures
+    if (timeMatch) {
+      const hour1 = parseInt(timeMatch[1]);
+      const minute1 = timeMatch[2] ? parseInt(timeMatch[2]) : 0;
+      
+      const baseDate = date || new Date();
+      startTime = new Date(baseDate);
+      startTime.setHours(hour1, minute1, 0, 0);
+      
+      if (timeMatch[3]) {
+        const hour2 = parseInt(timeMatch[3]);
+        const minute2 = timeMatch[4] ? parseInt(timeMatch[4]) : 0;
+        endTime = new Date(baseDate);
+        endTime.setHours(hour2, minute2, 0, 0);
+      } else {
+        // Par défaut, durée d'une heure
+        endTime = new Date(startTime);
+        endTime.setHours(endTime.getHours() + 1);
+      }
+    } else if (date) {
+      // Si on a une date mais pas d'heure, définir des heures par défaut
+      startTime = new Date(date);
+      startTime.setHours(9, 0, 0, 0);
+      endTime = new Date(date);
+      endTime.setHours(10, 0, 0, 0);
+    }
+
+    // Recherche de lieu
+    const locationRegex = /(?:à|au|en)\s+([^,;.]+?)(?=\s+(?:le|à|pour|du|en|avec)|$|\.|,|;)/i;
+    const locationMatch = text.match(locationRegex);
+    const location = locationMatch ? locationMatch[1].trim() : undefined;
+
+    // Essayer de déterminer une couleur en fonction du contexte
+    let color = 'bg-blue-500';
+    if (text.match(/travail|réunion|meeting|projet/i)) color = 'bg-blue-500';
+    if (text.match(/déjeuner|dîner|repas|café|restaurant/i)) color = 'bg-yellow-500';
+    if (text.match(/médecin|santé|sport|gym|entraînement/i)) color = 'bg-green-500';
+    if (text.match(/urgent|important/i)) color = 'bg-red-500';
+    if (text.match(/cours|étude|formation|école/i)) color = 'bg-indigo-500';
+    if (text.match(/famille|ami|social/i)) color = 'bg-purple-500';
+    
+    // Description par défaut
+    const description = `Événement créé automatiquement via le Chat AI à partir de: "${text}"`;
+
+    return {
+      title,
+      date,
+      startTime,
+      endTime,
+      description,
+      location,
+      color: color  // Correction ici: utilisation explicite de la variable color
+    };
+  };
+
+  // Fonction pour extraire les informations d'événement à partir de la réponse de l'IA
+  const extractEventInfoFromAIResponse = (aiResponse: string): ExtractedEventInfo | null => {
+    // Expression régulière pour extraire les informations structurées
+    const titleRegex = /\*\*(?:Événement|Titre) :\*\*\s*([^\n]+)/i;
+    const dateRegex = /\*\*Date :\*\*\s*([^\n]+)/i;
+    const timeRegex = /\*\*Heure :\*\*\s*([^\n]+)/i;
+    const locationRegex = /\*\*Lieu :\*\*\s*([^\n]+)/i;
+    const descriptionRegex = /\*\*Description :\*\*\s*([^\n]+)/i;
+
+
+    const titleMatch = aiResponse.match(titleRegex);
+    const dateMatch = aiResponse.match(dateRegex);
+    const timeMatch = aiResponse.match(timeRegex);
+    const locationMatch = aiResponse.match(locationRegex);
+    const descriptionMatch = aiResponse.match(descriptionRegex);
+
+    if (!titleMatch && !dateMatch && !timeMatch) {
+      return null;
+    }
+
+    // Extraire le titre
+    const title = titleMatch ? titleMatch[1].trim() : "Nouvel événement";
+
+    // Date actuelle par défaut
+    let eventDate = new Date();
+    
+    // Traiter la date si elle est présente
+    if (dateMatch) {
+      try {
+        const dateText = dateMatch[1].trim();
+        const possibleFormats = [
+          "d MMMM yyyy", "d MMMM", "d/M/yyyy", "d/M", "d MMM"
+        ];
+        
+        let parsedDate = null;
+        for (const fmt of possibleFormats) {
+          try {
+            parsedDate = parse(dateText, fmt, new Date(), { locale: fr });
+            if (isValid(parsedDate)) {
+              if (!dateText.includes("202")) {
+                parsedDate.setFullYear(new Date().getFullYear());
+              }
+              break;
+            }
+          } catch (e) {
+          }
+        }
+        
+        if (parsedDate && isValid(parsedDate)) {
+          eventDate = parsedDate;
+        }
+      } catch (e) {
+        console.error("Erreur lors du parsing de la date:", e);
+      }
+    }
+
+    let startTime: Date | undefined = undefined;
+    let endTime: Date | undefined = undefined;
+    
+    if (timeMatch) {
+      const timeText = timeMatch[1].trim();
+      const timeRangeRegex = /(\d{1,2})[:h](\d{0,2})?\s*-\s*(\d{1,2})[:h](\d{0,2})?/i;
+      const singleTimeRegex = /(\d{1,2})[:h](\d{0,2})?/i;
+      
+      const timeRangeMatch = timeText.match(timeRangeRegex);
+      
+      if (timeRangeMatch) {
+        const hour1 = parseInt(timeRangeMatch[1]);
+        const minute1 = timeRangeMatch[2] ? parseInt(timeRangeMatch[2]) : 0;
+        const hour2 = parseInt(timeRangeMatch[3]);
+        const minute2 = timeRangeMatch[4] ? parseInt(timeRangeMatch[4]) : 0;
+        
+        startTime = new Date(eventDate);
+        startTime.setHours(hour1, minute1, 0, 0);
+        
+        endTime = new Date(eventDate);
+        endTime.setHours(hour2, minute2, 0, 0);
+      } else {
+        const singleTimeMatch = timeText.match(singleTimeRegex);
+        if (singleTimeMatch) {
+          const hour = parseInt(singleTimeMatch[1]);
+          const minute = singleTimeMatch[2] ? parseInt(singleTimeMatch[2]) : 0;
+          
+          startTime = new Date(eventDate);
+          startTime.setHours(hour, minute, 0, 0);
+          
+          endTime = new Date(startTime);
+          endTime.setHours(endTime.getHours() + 1);
+        }
+      }
+    }
+
+    if (!startTime || !endTime) {
+      startTime = new Date(eventDate);
+      startTime.setHours(9, 0, 0, 0);
+      endTime = new Date(eventDate);
+      endTime.setHours(10, 0, 0, 0);
+    }
+
+    const location = locationMatch ? locationMatch[1].trim() : undefined;
+    const description = descriptionMatch 
+      ? descriptionMatch[1].trim() 
+      : `Événement créé automatiquement via le Chat AI`;
+
+    let color = 'bg-blue-500';
+    if (title.toLowerCase().includes('réunion') || title.toLowerCase().includes('meeting')) color = 'bg-blue-500';
+    if (title.toLowerCase().includes('repas') || title.toLowerCase().includes('déjeuner') || title.toLowerCase().includes('dîner')) color = 'bg-yellow-500';
+    if (title.toLowerCase().includes('médecin') || title.toLowerCase().includes('santé')) color = 'bg-green-500';
+    if (title.toLowerCase().includes('urgent') || title.toLowerCase().includes('important')) color = 'bg-red-500';
+    if (title.toLowerCase().includes('cours') || title.toLowerCase().includes('formation')) color = 'bg-indigo-500';
+    if (title.toLowerCase().includes('famille') || title.toLowerCase().includes('ami')) color = 'bg-purple-500';
+
+    return {
+      title,
+      date: eventDate,
+      startTime,
+      endTime,
+      description,
+      location,
+      color
+    };
+  };
+
+  // Fonction pour créer un événement en utilisant les tool calls
+  const createEventWithToolCall = async (info: ExtractedEventInfo): Promise<boolean> => {
+    try {
+      setProcessingEvent(true);
+      
+      // Valider les dates
+      if (!info.startTime || !info.endTime) {
+        const now = new Date();
+        info.startTime = addHours(now, 1);
+        info.startTime.setMinutes(0, 0, 0);
+        info.endTime = addHours(info.startTime, 1);
+      }
+
+      const randomColor = getRandomEventColor();
+      
+      // Créer l'événement
+      const newEvent: FrontEndEvent = {
+        id: '',
+        title: info.title,
+        start: info.startTime,
+        end: info.endTime,
+        description: info.description || '',
+        location: info.location,
+        color: randomColor,
+        attendees: [],
+        type: 'OTHER'
+      };
+
+      console.log("Créer un événement avec les données:", JSON.stringify(newEvent));
+
+      // Créer un tool call pour ajouter l'événement
+      const toolCall: ToolCall = {
+        type: 'function',
+        name: 'createEvent',
+        args: {
+          event: newEvent
+        }
+      };
+
+      // Envoyer le toolCall à l'API de chat/tools
+      const response = await fetch('/api/chat/tools', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          toolCall: toolCall,
+          conversation_id: 'calendar-events'
+        }),
+      });
+
+      const responseText = await response.text();
+      console.log("Réponse brute de l'API:", responseText);
+      
+      let result;
+      try {
+        result = JSON.parse(responseText);
+      } catch (e) {
+        console.error("Impossible de parser la réponse JSON:", e);
+        throw new Error("Format de réponse invalide du serveur");
+      }
+
+      if (!response.ok) {
+        throw new Error(`Erreur lors de la création de l'événement: ${result.error || response.statusText}`);
+      }
+      
+      toast({
+        title: 'Événement créé',
+        description: `"${info.title}" a été ajouté à votre calendrier`,
+        duration: 3000,
+      });
+
+      if (onEventCreated) {
+        onEventCreated();
+      }
+
+      return true;
+    } catch (error) {
+      console.error('Erreur lors de la création de l\'événement:', error);
+      toast({
+        title: 'Erreur',
+        description: 'Impossible de créer l\'événement',
+        variant: 'destructive',
+        duration: 3000,
+      });
+      return false;
+    } finally {
+      setProcessingEvent(false);
+    }
+  };
+
   return (
     <div className="relative flex w-full h-full">
       <div
@@ -115,13 +534,13 @@ export function RightSidebar({ children, tasks }: RightSidebarProps) {
       </div>
 
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
-        <SheetContent side="right" className="w-64 p-0">
-          <SheetHeader className="p-4 border-b">
+        <SheetContent side="right" className="w-64 p-0 flex flex-col">
+          <SheetHeader className="p-4 border-b flex-shrink-0">
             <SheetTitle>
-              {showRules ? "Règles d'Agenda" : showChat ? 'Chat' : ''}
+              {showRules ? "Règles d'Agenda" : showChat ? 'Chat Mistral AI' : ''}
             </SheetTitle>
           </SheetHeader>
-          <SheetHeader className="p-4 border-b">
+          <div className="p-4 border-b flex-shrink-0">
             <Tabs
               defaultValue={showRules ? 'rules' : showChat ? 'chat' : 'rules'}
               className="w-full"
@@ -139,9 +558,10 @@ export function RightSidebar({ children, tasks }: RightSidebarProps) {
                 </TabsTrigger>
               </TabsList>
             </Tabs>
-          </SheetHeader>
+          </div>
+          
           {showRules ? (
-            <ScrollArea className="h-[calc(100vh-8rem)]">
+            <ScrollArea className="flex-1">
               <div className="p-4 space-y-4">
                 <Button
                   variant="outline"
@@ -202,36 +622,75 @@ export function RightSidebar({ children, tasks }: RightSidebarProps) {
                 )}
               </div>
             </ScrollArea>
-          ) : (
-            <ScrollArea>
-              {messages.map((message) => (
-                <div key={message.id}>
-                  {message.role === 'user' ? 'User: ' : 'AI: '}
-                  {message.content}
+          ) : showChat ? (
+            <div className="flex flex-col h-full flex-1">
+              <ScrollArea className="flex-1 overflow-y-auto">
+                <div className="p-4 space-y-4">
+                  {messages.map((message) => (
+                    <div
+                      key={message.id}
+                      className={`flex ${
+                        message.role === 'user' ? 'justify-end' : 'justify-start'
+                      }`}
+                    >
+                      <div
+                        className={`max-w-[80%] rounded-lg p-3 ${
+                          message.role === 'user'
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-muted'
+                        }`}
+                      >
+                        {message.content}
+                      </div>
+                    </div>
+                  ))}
+                  {isChatLoading && (
+                    <div className="flex justify-start">
+                      <div className="flex items-center gap-2 p-3 bg-muted rounded-lg">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <p className="text-sm">Assistant est en train d'écrire...</p>
+                      </div>
+                    </div>
+                  )}
+                  {processingEvent && (
+                    <div className="flex justify-start">
+                      <div className="flex items-center gap-2 p-3 bg-muted rounded-lg">
+                        <Calendar className="w-4 h-4 animate-pulse text-primary" />
+                        <p className="text-sm">Création de l'événement en cours...</p>
+                      </div>
+                    </div>
+                  )}
+                  {/* Élément invisible pour le défilement automatique */}
+                  <div ref={messagesEndRef} />
                 </div>
-              ))}
+              </ScrollArea>
 
-              <form onSubmit={handleSubmit}>
-                <Input
-                  name="prompt"
-                  value={input}
-                  onChange={handleInputChange}
-                />
-                <button type="submit">Submit</button>
-              </form>
-            </ScrollArea>
-          )}
-
-          <Button
-            variant="outline"
-            className="justify-start w-full gap-2 mt-4"
-            onClick={() => {
-              setShowGenerateModal(true);
-            }}
-          >
-            <Plus className="w-4 h-4" />
-            Générer
-          </Button>
+              <div className="p-2 border-t flex-shrink-0 bg-background sticky bottom-0 z-10">
+                <form 
+                  onSubmit={handleChatSubmit}
+                  className="flex items-center gap-1"
+                >
+                  <Input
+                    placeholder="Posez-moi une question..."
+                    value={input}
+                    onChange={handleInputChange}
+                    disabled={isChatLoading}
+                    className="flex-1 h-8 text-sm"
+                    autoComplete="off"
+                  />
+                  <Button 
+                    type="submit" 
+                    size="sm"
+                    variant="default"
+                    disabled={isChatLoading || !input.trim()}
+                    className="h-8 px-2 flex-shrink-0"
+                  >
+                    <SendHorizontal className="w-4 h-4" />
+                  </Button>
+                </form>
+              </div>
+            </div>
+          ) : null}
         </SheetContent>
       </Sheet>
 
