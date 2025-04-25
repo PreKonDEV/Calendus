@@ -885,7 +885,7 @@ export default function CalendarPage() {
         onGenerateComplete={() => refreshCalendarData(currentCalendarId)}
       />
 
-      <RightSidebar 
+      <RightSidebar
         tasks={tasks}
         onEventCreated={() => refreshCalendarData(currentCalendarId)}
       >

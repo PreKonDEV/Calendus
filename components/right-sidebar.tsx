@@ -14,7 +14,11 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { ChevronLeft, ChevronRight, Plus, Trash2, Edit } from 'lucide-react';
-import { FrontEndEvent, FrontEndTask, FrontEndEventColor } from '@/types/calendus-type';
+import {
+  FrontEndEvent,
+  FrontEndTask,
+  FrontEndEventColor,
+} from '@/types/calendus-type';
 import { RulesModal } from '@/components/regles/rules-modal';
 import { cn } from '@/lib/utils';
 import { RuleSet } from '@/types/rules';
@@ -53,7 +57,11 @@ interface RightSidebarProps {
   onEventCreated?: () => void;
 }
 
-export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarProps) {
+export function RightSidebar({
+  children,
+  tasks,
+  onEventCreated,
+}: RightSidebarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [showRulesModal, setShowRulesModal] = useState(false);
   const [showRules, setShowRules] = useState(true);
@@ -118,24 +126,35 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
   };
 
   // Chat logic avec Mistral
-  const { messages, input, handleInputChange, handleSubmit, isLoading: isChatLoading } = useChat({
+  const {
+    messages,
+    input,
+    handleInputChange,
+    handleSubmit,
+    isLoading: isChatLoading,
+  } = useChat({
     api: '/api/chat',
     id: 'mistral-chat',
     onFinish: async (message) => {
       // Vérifier si le message de l'IA contient des informations d'événement
-      if (message.content.includes("**Événement :**") || 
-          message.content.includes("**Date :**") || 
-          message.content.includes("**Heure :**")) {
+      if (
+        message.content.includes('**Événement :**') ||
+        message.content.includes('**Date :**') ||
+        message.content.includes('**Heure :**')
+      ) {
         try {
           const eventInfo = extractEventInfoFromAIResponse(message.content);
           if (eventInfo) {
             await createEventWithToolCall(eventInfo);
           }
         } catch (error) {
-          console.error("Erreur lors de l'extraction des informations d'événement:", error);
+          console.error(
+            "Erreur lors de l'extraction des informations d'événement:",
+            error,
+          );
         }
       }
-    }
+    },
   });
 
   const handleChatSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -143,18 +162,18 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
     if (input.trim()) {
       // Analyser l'entrée pour voir si c'est une demande de création d'événement
       const userInput = input.trim();
-      
+
       // Si le texte contient des indices de création d'événement
-      const eventKeywords = /crée|ajoute|planifie|programme|organise|nouveau|nouvel|rendez[- ]vous|réunion|événement/i;
-      
+      const eventKeywords =
+        /crée|ajoute|planifie|programme|organise|nouveau|nouvel|rendez[- ]vous|réunion|événement/i;
+
       if (eventKeywords.test(userInput)) {
         try {
           // Extraire les informations de l'événement de l'entrée utilisateur
           const eventInfo = extractEventInfo(userInput);
-          
+
           // Soumettre le message au chat avant de créer l'événement
           await handleSubmit(e);
-          
         } catch (error) {
           console.error("Erreur lors du traitement de l'événement:", error);
           await handleSubmit(e);
@@ -201,29 +220,32 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
       'bg-purple-500',
       'bg-pink-500',
     ];
-    
+
     return colors[Math.floor(Math.random() * colors.length)];
   };
 
   // Fonction pour extraire les informations d'événement à partir du texte
   const extractEventInfo = (text: string): ExtractedEventInfo => {
-
-    const actionVerbs = /^(crée|ajoute|planifie|programme|organise|nouveau|nouvel|créer|ajouter|planifier|programmer|organiser)(\s+l['e]|\s+un|\s+une|\s+le|\s+la|\s+)?\s*/i;
+    const actionVerbs =
+      /^(crée|ajoute|planifie|programme|organise|nouveau|nouvel|créer|ajouter|planifier|programmer|organiser)(\s+l['e]|\s+un|\s+une|\s+le|\s+la|\s+)?\s*/i;
     const cleanedText = text.replace(actionVerbs, '');
-    
-    const titleRegex = /^([^,;:]+?)(?=\s+(?:le|à|au|pour|du|en|demain|aujourd'hui|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)|$)/i;
-    const titleMatch = cleanedText.match(titleRegex);
-    const title = titleMatch ? titleMatch[0].trim() : "Nouvel événement";
 
-    const dateRegex = /(?:le|pour|du)\s+(\d{1,2}(?:er)?\s+(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)|(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?:\s+\d{1,2}(?:er)?)?(?:\s+(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre))?)/i;
+    const titleRegex =
+      /^([^,;:]+?)(?=\s+(?:le|à|au|pour|du|en|demain|aujourd'hui|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)|$)/i;
+    const titleMatch = cleanedText.match(titleRegex);
+    const title = titleMatch ? titleMatch[0].trim() : 'Nouvel événement';
+
+    const dateRegex =
+      /(?:le|pour|du)\s+(\d{1,2}(?:er)?\s+(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)|(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?:\s+\d{1,2}(?:er)?)?(?:\s+(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre))?)/i;
     const dateMatch = text.match(dateRegex);
-    
+
     const specialDateRegex = /(aujourd'hui|demain)/i;
     const specialDateMatch = text.match(specialDateRegex);
 
-    const timeRegex = /(?:à|de)\s+(\d{1,2})[h:]?(\d{0,2})(?:\s*(?:à|jusqu'à|jusqu'à|au|->|-)?\s*(\d{1,2})[h:]?(\d{0,2}))?/i;
+    const timeRegex =
+      /(?:à|de)\s+(\d{1,2})[h:]?(\d{0,2})(?:\s*(?:à|jusqu'à|jusqu'à|au|->|-)?\s*(\d{1,2})[h:]?(\d{0,2}))?/i;
     const timeMatch = text.match(timeRegex);
-    
+
     let date: Date | undefined = undefined;
     let startTime: Date | undefined = undefined;
     let endTime: Date | undefined = undefined;
@@ -233,14 +255,17 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
       if (specialDateMatch[0].toLowerCase() === 'demain') {
         date.setDate(date.getDate() + 1);
       }
-    }
-    else if (dateMatch) {
+    } else if (dateMatch) {
       try {
         const dateText = dateMatch[1].replace(/(\d{1,2})(?:er)/, '$1');
         const possibleFormats = [
-          "d MMMM", "EEEE d", "EEEE d MMMM", "d", "EEEE"
+          'd MMMM',
+          'EEEE d',
+          'EEEE d MMMM',
+          'd',
+          'EEEE',
         ];
-        
+
         for (const fmt of possibleFormats) {
           try {
             const parsedDate = parse(dateText, fmt, new Date(), { locale: fr });
@@ -248,11 +273,10 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
               date = parsedDate;
               break;
             }
-          } catch (e) {
-          }
+          } catch (e) {}
         }
       } catch (e) {
-        console.error("Erreur lors du parsing de la date:", e);
+        console.error('Erreur lors du parsing de la date:', e);
       }
     }
 
@@ -260,11 +284,11 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
     if (timeMatch) {
       const hour1 = parseInt(timeMatch[1]);
       const minute1 = timeMatch[2] ? parseInt(timeMatch[2]) : 0;
-      
+
       const baseDate = date || new Date();
       startTime = new Date(baseDate);
       startTime.setHours(hour1, minute1, 0, 0);
-      
+
       if (timeMatch[3]) {
         const hour2 = parseInt(timeMatch[3]);
         const minute2 = timeMatch[4] ? parseInt(timeMatch[4]) : 0;
@@ -284,19 +308,22 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
     }
 
     // Recherche de lieu
-    const locationRegex = /(?:à|au|en)\s+([^,;.]+?)(?=\s+(?:le|à|pour|du|en|avec)|$|\.|,|;)/i;
+    const locationRegex =
+      /(?:à|au|en)\s+([^,;.]+?)(?=\s+(?:le|à|pour|du|en|avec)|$|\.|,|;)/i;
     const locationMatch = text.match(locationRegex);
     const location = locationMatch ? locationMatch[1].trim() : undefined;
 
     // Essayer de déterminer une couleur en fonction du contexte
     let color = 'bg-blue-500';
     if (text.match(/travail|réunion|meeting|projet/i)) color = 'bg-blue-500';
-    if (text.match(/déjeuner|dîner|repas|café|restaurant/i)) color = 'bg-yellow-500';
-    if (text.match(/médecin|santé|sport|gym|entraînement/i)) color = 'bg-green-500';
+    if (text.match(/déjeuner|dîner|repas|café|restaurant/i))
+      color = 'bg-yellow-500';
+    if (text.match(/médecin|santé|sport|gym|entraînement/i))
+      color = 'bg-green-500';
     if (text.match(/urgent|important/i)) color = 'bg-red-500';
     if (text.match(/cours|étude|formation|école/i)) color = 'bg-indigo-500';
     if (text.match(/famille|ami|social/i)) color = 'bg-purple-500';
-    
+
     // Description par défaut
     const description = `Événement créé automatiquement via le Chat AI à partir de: "${text}"`;
 
@@ -307,19 +334,20 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
       endTime,
       description,
       location,
-      color: color  // Correction ici: utilisation explicite de la variable color
+      color: color, // Correction ici: utilisation explicite de la variable color
     };
   };
 
   // Fonction pour extraire les informations d'événement à partir de la réponse de l'IA
-  const extractEventInfoFromAIResponse = (aiResponse: string): ExtractedEventInfo | null => {
+  const extractEventInfoFromAIResponse = (
+    aiResponse: string,
+  ): ExtractedEventInfo | null => {
     // Expression régulière pour extraire les informations structurées
     const titleRegex = /\*\*(?:Événement|Titre) :\*\*\s*([^\n]+)/i;
     const dateRegex = /\*\*Date :\*\*\s*([^\n]+)/i;
     const timeRegex = /\*\*Heure :\*\*\s*([^\n]+)/i;
     const locationRegex = /\*\*Lieu :\*\*\s*([^\n]+)/i;
     const descriptionRegex = /\*\*Description :\*\*\s*([^\n]+)/i;
-
 
     const titleMatch = aiResponse.match(titleRegex);
     const dateMatch = aiResponse.match(dateRegex);
@@ -332,60 +360,64 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
     }
 
     // Extraire le titre
-    const title = titleMatch ? titleMatch[1].trim() : "Nouvel événement";
+    const title = titleMatch ? titleMatch[1].trim() : 'Nouvel événement';
 
     // Date actuelle par défaut
     let eventDate = new Date();
-    
+
     // Traiter la date si elle est présente
     if (dateMatch) {
       try {
         const dateText = dateMatch[1].trim();
         const possibleFormats = [
-          "d MMMM yyyy", "d MMMM", "d/M/yyyy", "d/M", "d MMM"
+          'd MMMM yyyy',
+          'd MMMM',
+          'd/M/yyyy',
+          'd/M',
+          'd MMM',
         ];
-        
+
         let parsedDate = null;
         for (const fmt of possibleFormats) {
           try {
             parsedDate = parse(dateText, fmt, new Date(), { locale: fr });
             if (isValid(parsedDate)) {
-              if (!dateText.includes("202")) {
+              if (!dateText.includes('202')) {
                 parsedDate.setFullYear(new Date().getFullYear());
               }
               break;
             }
-          } catch (e) {
-          }
+          } catch (e) {}
         }
-        
+
         if (parsedDate && isValid(parsedDate)) {
           eventDate = parsedDate;
         }
       } catch (e) {
-        console.error("Erreur lors du parsing de la date:", e);
+        console.error('Erreur lors du parsing de la date:', e);
       }
     }
 
     let startTime: Date | undefined = undefined;
     let endTime: Date | undefined = undefined;
-    
+
     if (timeMatch) {
       const timeText = timeMatch[1].trim();
-      const timeRangeRegex = /(\d{1,2})[:h](\d{0,2})?\s*-\s*(\d{1,2})[:h](\d{0,2})?/i;
+      const timeRangeRegex =
+        /(\d{1,2})[:h](\d{0,2})?\s*-\s*(\d{1,2})[:h](\d{0,2})?/i;
       const singleTimeRegex = /(\d{1,2})[:h](\d{0,2})?/i;
-      
+
       const timeRangeMatch = timeText.match(timeRangeRegex);
-      
+
       if (timeRangeMatch) {
         const hour1 = parseInt(timeRangeMatch[1]);
         const minute1 = timeRangeMatch[2] ? parseInt(timeRangeMatch[2]) : 0;
         const hour2 = parseInt(timeRangeMatch[3]);
         const minute2 = timeRangeMatch[4] ? parseInt(timeRangeMatch[4]) : 0;
-        
+
         startTime = new Date(eventDate);
         startTime.setHours(hour1, minute1, 0, 0);
-        
+
         endTime = new Date(eventDate);
         endTime.setHours(hour2, minute2, 0, 0);
       } else {
@@ -393,10 +425,10 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
         if (singleTimeMatch) {
           const hour = parseInt(singleTimeMatch[1]);
           const minute = singleTimeMatch[2] ? parseInt(singleTimeMatch[2]) : 0;
-          
+
           startTime = new Date(eventDate);
           startTime.setHours(hour, minute, 0, 0);
-          
+
           endTime = new Date(startTime);
           endTime.setHours(endTime.getHours() + 1);
         }
@@ -411,17 +443,42 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
     }
 
     const location = locationMatch ? locationMatch[1].trim() : undefined;
-    const description = descriptionMatch 
-      ? descriptionMatch[1].trim() 
+    const description = descriptionMatch
+      ? descriptionMatch[1].trim()
       : `Événement créé automatiquement via le Chat AI`;
 
     let color = 'bg-blue-500';
-    if (title.toLowerCase().includes('réunion') || title.toLowerCase().includes('meeting')) color = 'bg-blue-500';
-    if (title.toLowerCase().includes('repas') || title.toLowerCase().includes('déjeuner') || title.toLowerCase().includes('dîner')) color = 'bg-yellow-500';
-    if (title.toLowerCase().includes('médecin') || title.toLowerCase().includes('santé')) color = 'bg-green-500';
-    if (title.toLowerCase().includes('urgent') || title.toLowerCase().includes('important')) color = 'bg-red-500';
-    if (title.toLowerCase().includes('cours') || title.toLowerCase().includes('formation')) color = 'bg-indigo-500';
-    if (title.toLowerCase().includes('famille') || title.toLowerCase().includes('ami')) color = 'bg-purple-500';
+    if (
+      title.toLowerCase().includes('réunion') ||
+      title.toLowerCase().includes('meeting')
+    )
+      color = 'bg-blue-500';
+    if (
+      title.toLowerCase().includes('repas') ||
+      title.toLowerCase().includes('déjeuner') ||
+      title.toLowerCase().includes('dîner')
+    )
+      color = 'bg-yellow-500';
+    if (
+      title.toLowerCase().includes('médecin') ||
+      title.toLowerCase().includes('santé')
+    )
+      color = 'bg-green-500';
+    if (
+      title.toLowerCase().includes('urgent') ||
+      title.toLowerCase().includes('important')
+    )
+      color = 'bg-red-500';
+    if (
+      title.toLowerCase().includes('cours') ||
+      title.toLowerCase().includes('formation')
+    )
+      color = 'bg-indigo-500';
+    if (
+      title.toLowerCase().includes('famille') ||
+      title.toLowerCase().includes('ami')
+    )
+      color = 'bg-purple-500';
 
     return {
       title,
@@ -430,15 +487,17 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
       endTime,
       description,
       location,
-      color
+      color,
     };
   };
 
   // Fonction pour créer un événement en utilisant les tool calls
-  const createEventWithToolCall = async (info: ExtractedEventInfo): Promise<boolean> => {
+  const createEventWithToolCall = async (
+    info: ExtractedEventInfo,
+  ): Promise<boolean> => {
     try {
       setProcessingEvent(true);
-      
+
       // Valider les dates
       if (!info.startTime || !info.endTime) {
         const now = new Date();
@@ -448,7 +507,7 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
       }
 
       const randomColor = getRandomEventColor();
-      
+
       // Créer l'événement
       const newEvent: FrontEndEvent = {
         id: '',
@@ -459,18 +518,21 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
         location: info.location,
         color: randomColor,
         attendees: [],
-        type: 'OTHER'
+        type: 'OTHER',
       };
 
-      console.log("Créer un événement avec les données:", JSON.stringify(newEvent));
+      console.log(
+        'Créer un événement avec les données:',
+        JSON.stringify(newEvent),
+      );
 
       // Créer un tool call pour ajouter l'événement
       const toolCall: ToolCall = {
         type: 'function',
         name: 'createEvent',
         args: {
-          event: newEvent
-        }
+          event: newEvent,
+        },
       };
 
       // Envoyer le toolCall à l'API de chat/tools
@@ -481,25 +543,27 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
         },
         body: JSON.stringify({
           toolCall: toolCall,
-          conversation_id: 'calendar-events'
+          conversation_id: 'calendar-events',
         }),
       });
 
       const responseText = await response.text();
       console.log("Réponse brute de l'API:", responseText);
-      
+
       let result;
       try {
         result = JSON.parse(responseText);
       } catch (e) {
-        console.error("Impossible de parser la réponse JSON:", e);
-        throw new Error("Format de réponse invalide du serveur");
+        console.error('Impossible de parser la réponse JSON:', e);
+        throw new Error('Format de réponse invalide du serveur');
       }
 
       if (!response.ok) {
-        throw new Error(`Erreur lors de la création de l'événement: ${result.error || response.statusText}`);
+        throw new Error(
+          `Erreur lors de la création de l'événement: ${result.error || response.statusText}`,
+        );
       }
-      
+
       toast({
         title: 'Événement créé',
         description: `"${info.title}" a été ajouté à votre calendrier`,
@@ -512,10 +576,10 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
 
       return true;
     } catch (error) {
-      console.error('Erreur lors de la création de l\'événement:', error);
+      console.error("Erreur lors de la création de l'événement:", error);
       toast({
         title: 'Erreur',
-        description: 'Impossible de créer l\'événement',
+        description: "Impossible de créer l'événement",
         variant: 'destructive',
         duration: 3000,
       });
@@ -537,7 +601,11 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
         <SheetContent side="right" className="w-64 p-0 flex flex-col">
           <SheetHeader className="p-4 border-b flex-shrink-0">
             <SheetTitle>
-              {showRules ? "Règles d'Agenda" : showChat ? 'Chat Mistral AI' : ''}
+              {showRules
+                ? "Règles d'Agenda"
+                : showChat
+                  ? 'Chat Mistral AI'
+                  : ''}
             </SheetTitle>
           </SheetHeader>
           <div className="p-4 border-b flex-shrink-0">
@@ -559,7 +627,7 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
               </TabsList>
             </Tabs>
           </div>
-          
+
           {showRules ? (
             <ScrollArea className="flex-1">
               <div className="p-4 space-y-4">
@@ -630,7 +698,9 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
                     <div
                       key={message.id}
                       className={`flex ${
-                        message.role === 'user' ? 'justify-end' : 'justify-start'
+                        message.role === 'user'
+                          ? 'justify-end'
+                          : 'justify-start'
                       }`}
                     >
                       <div
@@ -648,7 +718,9 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
                     <div className="flex justify-start">
                       <div className="flex items-center gap-2 p-3 bg-muted rounded-lg">
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <p className="text-sm">Assistant est en train d'écrire...</p>
+                        <p className="text-sm">
+                          Assistant est en train d'écrire...
+                        </p>
                       </div>
                     </div>
                   )}
@@ -656,7 +728,9 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
                     <div className="flex justify-start">
                       <div className="flex items-center gap-2 p-3 bg-muted rounded-lg">
                         <Calendar className="w-4 h-4 animate-pulse text-primary" />
-                        <p className="text-sm">Création de l'événement en cours...</p>
+                        <p className="text-sm">
+                          Création de l'événement en cours...
+                        </p>
                       </div>
                     </div>
                   )}
@@ -666,7 +740,7 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
               </ScrollArea>
 
               <div className="p-2 border-t flex-shrink-0 bg-background sticky bottom-0 z-10">
-                <form 
+                <form
                   onSubmit={handleChatSubmit}
                   className="flex items-center gap-1"
                 >
@@ -678,8 +752,8 @@ export function RightSidebar({ children, tasks, onEventCreated }: RightSidebarPr
                     className="flex-1 h-8 text-sm"
                     autoComplete="off"
                   />
-                  <Button 
-                    type="submit" 
+                  <Button
+                    type="submit"
                     size="sm"
                     variant="default"
                     disabled={isChatLoading || !input.trim()}

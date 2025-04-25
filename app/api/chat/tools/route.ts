@@ -16,16 +16,14 @@ interface ToolCallRequest {
   conversation_id: string;
 }
 
-export async function POST(
-  request: Request,
-): Promise<NextResponse<any>> {
+export async function POST(request: Request): Promise<NextResponse<any>> {
   try {
     const user = await currentUser();
     if (!user) {
       logger.error('User not found');
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
-    
+
     if (!user.emailAddresses || user.emailAddresses.length === 0) {
       logger.error('User has no email addresses');
       return NextResponse.json(
@@ -39,28 +37,26 @@ export async function POST(
       emailAddresses: [
         { emailAddress: user.emailAddresses[0].emailAddress || '' },
       ],
-      fullName: user.firstName && user.lastName 
-        ? `${user.firstName} ${user.lastName}`
-        : undefined,
+      fullName:
+        user.firstName && user.lastName
+          ? `${user.firstName} ${user.lastName}`
+          : undefined,
     };
 
     // Récupérer le tool call
     const { toolCall, conversation_id }: ToolCallRequest = await request.json();
-    
+
     // Vérifier si le tool call est valide
     if (!toolCall || !toolCall.name) {
       logger.error('Invalid tool call');
-      return NextResponse.json(
-        { error: 'Invalid tool call' },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: 'Invalid tool call' }, { status: 400 });
     }
 
     // Gérer les différents types de tool calls
     if (toolCall.name === 'createEvent') {
       return await handleCreateEvent(toolCall, simplifiedUser);
     }
-    
+
     // Pour les tool calls non supportés
     logger.error(`Unsupported tool call: ${toolCall.name}`);
     return NextResponse.json(
@@ -77,7 +73,10 @@ export async function POST(
 }
 
 // Gestionnaire pour la création d'événements
-async function handleCreateEvent(toolCall: ToolCall, simplifiedUser: SimplifiedClerkUser): Promise<NextResponse> {
+async function handleCreateEvent(
+  toolCall: ToolCall,
+  simplifiedUser: SimplifiedClerkUser,
+): Promise<NextResponse> {
   try {
     const event = toolCall.args.event as FrontEndEvent;
     if (!event) {
@@ -91,42 +90,51 @@ async function handleCreateEvent(toolCall: ToolCall, simplifiedUser: SimplifiedC
     // S'assurer que les dates sont au bon format
     const formattedEvent = {
       ...event,
-      start: event.start instanceof Date ? event.start.toISOString() : event.start,
+      start:
+        event.start instanceof Date ? event.start.toISOString() : event.start,
       end: event.end instanceof Date ? event.end.toISOString() : event.end,
     };
 
-    logger.info(`Attempting to create event: ${JSON.stringify(formattedEvent)}`);
+    logger.info(
+      `Attempting to create event: ${JSON.stringify(formattedEvent)}`,
+    );
 
     try {
       const { addEventToCalendar } = await import('@/lib/prisma');
-      const { mapFrontendEventToBackend, mapBackendCalendarToFrontend } = await import('@/lib/mapper-frontend-to-backend');
-      
+      const { mapFrontendEventToBackend, mapBackendCalendarToFrontend } =
+        await import('@/lib/mapper-frontend-to-backend');
+
       const backendCalendar = await addEventToCalendar(
         mapFrontendEventToBackend(formattedEvent as any),
-        simplifiedUser
+        simplifiedUser,
       );
 
       const frontendCalendar = mapBackendCalendarToFrontend(backendCalendar);
-      
+
       logger.info(`Event created successfully: ${event.title}`);
 
       return NextResponse.json({
         success: true,
         message: `Événement "${event.title}" ajouté au calendrier`,
-        calendar: frontendCalendar
+        calendar: frontendCalendar,
       });
     } catch (directError) {
-      logger.error(`Direct method failed: ${directError}. Trying HTTP fallback...`);
-      
-      const response = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/event-add`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
+      logger.error(
+        `Direct method failed: ${directError}. Trying HTTP fallback...`,
+      );
+
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/event-add`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            FrontEndEvent: formattedEvent,
+          }),
         },
-        body: JSON.stringify({
-          FrontEndEvent: formattedEvent,
-        }),
-      });
+      );
 
       if (!response.ok) {
         const errorData = await response.json();
@@ -139,12 +147,13 @@ async function handleCreateEvent(toolCall: ToolCall, simplifiedUser: SimplifiedC
       return NextResponse.json({
         success: true,
         message: `Événement "${event.title}" ajouté au calendrier`,
-        calendar: result
+        calendar: result,
       });
     }
   } catch (error) {
     // Être plus explicite sur l'erreur
-    const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue';
+    const errorMessage =
+      error instanceof Error ? error.message : 'Erreur inconnue';
     logger.error(`Error creating event: ${errorMessage}`);
     return NextResponse.json(
       { error: `Error creating event: ${errorMessage}` },

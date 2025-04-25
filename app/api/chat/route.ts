@@ -8,7 +8,8 @@ export async function POST(req: Request) {
 
   const result = streamText({
     model: mistral('mistral-large-latest'),
-    system: 'You are a helpful calendar assistant. Help users organize their schedule and manage their tasks and events.',
+    system:
+      'You are a helpful calendar assistant. Help users organize their schedule and manage their tasks and events.',
     messages,
   });
 
