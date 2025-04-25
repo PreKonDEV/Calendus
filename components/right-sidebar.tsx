@@ -343,7 +343,7 @@ export function RightSidebar({
     aiResponse: string,
   ): ExtractedEventInfo | null => {
     // Expression régulière pour extraire les informations structurées
-    const titleRegex = /\*\*(?:Événement|Titre) :\*\*\s*([^\n]+)/i;
+    const titleRegex = /\*\*(?:Événement|Titre|Titre de l'événement) :\*\*\s*([^\n]+)/i;
     const dateRegex = /\*\*Date :\*\*\s*([^\n]+)/i;
     const timeRegex = /\*\*Heure :\*\*\s*([^\n]+)/i;
     const locationRegex = /\*\*Lieu :\*\*\s*([^\n]+)/i;
